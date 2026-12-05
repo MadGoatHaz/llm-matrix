@@ -959,6 +959,121 @@ def extract_candidate(post):
     return cand
 
 # ---------------------------------------------------------------------------
+# Wave 2B (Item P): candidate dispositions — the curator's promote/reject
+# record, durable across re-parses (tools/tags.json "candidate_dispositions")
+# ---------------------------------------------------------------------------
+
+#: The actions a curator may record for a candidate. ``promote`` means the
+#: candidate's content lives on as a curated submission in data/manual.json
+#: (the durable promotion mechanism — it survives the weekly re-parse);
+#: ``reject`` means reviewed and declined (meta-comment, evaluation prose,
+#: education, redundant with data already captured); ``defer`` means seen
+#: but not yet decided (the candidate stays visibly pending).
+DISPOSITION_ACTIONS = ("promote", "reject", "defer")
+
+
+def apply_candidate_dispositions(candidates, tags_data, manual_data=None):
+    """Stamp the curator's dispositions onto the candidate queue.
+
+    ``tags.json``'s ``candidate_dispositions`` section maps candidate id ->
+    ``{action, reason, reviewed}``. This function stamps each validated
+    disposition onto its candidate record (the ``disposition`` key) and
+    returns a list of warning strings. The queue itself is NEVER pruned —
+    candidates.json stays the faithful extraction output; the disposition is
+    what makes the review STATE durable (the pre-Wave-2B bug: decisions
+    lived nowhere, so decided candidates looked identical to stuck ones).
+
+    Consistency guards (each a warning, never a guess):
+
+    * a disposition whose key matches no current candidate is DEAD (the
+      mirror of the dead-tag bug — a re-parse that drops or re-keys a
+      candidate orphans its disposition);
+    * a non-object disposition or an action outside DISPOSITION_ACTIONS is
+      ignored — the candidate stays pending (an unreadable decision is
+      never invented into a decided one);
+    * a ``promote`` disposition with no data/manual.json entry carrying the
+      candidate's source post number is flagged — a promotion that was
+      never actually promoted is exactly the "stuck in the queue" state
+      this mechanism exists to prevent.
+    """
+    warnings = []
+    dispositions = (tags_data or {}).get("candidate_dispositions", {})
+    if not isinstance(dispositions, dict):
+        return [f"tags.json 'candidate_dispositions' is "
+                f"{type(dispositions).__name__}, not an object — ignored"]
+    by_id = {c.get("id"): c for c in candidates if isinstance(c, dict)}
+    manual_posts = set()
+    for entry in (manual_data or []):
+        if isinstance(entry, dict):
+            pn = (entry.get("source") or {}).get("post_number")
+            if pn is not None:
+                manual_posts.add(pn)
+    for key, disp in dispositions.items():
+        cand = by_id.get(key)
+        if cand is None:
+            warnings.append(
+                f"tags.json candidate disposition '{key}' matches no current "
+                f"candidate — dead curation entry; remove it or re-key it.")
+            continue
+        if not isinstance(disp, dict):
+            warnings.append(
+                f"tags.json disposition '{key}' is "
+                f"{type(disp).__name__}, not an object — ignored (candidate "
+                f"stays pending).")
+            continue
+        action = disp.get("action")
+        if action not in DISPOSITION_ACTIONS:
+            warnings.append(
+                f"tags.json disposition '{key}' has unknown action "
+                f"{action!r} (expected one of "
+                f"{', '.join(DISPOSITION_ACTIONS)}) — ignored (candidate "
+                f"stays pending).")
+            continue
+        if action == "promote" and cand.get("source_post") not in manual_posts:
+            warnings.append(
+                f"tags.json disposition '{key}' says promote, but no "
+                f"data/manual.json entry carries post "
+                f"#{cand.get('source_post')} — the promotion is missing; "
+                f"add the curated entry or change the action.")
+        cand["disposition"] = {
+            "action": action,
+            "reason": disp.get("reason", ""),
+            "reviewed": disp.get("reviewed", ""),
+        }
+    return warnings
+
+
+def find_dead_curation_tags(tags_data, matched_tag_keys, manual_data=None):
+    """Return warnings for tags.json ``submissions`` keys that match nothing.
+
+    Wave 2B (Item P): the ``post_25_lhl_evals`` bug class — a curation key
+    targeting a post that carries no submission block was never applied and
+    never flagged (the near-miss warning only fires for posts that DO have
+    blocks). Manual.json entries count as valid targets too (their implied
+    key is ``post_{post_number}_{username.lower()}``, matched with the same
+    variant-suffix rule as the parse-time application).
+    """
+    warnings = []
+    keys = (tags_data or {}).get("submissions", {})
+    if not isinstance(keys, dict):
+        return warnings
+    live_keys = set(matched_tag_keys)
+    for entry in (manual_data or []):
+        if not isinstance(entry, dict):
+            continue
+        src = entry.get("source") or {}
+        pn, user = src.get("post_number"), src.get("username")
+        if pn is not None and user:
+            live_keys.add(f"post_{pn}_{str(user).lower()}")
+    for tag_id in keys:
+        if any(match_tag_key(lk, tag_id) for lk in live_keys):
+            continue
+        warnings.append(
+            f"tags.json submission key '{tag_id}' matches no submission — "
+            f"dead curation entry; remove it or fix the key.")
+    return warnings
+
+# ---------------------------------------------------------------------------
 # Template / placeholder detection
 # ---------------------------------------------------------------------------
 
@@ -2642,6 +2757,10 @@ def main():
     warnings = []
     skipped_templates = 0
     valid_backends = set(schema.get("backends", []))
+    # Wave 2B (Item P): the tags.json curation keys actually consumed during
+    # the posts loop — everything else in "submissions" is a dead entry
+    # (checked after the loop by find_dead_curation_tags).
+    matched_tag_keys = set()
     # Wave 2A (Enhancement H): post-level benchmark entries — tables that
     # do not map 1:1 onto the post's submissions (row-oriented comparison
     # tables, tables spanning submissions, tables in posts without any).
@@ -2786,6 +2905,7 @@ def main():
             curated = False
             for tag_id, tag_val in tags_data.get("submissions", {}).items():
                 if match_tag_key(tag_key, tag_id):
+                    matched_tag_keys.add(tag_id)
                     entry["confidence"] = tag_val.get("confidence", entry["confidence"])
                     entry["lifecycle"] = tag_val.get("lifecycle", entry["lifecycle"])
                     entry["highlight"] = tag_val.get("highlight", False)
@@ -2865,6 +2985,7 @@ def main():
     # skip (no warning needed).
     MANUAL = DATA_DIR / "manual.json"
     manual_count = 0
+    manual_data = None
     if MANUAL.exists():
         try:
             manual_data = load_json(MANUAL)
@@ -2876,9 +2997,14 @@ def main():
             if shape_error:
                 print(f"⚠ manual.json {shape_error} — skipping manual merge "
                       f"(auto-parsed entries only).")
+                manual_data = None
             else:
                 manual_count = len(manual_data)
                 submissions.extend(manual_data)
+    # Wave 2B (Item P): the entries that ACTUALLY merged — a refused
+    # manual.json (bad shape) counts as no promotion, so a "promote"
+    # disposition is correctly flagged when its manual entry never merged.
+    merged_manual = manual_data if manual_data is not None else []
 
     # Wave 1A (Enhancement B): engine_mode inference over the MERGED list
     # (auto + manual entries alike). Only empty fields are touched — an
@@ -2921,6 +3047,17 @@ def main():
     with open(OUTPUT, 'w') as f:
         json.dump(output, f, indent=2)
 
+    # Wave 2B (Item P): stamp the curator's dispositions (tools/tags.json
+    # "candidate_dispositions") onto the queue and audit the curation layer
+    # for dead references — a disposition or submission-curation key that
+    # matches nothing is warned, never silently kept.
+    warnings.extend(apply_candidate_dispositions(
+        candidates, tags_data, merged_manual))
+    warnings.extend(find_dead_curation_tags(
+        tags_data, matched_tag_keys, merged_manual))
+    pending_dispositions = sum(1 for c in candidates
+                               if "disposition" not in c)
+
     # P1-5: write the conservative prose-only candidate queue (NOT part of the
     # site output until a curator promotes an entry).
     candidate_output = {
@@ -2929,7 +3066,11 @@ def main():
         "total_candidates": len(candidates),
         "note": ("Conservative prose-only candidates (Layer 3). Each is flagged "
                  "unverified for curator review and is NOT included in "
-                 "submissions.json or the site until promoted."),
+                 "submissions.json or the site until promoted. Curator "
+                 "decisions (promote/reject/defer) live in tools/tags.json "
+                 "'candidate_dispositions' and are stamped onto each candidate "
+                 "as 'disposition' — a candidate without one is still pending "
+                 "review."),
         "candidates": candidates,
     }
     with open(CANDIDATES, 'w') as f:
@@ -2941,7 +3082,8 @@ def main():
         print(f"✓ Merged {manual_count} manual candidate(s) from data/manual.json "
               f"(total {len(submissions)})")
     print(f"✓ Skipped {skipped_templates} template/placeholder submission(s)")
-    print(f"✓ Queued {len(candidates)} prose-only candidate(s) for review")
+    print(f"✓ Queued {len(candidates)} prose-only candidate(s) for review "
+          f"({pending_dispositions} pending disposition)")
     attached_bench = sum(len(s.get("benchmarks", [])) for s in submissions)
     print(f"✓ Thread tables: {attached_bench} benchmark entr(ies) attached "
           f"to submissions, {len(post_benchmarks)} post-level")

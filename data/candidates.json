@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-05T12:44:55.902880",
+  "generated_at": "2026-12-05T14:44:24.127938",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_candidates": 6,
-  "note": "Conservative prose-only candidates (Layer 3). Each is flagged unverified for curator review and is NOT included in submissions.json or the site until promoted.",
+  "note": "Conservative prose-only candidates (Layer 3). Each is flagged unverified for curator review and is NOT included in submissions.json or the site until promoted. Curator decisions (promote/reject/defer) live in tools/tags.json 'candidate_dispositions' and are stamped onto each candidate as 'disposition' \u2014 a candidate without one is still pending review.",
   "candidates": [
     {
       "id": "candidate_post_9_mashie",
@@ -12,6 +12,11 @@
       "raw_text": "The preferred model you linked next to the DeepSeek V4 Flash Vision Exp is the non-vision model. Personally I run DeepSeek V4 Flash 0731 with the original quant.",
       "fields": {
         "models": "DeepSeek V4 Flash"
+      },
+      "disposition": {
+        "action": "reject",
+        "reason": "Meta-comment: corrects a linked model and states a personal model preference (DeepSeek V4 Flash 0731, original quant). No hardware/backend/setup to promote; reference only.",
+        "reviewed": "2026-12-05"
       }
     },
     {
@@ -25,6 +30,11 @@
         "vram_gb": "96, 256",
         "backend": "LiteLLM",
         "models": "Swift_Qwen3.8, Qwen3.8-27B"
+      },
+      "disposition": {
+        "action": "promote",
+        "reason": "Real setup (4x AMD Instinct MI210, LiteLLM, Swift_Qwen3.8-27B FP8, 256k context). Promoted in Batch B as manual_post_16_0 in data/manual.json.",
+        "reviewed": "2026-12-05"
       }
     },
     {
@@ -36,6 +46,11 @@
       "fields": {
         "gpu": "quad (4x), R9700",
         "vram_gb": "128"
+      },
+      "disposition": {
+        "action": "promote",
+        "reason": "Real setup (4x AMD R9700). Promoted in Batch B as manual_post_24_0 in data/manual.json.",
+        "reviewed": "2026-12-05"
       }
     },
     {
@@ -69,7 +84,12 @@
           "text": "I also compared mimo26f, and even w/ the tool-call fix, I wasn\u2019t so impressed by its perf.",
           "source_post": 25
         }
-      ]
+      ],
+      "disposition": {
+        "action": "reject",
+        "reason": "Model-evaluation prose, not a hardware setup: lhl's own rig is never stated (only tier-fit references: <24GB champ, <128GB top pick), and no backend is confirmed (Strata explicitly untried). Promoting would add a hardware-less matrix row. The audit's 'best recommendation prose' is kept as reference material here \u2014 all four structured verdicts remain on this record for curator/future reference.",
+        "reviewed": "2026-12-05"
+      }
     },
     {
       "id": "candidate_post_51_mattlach",
@@ -86,7 +106,12 @@
           "text": "These can really take a good model and make it weird.",
           "source_post": 51
         }
-      ]
+      ],
+      "disposition": {
+        "action": "reject",
+        "reason": "Education prose about quantization and chat-template pitfalls; no setup described (llama.cpp named only as the tool that makes quants easy). The captured 'verdict' is a false positive about configuration risk, not a setup assessment.",
+        "reviewed": "2026-12-05"
+      }
     },
     {
       "id": "candidate_post_69_zandobob",
@@ -139,7 +164,12 @@
           "text": "I\u2019ve got to test the effects of preserve reasoning on vs off, and I probably should set up batch runs so I can have it chug through tests over the weekend.",
           "source_post": 69
         }
-      ]
+      ],
+      "disposition": {
+        "action": "reject",
+        "reason": "Benchmark-methodology post (Strata vs Basalt engine comparison): its numbers are already captured as 84 post_benchmarks entries from this post and displayed on the Benchmarks page. Not a model-setup report; promoting would duplicate engine-comparison content as a setup row.",
+        "reviewed": "2026-12-05"
+      }
     }
   ]
 }

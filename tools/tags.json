@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-10-12",
-  "notes": "Manual curation layer. Edit this to override auto-parsed values or add editorial context.",
+  "last_updated": "2026-12-05",
+  "notes": "Manual curation layer. Edit this to override auto-parsed values or add editorial context. 'candidate_dispositions' records the curator's promote/reject/defer decision for each prose-only candidate (stamped onto data/candidates.json by tools/parse.py).",
   "submissions": {
     "post_26_kif_strata": {
       "confidence": "community-reported",
@@ -15,13 +15,38 @@
       "highlight": true,
       "highlight_reason": "200t/s+ on AMD with MTP. Radiance is the AMD answer to vLLM.",
       "tags": ["amd", "high-performance", "mtp"]
+    }
+  },
+  "candidate_dispositions": {
+    "candidate_post_9_mashie": {
+      "action": "reject",
+      "reason": "Meta-comment: corrects a linked model and states a personal model preference (DeepSeek V4 Flash 0731, original quant). No hardware/backend/setup to promote; reference only.",
+      "reviewed": "2026-12-05"
     },
-    "post_25_lhl_evals": {
-      "confidence": "community-verified",
-      "lifecycle": "current",
-      "highlight": true,
-      "highlight_reason": "Ran tens of billions of tokens. DeepSeek 4.1 Flash edged out Flash-Next and GLM 5.3.",
-      "tags": ["eval-verified", "heavy-usage"]
+    "candidate_post_16_patrick_m": {
+      "action": "promote",
+      "reason": "Real setup (4x AMD Instinct MI210, LiteLLM, Swift_Qwen3.8-27B FP8, 256k context). Promoted in Batch B as manual_post_16_0 in data/manual.json.",
+      "reviewed": "2026-12-05"
+    },
+    "candidate_post_24_strawberry": {
+      "action": "promote",
+      "reason": "Real setup (4x AMD R9700). Promoted in Batch B as manual_post_24_0 in data/manual.json.",
+      "reviewed": "2026-12-05"
+    },
+    "candidate_post_25_lhl": {
+      "action": "reject",
+      "reason": "Model-evaluation prose, not a hardware setup: lhl's own rig is never stated (only tier-fit references: <24GB champ, <128GB top pick), and no backend is confirmed (Strata explicitly untried). Promoting would add a hardware-less matrix row. The audit's 'best recommendation prose' is kept as reference material here — all four structured verdicts remain on this record for curator/future reference.",
+      "reviewed": "2026-12-05"
+    },
+    "candidate_post_51_mattlach": {
+      "action": "reject",
+      "reason": "Education prose about quantization and chat-template pitfalls; no setup described (llama.cpp named only as the tool that makes quants easy). The captured 'verdict' is a false positive about configuration risk, not a setup assessment.",
+      "reviewed": "2026-12-05"
+    },
+    "candidate_post_69_zandobob": {
+      "action": "reject",
+      "reason": "Benchmark-methodology post (Strata vs Basalt engine comparison): its numbers are already captured as 84 post_benchmarks entries from this post and displayed on the Benchmarks page. Not a model-setup report; promoting would duplicate engine-comparison content as a setup row.",
+      "reviewed": "2026-12-05"
     }
   },
   "forum_feedback": {
