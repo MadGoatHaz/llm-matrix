@@ -435,6 +435,124 @@ def _recover_malformed_closers(text, spans, post):
     return recovered
 
 
+# ---------------------------------------------------------------------------
+# Wave 2A (Enhancement J): missing-OPENING-tag recovery
+#
+# The mirror of Wave 1A. Post 42's Qwen3.6 35B-A3B block (84 t/s) lost its
+# submission because its OPENING tag went missing: the block's <pre> starts
+# with a stray "[/COMMUNITY-SUBMISSION]" (an extra closer pasted at the
+# head) and ends with its real closer — the standard patterns jump from the
+# previous block straight to the NEXT opening tag, and the untagged block
+# between is gone. (Wave 1A recovers the reverse: opening intact, closer
+# malformed.)
+#
+# For every closer-role token (the Wave 1A typo family — which includes the
+# case-insensitive standard closer) that NO standard match and no forward
+# recovery consumed, look BACKWARD: the region between the previous
+# boundary (end of a consumed span, an opening tag, or a previously
+# processed unconsumed closer) and this closer must parse as a submission —
+# >=2 canonical field keys AND a first non-empty line that is a key line —
+# before it is recovered as a block of the closer's marker type.
+#
+# When the region's leading boundary is a processed unconsumed closer (the
+# orphan-extra-closer case), the recovered span STARTS at that closer, so
+# the malformed token never leaks into the previous submission's after-prose
+# (the block text excludes it — the block parser would skip the line).
+# Bare-form closers (the <div class="math"> variants) are NOT candidates:
+# no live post needs them and the bracketed family is the proven shape.
+# ---------------------------------------------------------------------------
+
+#: Opening-tag positions for the recovery boundary (bracketed + bare).
+_BARE_OPENERS = (
+    re.compile(r"(?m)^\s*COMMUNITY-SUBMISSION\s*$"),
+    re.compile(r"(?m)^\s*QUICK-SUBMIT\s*$"),
+)
+
+#: A first line that opens a submission block (a canonical field key) —
+#: the recovered region must START with one, so a prose fragment between
+#: two stray closers is never absorbed as a block.
+_RECOVERY_KEY_LINE_RE = re.compile(
+    r"(?i)^\s*\[?(?:" + "|".join(KNOWN_FIELDS) + r")\]?\s*:\s")
+
+
+def _recovery_closers():
+    """``(regex, sub_type)`` for every closer-role token: the Wave 1A typo
+    families (whose fourth member is the case-insensitive STANDARD closer
+    "[/MARKER]")."""
+    entries = []
+    for sub_type, _open_re, closer_res in _MARKER_RECOVERY:
+        for cr in closer_res:
+            entries.append((cr, sub_type))
+    return entries
+
+
+def _recover_missing_openers(text, spans, post):
+    """Recover blocks whose OPENING tag is missing but whose closer
+    survived (Wave 2A Enhancement J — post 42's 84 t/s entry).
+
+    ``spans`` holds the standard matches + forward recoveries consumed so
+    far — each ``(start, end, type, block)``. Returns the same shape for
+    the backward recoveries (the caller extends + sorts). Each recovery
+    prints a warning naming the post and the surviving closer, so a tag
+    repair is never silent.
+    """
+    post_num = post.get("post_number", "?")
+    consumed = [(s[0], s[1]) for s in spans]
+
+    # Closer-role tokens, deduplicated by start position.
+    closer_hits = {}
+    for cr, sub_type in _recovery_closers():
+        for m in cr.finditer(text):
+            closer_hits.setdefault(m.start(), (m.start(), m.end(), sub_type))
+
+    # Opening-tag positions (any marker, bracketed or bare) — a recovery
+    # region may not swallow another block's territory.
+    opener_positions = set()
+    for _sub_type, open_re, _closers in _MARKER_RECOVERY:
+        for m in open_re.finditer(text):
+            opener_positions.add(m.start())
+    for br in _BARE_OPENERS:
+        for m in br.finditer(text):
+            opener_positions.add(m.start())
+
+    processed_closers = []  # (start, end) of the unconsumed closers seen
+    recovered = []
+    for c_start in sorted(closer_hits):
+        c_pos, c_end, c_type = closer_hits[c_start]
+        if any(cs <= c_pos and c_end <= ce for cs, ce in consumed):
+            continue  # part of a standard / forward-recovered block
+        # The region immediately before this closer, bounded by the
+        # latest boundary below it.
+        boundaries = [ce for cs, ce in consumed if ce <= c_pos]
+        boundaries += [p for p in opener_positions if p < c_pos]
+        boundaries += [ce for _ps, ce in processed_closers if ce <= c_pos]
+        region_start = max(boundaries) if boundaries else 0
+        region = text[region_start:c_pos]
+        processed_closers.append((c_pos, c_end))
+        if not region.strip():
+            continue  # nothing between the boundaries — not a block
+        keys = _RECOVERY_KEY_RE.findall(region)
+        if len(keys) < _MIN_RECOVERY_KEYS:
+            continue  # not submission-like — leave it alone (conservative)
+        first_line = next((l for l in region.strip().splitlines()
+                           if l.strip()), "")
+        if not _RECOVERY_KEY_LINE_RE.match(first_line):
+            continue  # the region does not START with a field — prose
+        # Span start: extend back over the orphan closer when the region
+        # began right at one — its malformed token then never reaches the
+        # previous submission's after-prose.
+        span_start = region_start
+        for ps, pe in processed_closers:
+            if pe == region_start:
+                span_start = ps
+                break
+        recovered.append((span_start, c_end, c_type, region.strip()))
+        print(f"⚠ post {post_num}: missing opening tag before "
+              f"{text[c_pos:c_end]!r} — block recovered ({len(keys)} "
+              f"canonical field(s))")
+    return recovered
+
+
 def extract_submissions_from_post(post):
     """Extract all submission blocks from a post's cooked HTML.
 
@@ -465,6 +583,12 @@ def extract_submissions_from_post(post):
     # loses the whole block to the patterns above — recover the intended
     # closer's typos before the spans are sorted and consumed.
     spans.extend(_recover_malformed_closers(text, spans, post))
+    # Wave 2A (Enhancement J): the mirror gap — a block whose OPENING tag
+    # went missing but whose closer survived (post 42's Qwen3.6 35B-A3B,
+    # 84 t/s: a stray closer pasted at the block's head, the real one at
+    # its tail). Runs on the spans INCLUDING the forward recoveries, so a
+    # block already recovered forward is never recovered twice.
+    spans.extend(_recover_missing_openers(text, spans, post))
     spans.sort(key=lambda s: s[0])
 
     for idx, (start, end, sub_type, block) in enumerate(spans):

@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-05T12:38:09.705130",
+  "generated_at": "2026-12-05T12:44:55.899483",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
-  "total_submissions": 67,
+  "total_submissions": 68,
   "skipped_templates": 3,
   "submissions": [
     {
@@ -2293,8 +2293,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "VRAM-only",
-      "notes": "ROCm, build b10066 [/COMMUNITY-SUBMISSION] hardware: 1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200 vram: \u226416 model: Qwen3.6 35B-A3B backend: llama.cpp (ROCm, build b10066) quant: IQ3_S (Unsloth UD) speed: 84 t/s generation, 1722 t/s prompt use_case: coding, agents notes: -ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768. 12.7 GB. [/COMMUNITY-SUBMISSION]",
+      "engine_mode": "",
+      "notes": "ROCm, build b10066",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2307,6 +2307,62 @@
     },
     {
       "id": "post_42_f41n_2",
+      "source": {
+        "post_number": 42,
+        "post_id": 4133610,
+        "username": "f41n",
+        "submitted_at": "2026-10-25T18:26:47.415Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
+        "backend": "llama.cpp (ROCm, build b10066)",
+        "tier": "\u226416",
+        "model_name": "Qwen3.6 35B-A3B",
+        "quant_package": "IQ3_S (Unsloth UD)",
+        "primary_use_case": "coding, agents",
+        "setup_notes": "",
+        "throughput_tps": "84 t/s generation, 1722 t/s prompt"
+      },
+      "tier": "t2",
+      "hardware": {
+        "description": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
+        "vendor": "AMD"
+      },
+      "backend": "llama.cpp",
+      "os_driver": "",
+      "model": {
+        "name": "Qwen3.6 35B-A3B",
+        "url": ""
+      },
+      "quant": "IQ3_S (Unsloth UD)",
+      "weight_precision": "",
+      "use_cases": "coding, agents",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "84",
+        "prefill_tps": "1722",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "ROCm, build b10066",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
+    },
+    {
+      "id": "post_42_f41n_3",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2362,7 +2418,7 @@
       }
     },
     {
-      "id": "post_42_f41n_3",
+      "id": "post_42_f41n_4",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2418,7 +2474,7 @@
       }
     },
     {
-      "id": "post_42_f41n_4",
+      "id": "post_42_f41n_5",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2474,7 +2530,7 @@
       }
     },
     {
-      "id": "post_42_f41n_5",
+      "id": "post_42_f41n_6",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2530,7 +2586,7 @@
       }
     },
     {
-      "id": "post_42_f41n_6",
+      "id": "post_42_f41n_7",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2586,7 +2642,7 @@
       }
     },
     {
-      "id": "post_42_f41n_7",
+      "id": "post_42_f41n_8",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2642,7 +2698,7 @@
       }
     },
     {
-      "id": "post_42_f41n_8",
+      "id": "post_42_f41n_9",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2698,7 +2754,7 @@
       }
     },
     {
-      "id": "post_42_f41n_9",
+      "id": "post_42_f41n_10",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2754,7 +2810,7 @@
       }
     },
     {
-      "id": "post_42_f41n_10",
+      "id": "post_42_f41n_11",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2810,7 +2866,7 @@
       }
     },
     {
-      "id": "post_42_f41n_11",
+      "id": "post_42_f41n_12",
       "source": {
         "post_number": 42,
         "post_id": 4133610,
@@ -2866,7 +2922,7 @@
       }
     },
     {
-      "id": "post_42_f41n_12",
+      "id": "post_42_f41n_13",
       "source": {
         "post_number": 42,
         "post_id": 4133610,

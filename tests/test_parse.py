@@ -2486,5 +2486,161 @@ class TestLaunchCommands(unittest.TestCase):
         self.assertIn("post 17", warnings[0])
 
 
+class TestMissingOpeningRecovery(unittest.TestCase):
+    """Wave 2A Enhancement J: missing-OPENING-tag recovery.
+
+    Post 42's Qwen3.6 35B-A3B block (84 t/s) lost its submission because
+    its opening tag went missing: the block's <pre> starts with a stray
+    "[/COMMUNITY-SUBMISSION]" (an extra closer pasted at the head) and
+    ends with its real closer — the standard patterns jump from the
+    previous block to the NEXT opening tag, and the untagged block
+    between is gone (its text used to pollute the previous entry's notes
+    as "after prose"). Wave 1A recovers the mirror case (opening intact,
+    closer malformed); _recover_missing_openers is the complementary
+    backward pass: every unconsumed closer gets the region before it, and
+    that region is recovered only when it parses as a submission (>=2
+    canonical keys AND a first line that is a key line).
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def _post(self, cooked, num=42):
+        return {"post_number": num, "username": "tester", "id": num,
+                "created_at": "2026-01-01T00:00:00Z", "cooked": cooked}
+
+    def _extract(self, cooked, num=42):
+        import io
+        import contextlib
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            subs = self.parse.extract_submissions_from_post(
+                self._post(cooked, num))
+        return subs, buf.getvalue()
+
+    POST42_SHAPE = (
+        "[COMMUNITY-SUBMISSION]\n"
+        "hardware: [1x RX 6800 XT 16GB + Ryzen 7 7700X]\n"
+        "model_name: [gpt-oss 20B]\n"
+        "speed: [131 t/s]\n"
+        "[/COMMUNITY-SUBMISSION]\n"
+        "[/COMMUNITY-SUBMISSION]\n"   # the stray extra closer (head of the
+                                       # block's <pre> in the real post)
+        "hardware: 1x RX 6800 XT 16GB + Ryzen 7 7700X\n"
+        "vram: <=16\n"
+        "model: Qwen3.6 35B-A3B\n"
+        "backend: llama.cpp (ROCm, build b10066)\n"
+        "quant: IQ3_S (Unsloth UD)\n"
+        "speed: 84 t/s generation, 1722 t/s prompt\n"
+        "use_case: coding\n"
+        "notes: -ngl 99 -fa 1. 12.7 GB.\n"
+        "[/COMMUNITY-SUBMISSION]\n"   # the surviving real closer
+        "[COMMUNITY-SUBMISSION]\n"
+        "hardware: [1x RX 6800 XT 16GB]\n"
+        "model_name: [Gemma 4 26B-A4B]\n"
+        "speed: [73 t/s]\n"
+        "[/COMMUNITY-SUBMISSION]\n"
+    )
+
+    def test_post42_shape_recovered(self):
+        subs, out = self._extract(self.POST42_SHAPE)
+        self.assertEqual(len(subs), 3)
+        # The recovered block sits between its neighbours (span order).
+        self.assertEqual(subs[1]["data"].get("model_name"), "Qwen3.6 35B-A3B")
+        self.assertEqual(subs[1]["data"].get("throughput_tps"),
+                         "84 t/s generation, 1722 t/s prompt")
+        self.assertEqual(subs[1]["data"].get("quant_package"),
+                         "IQ3_S (Unsloth UD)")
+        self.assertTrue(subs[1]["marked"])
+        self.assertIn("missing opening tag", out)
+        self.assertIn("post 42", out)
+
+    def test_recovered_block_does_not_pollute_neighbours(self):
+        subs, _out = self._extract(self.POST42_SHAPE)
+        # The orphan closer + untagged text must NOT leak into the
+        # previous entry's after-prose (the span starts AT the orphan
+        # closer, so the malformed token stays out of every prose region).
+        for sub in subs:
+            self.assertNotIn("[/COMMUNITY", sub["prose"])
+            self.assertNotIn("[/COMMUNITY", sub["prose_after"])
+            self.assertNotIn("Qwen3.6", sub["prose"])
+        # The first entry keeps its own prose only (template brackets are
+        # cleaned in main(), not at the extract level).
+        self.assertEqual(subs[0]["data"].get("model_name"), "[gpt-oss 20B]")
+
+    def test_region_without_enough_keys_is_not_recovered(self):
+        # A prose fragment between stray closers: zero canonical keys.
+        cooked = (
+            "[COMMUNITY-SUBMISSION]\nhardware: H\nmodel_name: A\n"
+            "[/COMMUNITY-SUBMISSION]\n"
+            "[/COMMUNITY-SUBMISSION]\n"
+            "just some prose here\n"
+            "[/COMMUNITY-SUBMISSION]\n")
+        subs, out = self._extract(cooked)
+        self.assertEqual(len(subs), 1)
+        self.assertNotIn("missing opening", out)
+
+    def test_region_not_starting_with_a_key_is_not_recovered(self):
+        # Two canonical keys, but the region STARTS with prose — the
+        # first-line guard refuses it (a block starts with a field).
+        cooked = (
+            "[COMMUNITY-SUBMISSION]\nhardware: H\nmodel_name: A\n"
+            "[/COMMUNITY-SUBMISSION]\n"
+            "[/COMMUNITY-SUBMISSION]\n"
+            "prose first line here\n"
+            "hardware: H1\n"
+            "backend: B1\n"
+            "[/COMMUNITY-SUBMISSION]\n")
+        subs, out = self._extract(cooked)
+        self.assertEqual(len(subs), 1)
+        self.assertNotIn("missing opening", out)
+
+    def test_wellformed_post_unchanged(self):
+        cooked = (
+            "[COMMUNITY-SUBMISSION]\nhardware: H\nmodel_name: A\n"
+            "[/COMMUNITY-SUBMISSION]\n"
+            "[COMMUNITY-SUBMISSION]\nhardware: H\nmodel_name: B\n"
+            "[/COMMUNITY-SUBMISSION]\n")
+        subs, out = self._extract(cooked)
+        self.assertEqual(len(subs), 2)
+        self.assertNotIn("missing opening", out)
+        self.assertNotIn("malformed closing", out)
+
+    def test_wave1a_post_not_double_recovered(self):
+        # Post 61's shape: opening intact, closer malformed — Wave 1A's
+        # FORWARD recovery consumes it; the backward pass must skip the
+        # already-consumed closer (no duplicate block, no second warning).
+        cooked = (
+            "[COMMUNITY-SUBMISSION]\nhardware: H\nmodel_name: A\n"
+            "[/COMMUNITY-SUBMISSION]\n"
+            "[COMMUNITY-SUBMISSION]\nhardware: H\nmodel_name: B\n"
+            "[/SUBMISSION-COMMUNITY]\n")
+        subs, out = self._extract(cooked)
+        self.assertEqual(len(subs), 2)
+        self.assertIn("malformed closing tag", out)
+        self.assertNotIn("missing opening", out)
+
+    def test_quick_marker_recovered_as_quick(self):
+        cooked = (
+            "[COMMUNITY-SUBMISSION]\nhardware: H\nmodel_name: A\n"
+            "[/COMMUNITY-SUBMISSION]\n"
+            "[/QUICK-SUBMIT]\n"
+            "hardware: H2\nmodel_name: B2\nquant_package: Q4_K_M\n"
+            "[/QUICK-SUBMIT]\n")
+        subs, out = self._extract(cooked)
+        self.assertEqual(len(subs), 2)
+        self.assertEqual(subs[1]["type"], "quick")
+        self.assertEqual(subs[1]["data"].get("model_name"), "B2")
+        self.assertIn("missing opening", out)
+
+    def test_empty_region_before_stray_closer_skipped(self):
+        # The stray closer at a block's head (post 42's first stray) has
+        # an empty region before it — skipped silently; only the block's
+        # real closer triggers the recovery.
+        subs, out = self._extract(self.POST42_SHAPE)
+        self.assertEqual(out.count("missing opening"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
