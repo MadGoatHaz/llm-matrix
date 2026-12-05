@@ -19,39 +19,218 @@
       "trust_level": 2
     },
     {
-      "id": 164915,
-      "username": "MadGoat",
-      "avatar_template": "/user_avatar/forum.level1techs.com/madgoat/{size}/707158_2.png",
+      "id": 115267,
+      "username": "MarcWWolfe",
+      "avatar_template": "/user_avatar/forum.level1techs.com/marcwwolfe/{size}/181203_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 145460,
+      "username": "lambda",
+      "avatar_template": "/user_avatar/forum.level1techs.com/lambda/{size}/689991_2.png",
       "trust_level": 3
     },
     {
-      "id": 143381,
-      "username": "s1ugh34d",
-      "avatar_template": "/user_avatar/forum.level1techs.com/s1ugh34d/{size}/433290_2.png",
+      "id": 126422,
+      "username": "eduncan911",
+      "avatar_template": "/user_avatar/forum.level1techs.com/eduncan911/{size}/261568_2.png",
       "trust_level": 2
     },
     {
-      "id": 160556,
-      "username": "manoreken2",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/m/45deac/{size}.png",
+      "id": 166765,
+      "username": "KLiKKLAK",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/k/da6949/{size}.png",
       "trust_level": 2
     },
     {
-      "id": 164240,
-      "username": "Kif",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/k/c2a13f/{size}.png",
+      "id": 62733,
+      "username": "Marten",
+      "avatar_template": "/user_avatar/forum.level1techs.com/marten/{size}/736717_2.png",
+      "primary_group_name": "Patrons",
+      "flair_name": "Patrons",
+      "flair_url": "square-check",
+      "flair_color": "0cc",
+      "flair_group_id": 43,
+      "trust_level": 2
+    },
+    {
+      "id": 160311,
+      "username": "teqonix",
+      "avatar_template": "/user_avatar/forum.level1techs.com/teqonix/{size}/528955_2.png",
       "trust_level": 1
-    },
-    {
-      "id": 160994,
-      "username": "mashie",
-      "avatar_template": "/user_avatar/forum.level1techs.com/mashie/{size}/575991_2.png",
-      "trust_level": 2
     },
     {
       "id": 154224,
       "username": "thr3e",
       "avatar_template": "/user_avatar/forum.level1techs.com/thr3e/{size}/528339_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 167127,
+      "username": "ngeorger",
+      "avatar_template": "/user_avatar/forum.level1techs.com/ngeorger/{size}/730443_2.png",
+      "trust_level": 0
+    },
+    {
+      "id": 154861,
+      "username": "maker",
+      "avatar_template": "/user_avatar/forum.level1techs.com/maker/{size}/511082_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 167883,
+      "username": "Michael_Kantor",
+      "avatar_template": "/user_avatar/forum.level1techs.com/michael_kantor/{size}/735733_2.png",
+      "trust_level": 0
+    },
+    {
+      "id": 153551,
+      "username": "Robotman105",
+      "avatar_template": "/user_avatar/forum.level1techs.com/robotman105/{size}/496277_2.png",
+      "trust_level": 1
+    },
+    {
+      "id": 162068,
+      "username": "SlothUnleashed",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/s/96bed5/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 155377,
+      "username": "anakronox",
+      "avatar_template": "/user_avatar/forum.level1techs.com/anakronox/{size}/734977_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 162143,
+      "username": "likerage",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/l/ee7513/{size}.png",
+      "trust_level": 1
+    },
+    {
+      "id": 157905,
+      "username": "pennant005",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/p/7c8e57/{size}.png",
+      "trust_level": 1
+    },
+    {
+      "id": 167924,
+      "username": "neoalex",
+      "avatar_template": "/user_avatar/forum.level1techs.com/neoalex/{size}/736039_2.png",
+      "trust_level": 1
+    },
+    {
+      "id": 151119,
+      "username": "rustigsmed",
+      "avatar_template": "/user_avatar/forum.level1techs.com/rustigsmed/{size}/723749_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 119009,
+      "username": "HunterAP",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/h/278dde/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 125599,
+      "username": "ZandoBob",
+      "avatar_template": "/user_avatar/forum.level1techs.com/zandobob/{size}/521784_2.png",
+      "trust_level": 3
+    },
+    {
+      "id": 166450,
+      "username": "AptAdept",
+      "avatar_template": "/user_avatar/forum.level1techs.com/aptadept/{size}/723762_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 167054,
+      "username": "SyntheticPrime",
+      "avatar_template": "/user_avatar/forum.level1techs.com/syntheticprime/{size}/729237_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 152348,
+      "username": "jdrch",
+      "avatar_template": "/user_avatar/forum.level1techs.com/jdrch/{size}/489303_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 155596,
+      "username": "JWNoctis",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/j/ebca7d/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 159429,
+      "username": "Grumpy_Puppy",
+      "avatar_template": "/user_avatar/forum.level1techs.com/grumpy_puppy/{size}/524949_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 167111,
+      "username": "zfsdad",
+      "avatar_template": "/user_avatar/forum.level1techs.com/zfsdad/{size}/730095_2.png",
+      "trust_level": 1
+    },
+    {
+      "id": 158304,
+      "username": "Sudo_Apt",
+      "avatar_template": "/user_avatar/forum.level1techs.com/sudo_apt/{size}/520751_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 140706,
+      "username": "ramdomguy",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/r/f04885/{size}.png",
+      "trust_level": 1
+    },
+    {
+      "id": 168046,
+      "username": "L8W8",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/l/a9adbd/{size}.png",
+      "trust_level": 0
+    },
+    {
+      "id": 164327,
+      "username": "N_Mensah",
+      "avatar_template": "/user_avatar/forum.level1techs.com/n_mensah/{size}/691353_2.png",
+      "trust_level": 1
+    },
+    {
+      "id": 164370,
+      "username": "Ragnarawk",
+      "avatar_template": "/user_avatar/forum.level1techs.com/ragnarawk/{size}/726441_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 161956,
+      "username": "ruineka",
+      "avatar_template": "/user_avatar/forum.level1techs.com/ruineka/{size}/736494_2.png",
+      "trust_level": 1
+    },
+    {
+      "id": 167043,
+      "username": "cse84",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/c/f05b48/{size}.png",
+      "trust_level": 1
+    },
+    {
+      "id": 118612,
+      "username": "thro",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/t/22d042/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 159620,
+      "username": "bdrm",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/b/8e8cbc/{size}.png",
+      "trust_level": 1
+    },
+    {
+      "id": 118805,
+      "username": "djsumdog",
+      "avatar_template": "/user_avatar/forum.level1techs.com/djsumdog/{size}/152113_2.png",
       "trust_level": 2
     },
     {
@@ -61,87 +240,9 @@
       "trust_level": 2
     },
     {
-      "id": 162120,
-      "username": "TrailFeatures",
-      "avatar_template": "/user_avatar/forum.level1techs.com/trailfeatures/{size}/588104_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 144463,
-      "username": "Patrick_M",
-      "avatar_template": "/user_avatar/forum.level1techs.com/patrick_m/{size}/521995_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 166849,
-      "username": "gloppy16",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/g/7993a0/{size}.png",
-      "trust_level": 1
-    },
-    {
-      "id": 159356,
-      "username": "digitalscream",
-      "avatar_template": "/user_avatar/forum.level1techs.com/digitalscream/{size}/525230_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 146748,
-      "username": "mini-pouce",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/m/d07c76/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 164018,
-      "username": "oshata",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/o/54ee81/{size}.png",
-      "trust_level": 1
-    },
-    {
-      "id": 115973,
-      "username": "Whizdumb",
-      "avatar_template": "/user_avatar/forum.level1techs.com/whizdumb/{size}/225583_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 157852,
-      "username": "long.barn4823",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/l/df788c/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 160702,
-      "username": "Eyoldaith",
-      "avatar_template": "/user_avatar/forum.level1techs.com/eyoldaith/{size}/538118_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 155492,
-      "username": "wimm",
-      "avatar_template": "/user_avatar/forum.level1techs.com/wimm/{size}/506850_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 166354,
-      "username": "Riza_Guntur_Prakoso",
-      "avatar_template": "/user_avatar/forum.level1techs.com/riza_guntur_prakoso/{size}/722849_2.png",
-      "trust_level": 0
-    },
-    {
-      "id": 166814,
-      "username": "DocOneiros",
-      "avatar_template": "/user_avatar/forum.level1techs.com/doconeiros/{size}/726415_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 166765,
-      "username": "KLiKKLAK",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/k/da6949/{size}.png",
-      "trust_level": 1
-    },
-    {
-      "id": 151119,
-      "username": "rustigsmed",
-      "avatar_template": "/user_avatar/forum.level1techs.com/rustigsmed/{size}/723749_2.png",
+      "id": 149795,
+      "username": "SlayMoreGames",
+      "avatar_template": "/user_avatar/forum.level1techs.com/slaymoregames/{size}/486134_2.png",
       "trust_level": 2
     },
     {
@@ -152,213 +253,58 @@
       "trust_level": 4
     },
     {
-      "id": 164370,
-      "username": "Ragnarawk",
-      "avatar_template": "/user_avatar/forum.level1techs.com/ragnarawk/{size}/726441_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 166203,
-      "username": "f41n",
-      "avatar_template": "/user_avatar/forum.level1techs.com/f41n/{size}/720905_2.png",
+      "id": 159356,
+      "username": "digitalscream",
+      "avatar_template": "/user_avatar/forum.level1techs.com/digitalscream/{size}/525230_2.png",
       "trust_level": 2
     },
     {
-      "id": 147854,
-      "username": "Todd_W_Bucy",
-      "avatar_template": "/user_avatar/forum.level1techs.com/todd_w_bucy/{size}/452926_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 145726,
-      "username": "0xKruzr",
-      "avatar_template": "/user_avatar/forum.level1techs.com/0xkruzr/{size}/432948_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 126422,
-      "username": "eduncan911",
-      "avatar_template": "/user_avatar/forum.level1techs.com/eduncan911/{size}/261568_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 152348,
-      "username": "jdrch",
-      "avatar_template": "/user_avatar/forum.level1techs.com/jdrch/{size}/489303_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 149760,
-      "username": "homeserver78",
-      "avatar_template": "/user_avatar/forum.level1techs.com/homeserver78/{size}/508685_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 159498,
-      "username": "vitabis",
-      "avatar_template": "/user_avatar/forum.level1techs.com/vitabis/{size}/525271_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 155973,
-      "username": "grimm",
-      "avatar_template": "/user_avatar/forum.level1techs.com/grimm/{size}/509692_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 164642,
-      "username": "wenis",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/w/9d8465/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 119483,
-      "username": "Jimster480",
-      "avatar_template": "/user_avatar/forum.level1techs.com/jimster480/{size}/160202_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 164972,
-      "username": "gypsypink",
-      "avatar_template": "/user_avatar/forum.level1techs.com/gypsypink/{size}/708790_2.png",
+      "id": 164927,
+      "username": "94hy8",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/9/bbe5ce/{size}.png",
       "trust_level": 0
     },
     {
-      "id": 156818,
-      "username": "peteru",
-      "avatar_template": "/user_avatar/forum.level1techs.com/peteru/{size}/518722_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 119695,
-      "username": "ulzeraj",
-      "avatar_template": "/user_avatar/forum.level1techs.com/ulzeraj/{size}/514066_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 165767,
-      "username": "robertcarter",
-      "avatar_template": "/user_avatar/forum.level1techs.com/robertcarter/{size}/716683_2.png",
+      "id": 165659,
+      "username": "ropuls",
+      "avatar_template": "/user_avatar/forum.level1techs.com/ropuls/{size}/715786_2.png",
       "trust_level": 1
     },
     {
-      "id": 147852,
-      "username": "Gabor_Bikki",
-      "avatar_template": "/user_avatar/forum.level1techs.com/gabor_bikki/{size}/440752_2.png",
-      "trust_level": 1
+      "id": 129018,
+      "username": "Domrockt",
+      "avatar_template": "/user_avatar/forum.level1techs.com/domrockt/{size}/376577_2.png",
+      "trust_level": 2
     },
     {
-      "id": 157310,
-      "username": "Strawberry",
-      "avatar_template": "/user_avatar/forum.level1techs.com/strawberry/{size}/547333_2.png",
+      "id": 131467,
+      "username": "lae",
+      "avatar_template": "/user_avatar/forum.level1techs.com/lae/{size}/304506_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 158864,
+      "username": "jonathanpublic",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/j/97f17d/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 167673,
+      "username": "piraxis",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/p/ecccb3/{size}.png",
+      "trust_level": 0
+    },
+    {
+      "id": 160994,
+      "username": "mashie",
+      "avatar_template": "/user_avatar/forum.level1techs.com/mashie/{size}/575991_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 164915,
+      "username": "MadGoat",
+      "avatar_template": "/user_avatar/forum.level1techs.com/madgoat/{size}/707158_2.png",
       "trust_level": 3
-    },
-    {
-      "id": 166756,
-      "username": "Ladnister",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/l/4bbf92/{size}.png",
-      "trust_level": 0
-    },
-    {
-      "id": 162227,
-      "username": "boarmeat",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/b/848f3c/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 118612,
-      "username": "thro",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/t/22d042/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 152581,
-      "username": "wfy34578",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/w/c5a1d2/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 166063,
-      "username": "akos",
-      "avatar_template": "/user_avatar/forum.level1techs.com/akos/{size}/720128_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 153551,
-      "username": "Robotman105",
-      "avatar_template": "/user_avatar/forum.level1techs.com/robotman105/{size}/496277_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 161846,
-      "username": "ivgranite",
-      "avatar_template": "/user_avatar/forum.level1techs.com/ivgranite/{size}/575136_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 155377,
-      "username": "anakronox",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/a/a6a055/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 162068,
-      "username": "SlothUnleashed",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/s/96bed5/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 163598,
-      "username": "patw",
-      "avatar_template": "/user_avatar/forum.level1techs.com/patw/{size}/657519_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 166301,
-      "username": "godbrain",
-      "avatar_template": "/user_avatar/forum.level1techs.com/godbrain/{size}/721793_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 166201,
-      "username": "jalmillategui",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/j/ecae2f/{size}.png",
-      "trust_level": 1
-    },
-    {
-      "id": 127349,
-      "username": "qtwork",
-      "avatar_template": "/user_avatar/forum.level1techs.com/qtwork/{size}/301939_2.png",
-      "trust_level": 3
-    },
-    {
-      "id": 164919,
-      "username": "AlphaGator",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/a/87869e/{size}.png",
-      "trust_level": 0
-    },
-    {
-      "id": 163040,
-      "username": "HeyMax",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/h/e19b73/{size}.png",
-      "trust_level": 0
-    },
-    {
-      "id": 131169,
-      "username": "Technetium",
-      "avatar_template": "/user_avatar/forum.level1techs.com/technetium/{size}/303683_2.png",
-      "primary_group_name": "Patrons",
-      "flair_name": "Patrons",
-      "flair_url": "square-check",
-      "flair_color": "0cc",
-      "flair_group_id": 43,
-      "trust_level": 2
-    },
-    {
-      "id": 144143,
-      "username": "mattlach",
-      "avatar_template": "/user_avatar/forum.level1techs.com/mattlach/{size}/469208_2.png",
-      "trust_level": 2
     },
     {
       "id": 109284,
@@ -374,159 +320,183 @@
       "trust_level": 4
     },
     {
-      "id": 156884,
-      "username": "4-8-15-16-23-42",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/4/bbe5ce/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 134877,
-      "username": "urw7rs",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/u/eada6e/{size}.png",
+      "id": 166633,
+      "username": "Foundry",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/f/dec6dc/{size}.png",
       "trust_level": 1
     },
     {
-      "id": 158040,
-      "username": "Headless",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/h/f0a364/{size}.png",
+      "id": 149337,
+      "username": "daedalao",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/d/e9bcb4/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 23768,
+      "username": "COGlory",
+      "avatar_template": "/user_avatar/forum.level1techs.com/coglory/{size}/53582_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 141769,
+      "username": "jxdking",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/j/e495f1/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 149760,
+      "username": "homeserver78",
+      "avatar_template": "/user_avatar/forum.level1techs.com/homeserver78/{size}/508685_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 167518,
+      "username": "Michelle_Oliveira",
+      "avatar_template": "/user_avatar/forum.level1techs.com/michelle_oliveira/{size}/733264_2.png",
       "trust_level": 0
     },
     {
-      "id": 155674,
-      "username": "brandon.c",
-      "avatar_template": "/user_avatar/forum.level1techs.com/brandon.c/{size}/525483_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 165607,
-      "username": "drjonz",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/d/71c47a/{size}.png",
+      "id": 167616,
+      "username": "Derenik_Aghazarian",
+      "avatar_template": "/user_avatar/forum.level1techs.com/derenik_aghazarian/{size}/734119_2.png",
       "trust_level": 1
     },
     {
-      "id": 132671,
-      "username": "milp",
-      "avatar_template": "/user_avatar/forum.level1techs.com/milp/{size}/324777_2.png",
+      "id": 167834,
+      "username": "savvy_enduro.0u",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/s/b3f665/{size}.png",
+      "trust_level": 1
+    },
+    {
+      "id": 167609,
+      "username": "Hakob_Arzumanyan",
+      "avatar_template": "/user_avatar/forum.level1techs.com/hakob_arzumanyan/{size}/734076_2.png",
+      "trust_level": 1
+    },
+    {
+      "id": 141520,
+      "username": "felix920506",
+      "avatar_template": "/user_avatar/forum.level1techs.com/felix920506/{size}/401407_2.png",
       "trust_level": 2
     },
     {
-      "id": 141349,
-      "username": "H-i-v-e",
-      "avatar_template": "/user_avatar/forum.level1techs.com/h-i-v-e/{size}/526327_2.png",
+      "id": 119483,
+      "username": "Jimster480",
+      "avatar_template": "/user_avatar/forum.level1techs.com/jimster480/{size}/160202_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 167758,
+      "username": "ACC2001_Gaming",
+      "avatar_template": "/user_avatar/forum.level1techs.com/acc2001_gaming/{size}/734145_2.png",
+      "trust_level": 0
+    },
+    {
+      "id": 147239,
+      "username": "rahlquist",
+      "avatar_template": "/user_avatar/forum.level1techs.com/rahlquist/{size}/734787_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 162952,
+      "username": "NieGestorben",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/n/4491bb/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 167705,
+      "username": "Schampuswerner",
+      "avatar_template": "/user_avatar/forum.level1techs.com/schampuswerner/{size}/734869_2.png",
+      "trust_level": 1
+    },
+    {
+      "id": 166203,
+      "username": "f41n",
+      "avatar_template": "/user_avatar/forum.level1techs.com/f41n/{size}/728947_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 124041,
+      "username": "pyro57",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/p/ce7236/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 159027,
+      "username": "Glitch001",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/g/e495f1/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 151805,
+      "username": "Ludger",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/l/ba8739/{size}.png",
+      "trust_level": 2
+    },
+    {
+      "id": 147724,
+      "username": "havocx",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/h/439d5e/{size}.png",
       "trust_level": 3
     },
     {
-      "id": 123125,
-      "username": "rpcribari",
-      "avatar_template": "/user_avatar/forum.level1techs.com/rpcribari/{size}/217988_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 166555,
-      "username": "morfic",
-      "avatar_template": "/user_avatar/forum.level1techs.com/morfic/{size}/724568_2.png",
+      "id": 160441,
+      "username": "mmanolak",
+      "avatar_template": "/user_avatar/forum.level1techs.com/mmanolak/{size}/618091_2.png",
       "trust_level": 0
     },
     {
-      "id": 163830,
-      "username": "TsuKitsune",
-      "avatar_template": "/user_avatar/forum.level1techs.com/tsukitsune/{size}/667834_2.png",
+      "id": 144463,
+      "username": "Patrick_M",
+      "avatar_template": "/user_avatar/forum.level1techs.com/patrick_m/{size}/521995_2.png",
       "trust_level": 2
     },
     {
-      "id": 164057,
-      "username": "bitbashers",
-      "avatar_template": "/user_avatar/forum.level1techs.com/bitbashers/{size}/678753_2.png",
+      "id": 162120,
+      "username": "TrailFeatures",
+      "avatar_template": "/user_avatar/forum.level1techs.com/trailfeatures/{size}/588104_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 166849,
+      "username": "gloppy16",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/g/7993a0/{size}.png",
       "trust_level": 1
     },
     {
-      "id": 164059,
-      "username": "GPUlover",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/g/6bbea6/{size}.png",
+      "id": 163476,
+      "username": "gpufear",
+      "avatar_template": "/user_avatar/forum.level1techs.com/gpufear/{size}/669559_2.png",
+      "trust_level": 2
+    },
+    {
+      "id": 151019,
+      "username": "Waylon_R",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/w/bb73d2/{size}.png",
       "trust_level": 1
     },
     {
-      "id": 165727,
-      "username": "huginn",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/h/848f3c/{size}.png",
-      "trust_level": 0
+      "id": 165927,
+      "username": "Martizo",
+      "avatar_template": "/user_avatar/forum.level1techs.com/martizo/{size}/718650_2.png",
+      "trust_level": 1
     },
     {
-      "id": 159863,
-      "username": "agis",
-      "avatar_template": "/user_avatar/forum.level1techs.com/agis/{size}/526870_2.png",
+      "id": 128093,
+      "username": "starshipeleven",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/s/c4cdca/{size}.png",
       "trust_level": 3
     },
     {
-      "id": 104016,
-      "username": "Mora",
-      "avatar_template": "/user_avatar/forum.level1techs.com/mora/{size}/82583_2.png",
-      "trust_level": 3
-    },
-    {
-      "id": 155596,
-      "username": "JWNoctis",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/j/ebca7d/{size}.png",
-      "trust_level": 2
-    },
-    {
-      "id": 166472,
-      "username": "DoktorDeSparkle",
-      "avatar_template": "/user_avatar/forum.level1techs.com/doktordesparkle/{size}/723883_2.png",
+      "id": 167198,
+      "username": "snailbrain",
+      "avatar_template": "/user_avatar/forum.level1techs.com/snailbrain/{size}/731001_2.png",
       "trust_level": 0
     },
     {
-      "id": 163690,
-      "username": "arigas1982",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/a/dfb087/{size}.png",
-      "trust_level": 1
-    },
-    {
-      "id": 117548,
-      "username": "Dryparn",
-      "avatar_template": "/user_avatar/forum.level1techs.com/dryparn/{size}/137291_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 166455,
-      "username": "Adam_Zhang",
-      "avatar_template": "/user_avatar/forum.level1techs.com/adam_zhang/{size}/723790_2.png",
-      "trust_level": 0
-    },
-    {
-      "id": 157481,
-      "username": "SUPEROXIDES",
-      "avatar_template": "/user_avatar/forum.level1techs.com/superoxides/{size}/517052_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 162080,
-      "username": "Sund00bie",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/s/a8b319/{size}.png",
-      "trust_level": 0
-    },
-    {
-      "id": 131484,
-      "username": "D_H",
-      "avatar_template": "/user_avatar/forum.level1techs.com/d_h/{size}/304618_2.png",
-      "trust_level": 1
-    },
-    {
-      "id": 151326,
-      "username": "FingerSling",
-      "avatar_template": "/letter_avatar_proxy/v4/letter/f/b3f665/{size}.png",
-      "trust_level": 1
-    },
-    {
-      "id": 162684,
-      "username": "ItTakes2ToMango",
-      "avatar_template": "/user_avatar/forum.level1techs.com/ittakes2tomango/{size}/614866_2.png",
-      "trust_level": 2
-    },
-    {
-      "id": 165685,
-      "username": "Buildingstuff",
-      "avatar_template": "/user_avatar/forum.level1techs.com/buildingstuff/{size}/718402_2.png",
+      "id": 154939,
+      "username": "jsamp",
+      "avatar_template": "/letter_avatar_proxy/v4/letter/j/e9bcb4/{size}.png",
       "trust_level": 2
     }
   ],
@@ -568,37 +538,161 @@
     "more_topics_url": "/c/high-performance-computing/deep-machine-learning-ai/155?page=1",
     "per_page": 30,
     "top_tags": [
-      "ai",
-      "linux",
-      "amdgpu",
-      "recommendations",
-      "helpdesk",
-      "homeserver",
-      "llm",
-      "machine-learning",
-      "nvidia",
-      "gpu",
-      "virtualization",
-      "networking",
-      "homelab",
-      "ryzen",
-      "intelgpu",
-      "local-ai",
-      "proxmox",
-      "benchmarking",
-      "multi-gpu",
-      "nvidiagpu",
-      "rx460",
-      "rx480",
-      "rx580",
-      "self-hosting",
-      "blog",
-      "docker",
-      "home_lab",
-      "other-media",
-      "server",
-      "truenas",
-      "video-games"
+      {
+        "id": 100,
+        "name": "ai",
+        "slug": "ai"
+      },
+      {
+        "id": 16,
+        "name": "linux",
+        "slug": "linux"
+      },
+      {
+        "id": 239,
+        "name": "amdgpu",
+        "slug": "amdgpu"
+      },
+      {
+        "id": 446,
+        "name": "recommendations",
+        "slug": "recommendations"
+      },
+      {
+        "id": 38,
+        "name": "helpdesk",
+        "slug": "helpdesk"
+      },
+      {
+        "id": 706,
+        "name": "homeserver",
+        "slug": "homeserver"
+      },
+      {
+        "id": 1330,
+        "name": "llm",
+        "slug": "llm"
+      },
+      {
+        "id": 1182,
+        "name": "machine-learning",
+        "slug": "machine-learning"
+      },
+      {
+        "id": 2,
+        "name": "nvidia",
+        "slug": "nvidia"
+      },
+      {
+        "id": 4,
+        "name": "gpu",
+        "slug": "gpu"
+      },
+      {
+        "id": 127,
+        "name": "networking",
+        "slug": "networking"
+      },
+      {
+        "id": 166,
+        "name": "virtualization",
+        "slug": "virtualization"
+      },
+      {
+        "id": 197,
+        "name": "ryzen",
+        "slug": "ryzen"
+      },
+      {
+        "id": 1308,
+        "name": "homelab",
+        "slug": "homelab"
+      },
+      {
+        "id": 1275,
+        "name": "intelgpu",
+        "slug": "intelgpu"
+      },
+      {
+        "id": 1337,
+        "name": "local-ai",
+        "slug": "local-ai"
+      },
+      {
+        "id": 393,
+        "name": "benchmarking",
+        "slug": "benchmarking"
+      },
+      {
+        "id": 384,
+        "name": "nvidiagpu",
+        "slug": "nvidiagpu"
+      },
+      {
+        "id": 1198,
+        "name": "proxmox",
+        "slug": "proxmox"
+      },
+      {
+        "id": 286,
+        "name": "multi-gpu",
+        "slug": "multi-gpu"
+      },
+      {
+        "id": 418,
+        "name": "rx460",
+        "slug": "rx460"
+      },
+      {
+        "id": 404,
+        "name": "rx480",
+        "slug": "rx480"
+      },
+      {
+        "id": 606,
+        "name": "rx580",
+        "slug": "rx580"
+      },
+      {
+        "id": 1092,
+        "name": "self-hosting",
+        "slug": "self-hosting"
+      },
+      {
+        "id": 1065,
+        "name": "video-games",
+        "slug": "video-games"
+      },
+      {
+        "id": 170,
+        "name": "blog",
+        "slug": "blog"
+      },
+      {
+        "id": 1296,
+        "name": "docker",
+        "slug": "docker"
+      },
+      {
+        "id": 305,
+        "name": "home_lab",
+        "slug": "home-lab"
+      },
+      {
+        "id": 757,
+        "name": "mac",
+        "slug": "mac"
+      },
+      {
+        "id": 1067,
+        "name": "other-media",
+        "slug": "other-media"
+      },
+      {
+        "id": 353,
+        "name": "selfhost",
+        "slug": "selfhost"
+      }
     ],
     "topics": [
       {
@@ -626,7 +720,7 @@
         "liked": null,
         "tags": [],
         "tags_descriptions": {},
-        "views": 1598,
+        "views": 1683,
         "like_count": 0,
         "has_summary": false,
         "last_poster_username": "eastcoastpete",
@@ -654,18 +748,18 @@
         ]
       },
       {
-        "fancy_title": "The Local LLM Matrix: Best Models &amp; Quants by VRAM Tier (&lt;=16GB \u2013 256GB+)",
-        "id": 256443,
-        "title": "The Local LLM Matrix: Best Models & Quants by VRAM Tier (<=16GB \u2013 256GB+)",
-        "slug": "the-local-llm-matrix-best-models-quants-by-vram-tier-16gb-256gb",
-        "posts_count": 49,
-        "reply_count": 22,
-        "highest_post_number": 50,
-        "image_url": null,
-        "created_at": "2026-09-18T03:01:58.484Z",
-        "last_posted_at": "2026-10-26T10:47:26.420Z",
+        "fancy_title": "How slow is local AI on &ldquo;cheap&rdquo; hardware",
+        "id": 261353,
+        "title": "How slow is local AI on \"cheap\" hardware",
+        "slug": "how-slow-is-local-ai-on-cheap-hardware",
+        "posts_count": 16,
+        "reply_count": 6,
+        "highest_post_number": 16,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/original/4X/a/c/8/ac8f83ac11dc196585957b250858c996d45c15a9.png",
+        "created_at": "2026-11-30T16:43:33.688Z",
+        "last_posted_at": "2026-12-05T00:37:12.824Z",
         "bumped": true,
-        "bumped_at": "2026-10-26T10:47:26.420Z",
+        "bumped_at": "2026-12-05T00:37:12.824Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -677,159 +771,12 @@
         "liked": null,
         "tags": [],
         "tags_descriptions": {},
-        "views": 2831,
-        "like_count": 58,
+        "views": 359,
+        "like_count": 2,
         "has_summary": false,
-        "last_poster_username": "mashie",
+        "last_poster_username": "MarcWWolfe",
         "category_id": 155,
-        "op_like_count": 6,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 164915,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 143381,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 160556,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 164240,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 160994,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Turnstone? Designing Electronics? It&rsquo;s more likely than you think! (A preview of more mad science coming soon)",
-        "id": 259031,
-        "title": "Turnstone? Designing Electronics? It's more likely than you think! (A preview of more mad science coming soon)",
-        "slug": "turnstone-designing-electronics-its-more-likely-than-you-think-a-preview-of-more-mad-science-coming-soon",
-        "posts_count": 8,
-        "reply_count": 2,
-        "highest_post_number": 8,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/5/2/7/527efa81d724cd5fecaf82545cdcd17362994c9c_2_1024x794.png",
-        "created_at": "2026-10-20T21:17:32.539Z",
-        "last_posted_at": "2026-10-26T09:14:08.861Z",
-        "bumped": true,
-        "bumped_at": "2026-10-26T09:14:08.861Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "ai",
-          "electronics"
-        ],
-        "tags_descriptions": {},
-        "views": 332,
-        "like_count": 16,
-        "has_summary": false,
-        "last_poster_username": "gloppy16",
-        "category_id": 155,
-        "op_like_count": 8,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 154224,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 146360,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 162120,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 144463,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 166849,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Qwen 3.8/Swift 1.5 Flash Next is nuts",
-        "id": 258505,
-        "title": "Qwen 3.8/Swift 1.5 Flash Next is nuts",
-        "slug": "qwen-3-8-swift-1-5-flash-next-is-nuts",
-        "posts_count": 7,
-        "reply_count": 2,
-        "highest_post_number": 7,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/9/2/8/928715137ebeff86fdaff9afa52888696e1bf113_2_1024x593.jpeg",
-        "created_at": "2026-10-13T12:31:53.264Z",
-        "last_posted_at": "2026-10-26T07:56:02.219Z",
-        "bumped": true,
-        "bumped_at": "2026-10-26T07:56:02.219Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [],
-        "tags_descriptions": {},
-        "views": 436,
-        "like_count": 7,
-        "has_summary": false,
-        "last_poster_username": "digitalscream",
-        "category_id": 155,
-        "op_like_count": 4,
+        "op_like_count": 1,
         "pinned_globally": false,
         "featured_link": null,
         "has_accepted_answer": false,
@@ -838,255 +785,53 @@
           {
             "extras": "latest",
             "description": "Original Poster, Most Recent Poster",
-            "user_id": 159356,
+            "user_id": 115267,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 146748,
+            "user_id": 145460,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 164018,
+            "user_id": 126422,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 115973,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Arc Pro B60 for Local LLMs",
-        "id": 246971,
-        "title": "Arc Pro B60 for Local LLMs",
-        "slug": "arc-pro-b60-for-local-llms",
-        "posts_count": 17,
-        "reply_count": 7,
-        "highest_post_number": 17,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/original/4X/9/6/2/962b57019c4ab9747f6974e55bc93c4c90c9b8bd.png",
-        "created_at": "2026-03-04T12:15:52.533Z",
-        "last_posted_at": "2026-10-26T07:51:00.863Z",
-        "bumped": true,
-        "bumped_at": "2026-10-26T07:51:00.863Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [],
-        "tags_descriptions": {},
-        "views": 4653,
-        "like_count": 5,
-        "has_summary": false,
-        "last_poster_username": "Riza_Guntur_Prakoso",
-        "category_id": 155,
-        "op_like_count": 0,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 157852,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 160702,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 155492,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 159356,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 166354,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Help me curate a menagerie?",
-        "id": 259452,
-        "title": "Help me curate a menagerie?",
-        "slug": "help-me-curate-a-menagerie",
-        "posts_count": 6,
-        "reply_count": 2,
-        "highest_post_number": 6,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/f/7/4/f74f927b3879344d30855cd084683bf65d2fb730_2_1024x413.png",
-        "created_at": "2026-10-25T02:48:07.826Z",
-        "last_posted_at": "2026-10-26T03:58:27.015Z",
-        "bumped": true,
-        "bumped_at": "2026-10-26T03:58:27.015Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [],
-        "tags_descriptions": {},
-        "views": 117,
-        "like_count": 1,
-        "has_summary": false,
-        "last_poster_username": "rustigsmed",
-        "category_id": 155,
-        "op_like_count": 0,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 166814,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 164915,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
+            "description": "Recent Poster",
             "user_id": 166765,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 151119,
-            "primary_group_id": null,
-            "flair_group_id": null
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 62733,
+            "primary_group_id": 43,
+            "flair_group_id": 43
           }
         ]
       },
       {
-        "fancy_title": "Pow3rtool and nvfp4 and oh my",
-        "id": 258986,
-        "title": "Pow3rtool and nvfp4 and oh my",
-        "slug": "pow3rtool-and-nvfp4-and-oh-my",
-        "posts_count": 7,
-        "reply_count": 1,
-        "highest_post_number": 7,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/f/8/d/f8dbe6ade46377f26bad0e9633339a5083987ac8_2_1024x576.jpeg",
-        "created_at": "2026-10-19T19:02:37.126Z",
-        "last_posted_at": "2026-10-25T23:21:38.613Z",
-        "bumped": true,
-        "bumped_at": "2026-10-25T23:21:38.613Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [],
-        "tags_descriptions": {},
-        "views": 2963,
-        "like_count": 11,
-        "has_summary": false,
-        "last_poster_username": "Todd_W_Bucy",
-        "category_id": 155,
-        "op_like_count": 8,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 2606,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 164915,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 164370,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 166203,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 147854,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Wanna help me design an HPC upgrade for cancer research?",
-        "id": 259408,
-        "title": "Wanna help me design an HPC upgrade for cancer research?",
-        "slug": "wanna-help-me-design-an-hpc-upgrade-for-cancer-research",
-        "posts_count": 7,
-        "reply_count": 1,
-        "highest_post_number": 7,
+        "fancy_title": "LLM Harnesses - Next Level Sandboxing &amp; Security?",
+        "id": 259973,
+        "title": "LLM Harnesses - Next Level Sandboxing & Security?",
+        "slug": "llm-harnesses-next-level-sandboxing-security",
+        "posts_count": 23,
+        "reply_count": 15,
+        "highest_post_number": 23,
         "image_url": null,
-        "created_at": "2026-10-23T21:27:14.824Z",
-        "last_posted_at": "2026-10-25T21:25:21.135Z",
+        "created_at": "2026-11-03T01:45:08.428Z",
+        "last_posted_at": "2026-12-04T17:40:02.641Z",
         "bumped": true,
-        "bumped_at": "2026-10-25T21:25:21.135Z",
+        "bumped_at": "2026-12-04T17:40:02.641Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -1098,10 +843,10 @@
         "liked": null,
         "tags": [],
         "tags_descriptions": {},
-        "views": 157,
-        "like_count": 4,
+        "views": 885,
+        "like_count": 24,
         "has_summary": false,
-        "last_poster_username": "homeserver78",
+        "last_poster_username": "Michael_Kantor",
         "category_id": 155,
         "op_like_count": 3,
         "pinned_globally": false,
@@ -1112,89 +857,7 @@
           {
             "extras": null,
             "description": "Original Poster",
-            "user_id": 145726,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 126422,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 152348,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 146748,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 149760,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Poor(er) man&rsquo;s local AI",
-        "id": 252071,
-        "title": "Poor(er) man's local AI",
-        "slug": "poor-er-mans-local-ai",
-        "posts_count": 9,
-        "reply_count": 3,
-        "highest_post_number": 9,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/original/4X/8/0/c/80c4d52d9595e394d39d7b197ed328e735addeba.webp",
-        "created_at": "2026-07-01T18:28:16.565Z",
-        "last_posted_at": "2026-10-25T19:36:50.302Z",
-        "bumped": true,
-        "bumped_at": "2026-10-25T19:36:50.302Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "homeserver",
-          "ryzen"
-        ],
-        "tags_descriptions": {},
-        "views": 1473,
-        "like_count": 22,
-        "has_summary": false,
-        "last_poster_username": "mashie",
-        "category_id": 155,
-        "op_like_count": 17,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 159498,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 155973,
+            "user_id": 160311,
             "primary_group_id": null,
             "flair_group_id": null
           },
@@ -1208,346 +871,21 @@
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 126422,
+            "user_id": 167127,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 154861,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": "latest",
             "description": "Most Recent Poster",
-            "user_id": 160994,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Making Qwen 3.8 27B fast on Strix Halo gfx1151",
-        "id": 254422,
-        "title": "Making Qwen 3.8 27B fast on Strix Halo gfx1151",
-        "slug": "making-qwen-3-8-27b-fast-on-strix-halo-gfx1151",
-        "posts_count": 28,
-        "reply_count": 19,
-        "highest_post_number": 29,
-        "image_url": null,
-        "created_at": "2026-08-26T04:49:13.199Z",
-        "last_posted_at": "2026-10-25T17:58:37.343Z",
-        "bumped": true,
-        "bumped_at": "2026-10-25T17:58:37.343Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "amdgpu",
-          "ai",
-          "llm"
-        ],
-        "tags_descriptions": {},
-        "views": 3485,
-        "like_count": 28,
-        "has_summary": false,
-        "last_poster_username": "ulzeraj",
-        "category_id": 155,
-        "op_like_count": 5,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 164642,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 119483,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 164972,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 156818,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 119695,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Crucible LLM :: Bench your LLM and server. Is it fast enough\u2026 for everyone?",
-        "id": 257531,
-        "title": "Crucible LLM :: Bench your LLM and server. Is it fast enough\u2026 for everyone?",
-        "slug": "crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone",
-        "posts_count": 26,
-        "reply_count": 13,
-        "highest_post_number": 26,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/original/4X/b/4/5/b45544f506667da3daf52c7c552b999cc660b524.png",
-        "created_at": "2026-10-01T19:19:04.657Z",
-        "last_posted_at": "2026-10-25T10:44:46.652Z",
-        "bumped": true,
-        "bumped_at": "2026-10-25T10:44:46.652Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "linux",
-          "ai",
-          "benchmarking",
-          "llm"
-        ],
-        "tags_descriptions": {},
-        "views": 626,
-        "like_count": 13,
-        "has_summary": false,
-        "last_poster_username": "mini-pouce",
-        "category_id": 155,
-        "op_like_count": 2,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 164915,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 165767,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 147852,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 157310,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 146748,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "RE Hunting For Malicious Chat Templates: How to Dump GGUF Metadata",
-        "id": 259427,
-        "title": "RE Hunting For Malicious Chat Templates: How to Dump GGUF Metadata",
-        "slug": "re-hunting-for-malicious-chat-templates-how-to-dump-gguf-metadata",
-        "posts_count": 4,
-        "reply_count": 2,
-        "highest_post_number": 4,
-        "image_url": null,
-        "created_at": "2026-10-24T14:42:27.797Z",
-        "last_posted_at": "2026-10-24T17:06:39.768Z",
-        "bumped": true,
-        "bumped_at": "2026-10-24T17:06:39.768Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "linux"
-        ],
-        "tags_descriptions": {},
-        "views": 91,
-        "like_count": 0,
-        "has_summary": false,
-        "last_poster_username": "f41n",
-        "category_id": 155,
-        "op_like_count": 0,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 166765,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 166203,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Sparkle Arc Pro B60: only 150 GB/s VRAM bandwidth (spec 456)",
-        "id": 259325,
-        "title": "Sparkle Arc Pro B60: only 150 GB/s VRAM bandwidth (spec 456)",
-        "slug": "sparkle-arc-pro-b60-only-150-gb-s-vram-bandwidth-spec-456",
-        "posts_count": 3,
-        "reply_count": 0,
-        "highest_post_number": 3,
-        "image_url": null,
-        "created_at": "2026-10-23T10:54:53.482Z",
-        "last_posted_at": "2026-10-24T13:37:13.493Z",
-        "bumped": true,
-        "bumped_at": "2026-10-24T13:37:13.493Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "ai",
-          "intelgpu"
-        ],
-        "tags_descriptions": {},
-        "views": 137,
-        "like_count": 1,
-        "has_summary": false,
-        "last_poster_username": "Ladnister",
-        "category_id": 155,
-        "op_like_count": 0,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": "latest",
-            "description": "Original Poster, Most Recent Poster",
-            "user_id": 166756,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 160556,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Interesting video on local LLM security and privacy",
-        "id": 259103,
-        "title": "Interesting video on local LLM security and privacy",
-        "slug": "interesting-video-on-local-llm-security-and-privacy",
-        "posts_count": 5,
-        "reply_count": 2,
-        "highest_post_number": 5,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/2/6/b/26b800379c7931a053b31363a74d284f794b35df_2_1024x576.jpeg",
-        "created_at": "2026-10-21T20:23:33.000Z",
-        "last_posted_at": "2026-10-22T18:14:14.495Z",
-        "bumped": true,
-        "bumped_at": "2026-10-22T18:14:14.495Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [],
-        "tags_descriptions": {},
-        "views": 206,
-        "like_count": 4,
-        "has_summary": false,
-        "last_poster_username": "Patrick_M",
-        "category_id": 155,
-        "op_like_count": 1,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 162227,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 118612,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 152581,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 166063,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 144463,
+            "user_id": 167883,
             "primary_group_id": null,
             "flair_group_id": null
           }
@@ -1558,14 +896,14 @@
         "id": 250694,
         "title": "LLM's and Hermes Agent",
         "slug": "llms-and-hermes-agent",
-        "posts_count": 55,
-        "reply_count": 39,
-        "highest_post_number": 55,
+        "posts_count": 57,
+        "reply_count": 41,
+        "highest_post_number": 58,
         "image_url": null,
         "created_at": "2026-05-26T19:52:34.366Z",
-        "last_posted_at": "2026-10-22T01:09:04.869Z",
+        "last_posted_at": "2026-12-04T17:33:59.604Z",
         "bumped": true,
-        "bumped_at": "2026-10-22T01:09:04.869Z",
+        "bumped_at": "2026-12-04T17:33:59.604Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -1576,39 +914,33 @@
         "bookmarked": null,
         "liked": null,
         "tags": [
-          "linux",
-          "ai"
+          {
+            "id": 16,
+            "name": "linux",
+            "slug": "linux"
+          },
+          {
+            "id": 100,
+            "name": "ai",
+            "slug": "ai"
+          }
         ],
         "tags_descriptions": {},
-        "views": 2516,
-        "like_count": 27,
+        "views": 3096,
+        "like_count": 32,
         "has_summary": true,
-        "last_poster_username": "Robotman105",
+        "last_poster_username": "pennant005",
         "category_id": 155,
-        "op_like_count": 2,
+        "op_like_count": 3,
         "pinned_globally": false,
         "featured_link": null,
         "has_accepted_answer": false,
         "can_vote": false,
         "posters": [
           {
-            "extras": "latest",
-            "description": "Original Poster, Most Recent Poster",
+            "extras": null,
+            "description": "Original Poster",
             "user_id": 153551,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 161846,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 155377,
             "primary_group_id": null,
             "flair_group_id": null
           },
@@ -1622,25 +954,101 @@
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 160994,
+            "user_id": 155377,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 162143,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 157905,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "Creating an Agent Harness And Self Hosting Part 2: My Hardware Setup",
-        "id": 252909,
-        "title": "Creating an Agent Harness And Self Hosting Part 2: My Hardware Setup",
-        "slug": "creating-an-agent-harness-and-self-hosting-part-2-my-hardware-setup",
-        "posts_count": 18,
-        "reply_count": 13,
-        "highest_post_number": 18,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/e/3/2/e32ac609d0aafdcda9ca16de610b17a9feb7e6d5_2_1023x529.png",
-        "created_at": "2026-07-20T19:30:00.090Z",
-        "last_posted_at": "2026-10-21T23:10:39.116Z",
+        "fancy_title": "Looped Qwen3.8-Flash-Next running on Strix Halo (gfx1151) with Strata, ~47 tok/s",
+        "id": 261490,
+        "title": "Looped Qwen3.8-Flash-Next running on Strix Halo (gfx1151) with Strata, ~47 tok/s",
+        "slug": "looped-qwen3-8-flash-next-running-on-strix-halo-gfx1151-with-strata-47-tok-s",
+        "posts_count": 4,
+        "reply_count": 1,
+        "highest_post_number": 4,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/a/4/a/a4a456650e241d3648a23e63d6f03709a8ec1e95_2_1024x552.png",
+        "created_at": "2026-12-03T00:29:44.487Z",
+        "last_posted_at": "2026-12-04T07:46:43.201Z",
         "bumped": true,
-        "bumped_at": "2026-10-21T23:10:39.116Z",
+        "bumped_at": "2026-12-04T07:46:43.201Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [
+          {
+            "id": 1330,
+            "name": "llm",
+            "slug": "llm"
+          },
+          {
+            "id": 1337,
+            "name": "local-ai",
+            "slug": "local-ai"
+          }
+        ],
+        "tags_descriptions": {},
+        "views": 149,
+        "like_count": 1,
+        "has_summary": false,
+        "last_poster_username": "neoalex",
+        "category_id": 155,
+        "op_like_count": 1,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": "latest",
+            "description": "Original Poster, Most Recent Poster",
+            "user_id": 167924,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 151119,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Hosting Hermes on a server - how can I have it replace Claude desktop / code apps on my desktop?",
+        "id": 261434,
+        "title": "Hosting Hermes on a server - how can I have it replace Claude desktop / code apps on my desktop?",
+        "slug": "hosting-hermes-on-a-server-how-can-i-have-it-replace-claude-desktop-code-apps-on-my-desktop",
+        "posts_count": 5,
+        "reply_count": 1,
+        "highest_post_number": 5,
+        "image_url": null,
+        "created_at": "2026-12-02T00:41:29.265Z",
+        "last_posted_at": "2026-12-04T01:23:33.919Z",
+        "bumped": true,
+        "bumped_at": "2026-12-04T01:23:33.919Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -1652,84 +1060,10 @@
         "liked": null,
         "tags": [],
         "tags_descriptions": {},
-        "views": 867,
-        "like_count": 10,
+        "views": 130,
+        "like_count": 2,
         "has_summary": false,
-        "last_poster_username": "patw",
-        "category_id": 155,
-        "op_like_count": 2,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": "latest",
-            "description": "Original Poster, Most Recent Poster",
-            "user_id": 163598,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 166301,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 160994,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 166201,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 127349,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "ColGrep-Agent paired with Field-Guide: reduce token usage by &gt;30% in Claude Code",
-        "id": 259104,
-        "title": "ColGrep-Agent paired with Field-Guide: reduce token usage by >30% in Claude Code",
-        "slug": "colgrep-agent-paired-with-field-guide-reduce-token-usage-by-30-in-claude-code",
-        "posts_count": 1,
-        "reply_count": 0,
-        "highest_post_number": 1,
-        "image_url": null,
-        "created_at": "2026-10-21T21:00:09.698Z",
-        "last_posted_at": "2026-10-21T21:00:09.747Z",
-        "bumped": true,
-        "bumped_at": "2026-10-21T21:00:09.747Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "llm"
-        ],
-        "tags_descriptions": {},
-        "views": 42,
-        "like_count": 0,
-        "has_summary": false,
-        "last_poster_username": "AlphaGator",
+        "last_poster_username": "HunterAP",
         "category_id": 155,
         "op_like_count": 0,
         "pinned_globally": false,
@@ -1738,27 +1072,34 @@
         "can_vote": false,
         "posters": [
           {
-            "extras": "latest single",
+            "extras": "latest",
             "description": "Original Poster, Most Recent Poster",
-            "user_id": 164919,
+            "user_id": 119009,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 125599,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "AI Workflow - Nvidia V100 32gb vs Radeon ai pro r9700",
-        "id": 251420,
-        "title": "AI Workflow - Nvidia V100 32gb vs Radeon ai pro r9700",
-        "slug": "ai-workflow-nvidia-v100-32gb-vs-radeon-ai-pro-r9700",
-        "posts_count": 5,
-        "reply_count": 2,
-        "highest_post_number": 5,
+        "fancy_title": "Halo Strix or R9700?",
+        "id": 261317,
+        "title": "Halo Strix or R9700?",
+        "slug": "halo-strix-or-r9700",
+        "posts_count": 19,
+        "reply_count": 13,
+        "highest_post_number": 20,
         "image_url": null,
-        "created_at": "2026-06-14T20:14:14.390Z",
-        "last_posted_at": "2026-10-21T02:23:36.868Z",
+        "created_at": "2026-11-29T19:11:19.131Z",
+        "last_posted_at": "2026-12-03T23:41:55.568Z",
         "bumped": true,
-        "bumped_at": "2026-10-21T02:23:36.868Z",
+        "bumped_at": "2026-12-03T23:41:55.568Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -1768,14 +1109,12 @@
         "archived": false,
         "bookmarked": null,
         "liked": null,
-        "tags": [
-          "recommendations"
-        ],
+        "tags": [],
         "tags_descriptions": {},
-        "views": 1608,
-        "like_count": 10,
+        "views": 387,
+        "like_count": 14,
         "has_summary": false,
-        "last_poster_username": "TrailFeatures",
+        "last_poster_username": "Grumpy_Puppy",
         "category_id": 155,
         "op_like_count": 0,
         "pinned_globally": false,
@@ -1786,46 +1125,53 @@
           {
             "extras": null,
             "description": "Original Poster",
-            "user_id": 163040,
+            "user_id": 166450,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 159356,
+            "user_id": 167054,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 131169,
-            "primary_group_id": 43,
-            "flair_group_id": 43
+            "user_id": 152348,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 155596,
+            "primary_group_id": null,
+            "flair_group_id": null
           },
           {
             "extras": "latest",
             "description": "Most Recent Poster",
-            "user_id": 162120,
+            "user_id": 159429,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "Post / Show off your Ai Rig - Whatchya got in there?",
-        "id": 255709,
-        "title": "Post / Show off your Ai Rig - Whatchya got in there?",
-        "slug": "post-show-off-your-ai-rig-whatchya-got-in-there",
-        "posts_count": 51,
-        "reply_count": 28,
-        "highest_post_number": 51,
+        "fancy_title": "Dual 16GB vs dual 32GB GPUs for Local AI",
+        "id": 260829,
+        "title": "Dual 16GB vs dual 32GB GPUs for Local AI",
+        "slug": "dual-16gb-vs-dual-32gb-gpus-for-local-ai",
+        "posts_count": 7,
+        "reply_count": 3,
+        "highest_post_number": 8,
         "image_url": null,
-        "created_at": "2026-09-10T23:23:41.158Z",
-        "last_posted_at": "2026-10-20T07:23:43.797Z",
+        "created_at": "2026-11-19T01:47:08.015Z",
+        "last_posted_at": "2026-12-03T18:29:25.248Z",
         "bumped": true,
-        "bumped_at": "2026-10-20T07:23:43.797Z",
+        "bumped_at": "2026-12-03T18:29:25.248Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -1837,10 +1183,10 @@
         "liked": null,
         "tags": [],
         "tags_descriptions": {},
-        "views": 1463,
-        "like_count": 106,
-        "has_summary": true,
-        "last_poster_username": "4-8-15-16-23-42",
+        "views": 403,
+        "like_count": 1,
+        "has_summary": false,
+        "last_poster_username": "ramdomguy",
         "category_id": 155,
         "op_like_count": 1,
         "pinned_globally": false,
@@ -1851,14 +1197,539 @@
           {
             "extras": null,
             "description": "Original Poster",
-            "user_id": 164915,
+            "user_id": 167054,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 144143,
+            "user_id": 167111,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 151119,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 158304,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 140706,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Mac Studio M5 Ultra 512 GB local AI benchmark: Native MTP (+35% to +79%), 64K caching, 4-client serving &amp; powermetrics telemetry",
+        "id": 261515,
+        "title": "Mac Studio M5 Ultra 512 GB local AI benchmark: Native MTP (+35% to +79%), 64K caching, 4-client serving & powermetrics telemetry",
+        "slug": "mac-studio-m5-ultra-512-gb-local-ai-benchmark-native-mtp-35-to-79-64k-caching-4-client-serving-powermetrics-telemetry",
+        "posts_count": 2,
+        "reply_count": 0,
+        "highest_post_number": 2,
+        "image_url": null,
+        "created_at": "2026-12-03T10:07:59.616Z",
+        "last_posted_at": "2026-12-03T11:22:10.117Z",
+        "bumped": true,
+        "bumped_at": "2026-12-03T11:22:10.117Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [],
+        "tags_descriptions": {},
+        "views": 60,
+        "like_count": 0,
+        "has_summary": false,
+        "last_poster_username": "L8W8",
+        "category_id": 155,
+        "op_like_count": 0,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": "latest single",
+            "description": "Original Poster, Most Recent Poster",
+            "user_id": 168046,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Anyone try XeStrata on Intel Arc?",
+        "id": 259579,
+        "title": "Anyone try XeStrata on Intel Arc?",
+        "slug": "anyone-try-xestrata-on-intel-arc",
+        "posts_count": 17,
+        "reply_count": 10,
+        "highest_post_number": 17,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/f/2/b/f2bfbb39f3981fad3f5508f5b6b38c2ccf2ac58b_2_1024x683.jpeg",
+        "created_at": "2026-10-27T06:19:48.544Z",
+        "last_posted_at": "2026-12-03T07:44:46.623Z",
+        "bumped": true,
+        "bumped_at": "2026-12-03T07:44:46.623Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [],
+        "tags_descriptions": {},
+        "views": 1053,
+        "like_count": 10,
+        "has_summary": false,
+        "last_poster_username": "ruineka",
+        "category_id": 155,
+        "op_like_count": 0,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": null,
+            "description": "Original Poster",
+            "user_id": 152348,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 164327,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 158304,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 164370,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 161956,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "It appears I got looping working on Intel XPU&rsquo;s with Qwen 3.8 Flash Next",
+        "id": 261510,
+        "title": "It appears I got looping working on Intel XPU's with Qwen 3.8 Flash Next",
+        "slug": "it-appears-i-got-looping-working-on-intel-xpus-with-qwen-3-8-flash-next",
+        "posts_count": 1,
+        "reply_count": 0,
+        "highest_post_number": 1,
+        "image_url": null,
+        "created_at": "2026-12-03T07:28:53.561Z",
+        "last_posted_at": "2026-12-03T07:28:53.641Z",
+        "bumped": true,
+        "bumped_at": "2026-12-03T07:28:53.641Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [
+          {
+            "id": 1275,
+            "name": "intelgpu",
+            "slug": "intelgpu"
+          }
+        ],
+        "tags_descriptions": {},
+        "views": 58,
+        "like_count": 0,
+        "has_summary": false,
+        "last_poster_username": "ruineka",
+        "category_id": 155,
+        "op_like_count": 0,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": "latest single",
+            "description": "Original Poster, Most Recent Poster",
+            "user_id": 161956,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Have any of you had success with few-shot prompting?",
+        "id": 259887,
+        "title": "Have any of you had success with few-shot prompting?",
+        "slug": "have-any-of-you-had-success-with-few-shot-prompting",
+        "posts_count": 14,
+        "reply_count": 6,
+        "highest_post_number": 14,
+        "image_url": null,
+        "created_at": "2026-11-01T06:54:46.458Z",
+        "last_posted_at": "2026-12-02T23:14:50.270Z",
+        "bumped": true,
+        "bumped_at": "2026-12-02T23:14:50.270Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [],
+        "tags_descriptions": {},
+        "views": 356,
+        "like_count": 3,
+        "has_summary": false,
+        "last_poster_username": "cse84",
+        "category_id": 155,
+        "op_like_count": 0,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": "latest",
+            "description": "Original Poster, Most Recent Poster",
+            "user_id": 167043,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 118612,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 159620,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 118805,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Turnstone Lambda or the Persona model series does reinforcement learning",
+        "id": 261378,
+        "title": "Turnstone Lambda or the Persona model series does reinforcement learning",
+        "slug": "turnstone-lambda-or-the-persona-model-series-does-reinforcement-learning",
+        "posts_count": 6,
+        "reply_count": 1,
+        "highest_post_number": 6,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/6/2/b/62bbcdacdf5ac95c9d0453284e621bbbe6a696c2_2_1024x768.jpeg",
+        "created_at": "2026-12-01T01:50:02.463Z",
+        "last_posted_at": "2026-12-02T05:19:46.065Z",
+        "bumped": true,
+        "bumped_at": "2026-12-02T05:19:46.065Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [
+          {
+            "id": 16,
+            "name": "linux",
+            "slug": "linux"
+          },
+          {
+            "id": 2,
+            "name": "nvidia",
+            "slug": "nvidia"
+          },
+          {
+            "id": 1182,
+            "name": "machine-learning",
+            "slug": "machine-learning"
+          },
+          {
+            "id": 362,
+            "name": "training",
+            "slug": "training"
+          }
+        ],
+        "tags_descriptions": {},
+        "views": 390,
+        "like_count": 13,
+        "has_summary": false,
+        "last_poster_username": "eousphoros",
+        "category_id": 155,
+        "op_like_count": 8,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": "latest",
+            "description": "Original Poster, Most Recent Poster",
+            "user_id": 146360,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 149795,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 2606,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Couldn&rsquo;t resist grabbing a CMP 170HX, and now I&rsquo;m in a sticky position",
+        "id": 253947,
+        "title": "Couldn't resist grabbing a CMP 170HX, and now I'm in a sticky position",
+        "slug": "couldnt-resist-grabbing-a-cmp-170hx-and-now-im-in-a-sticky-position",
+        "posts_count": 49,
+        "reply_count": 31,
+        "highest_post_number": 49,
+        "image_url": null,
+        "created_at": "2026-08-16T21:47:25.144Z",
+        "last_posted_at": "2026-12-01T23:06:49.600Z",
+        "bumped": true,
+        "bumped_at": "2026-12-01T23:06:49.600Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [],
+        "tags_descriptions": {},
+        "views": 5792,
+        "like_count": 23,
+        "has_summary": false,
+        "last_poster_username": "lae",
+        "category_id": 155,
+        "op_like_count": 1,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": null,
+            "description": "Original Poster",
+            "user_id": 159356,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 164927,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 165659,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 129018,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 131467,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "2x GMKtec Gorgon Halo Local AI setup",
+        "id": 260921,
+        "title": "2x GMKtec Gorgon Halo Local AI setup",
+        "slug": "2x-gmktec-gorgon-halo-local-ai-setup",
+        "posts_count": 11,
+        "reply_count": 5,
+        "highest_post_number": 11,
+        "image_url": null,
+        "created_at": "2026-11-21T01:51:32.841Z",
+        "last_posted_at": "2026-11-30T06:24:38.128Z",
+        "bumped": true,
+        "bumped_at": "2026-11-30T06:24:38.128Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [
+          {
+            "id": 100,
+            "name": "ai",
+            "slug": "ai"
+          }
+        ],
+        "tags_descriptions": {},
+        "views": 395,
+        "like_count": 5,
+        "has_summary": false,
+        "last_poster_username": "anakronox",
+        "category_id": 155,
+        "op_like_count": 2,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": null,
+            "description": "Original Poster",
+            "user_id": 158864,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 152348,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 167673,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 160994,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 155377,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Post / Show off your Ai Rig - Whatchya got in there?",
+        "id": 255709,
+        "title": "Post / Show off your Ai Rig - Whatchya got in there?",
+        "slug": "post-show-off-your-ai-rig-whatchya-got-in-there",
+        "posts_count": 58,
+        "reply_count": 29,
+        "highest_post_number": 58,
+        "image_url": null,
+        "created_at": "2026-09-10T23:23:41.158Z",
+        "last_posted_at": "2026-11-30T05:25:20.178Z",
+        "bumped": true,
+        "bumped_at": "2026-11-30T05:25:20.178Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [],
+        "tags_descriptions": {},
+        "views": 2001,
+        "like_count": 152,
+        "has_summary": true,
+        "last_poster_username": "daedalao",
+        "category_id": 155,
+        "op_like_count": 2,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": null,
+            "description": "Original Poster",
+            "user_id": 164915,
             "primary_group_id": null,
             "flair_group_id": null
           },
@@ -1872,32 +1743,39 @@
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 160994,
+            "user_id": 159356,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 166633,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": "latest",
             "description": "Most Recent Poster",
-            "user_id": 156884,
+            "user_id": 149337,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "H200 vs 2 + 1 rtx pro 6000 vs quad 5090 for VLA / World Model training",
-        "id": 258930,
-        "title": "H200 vs 2 + 1 rtx pro 6000 vs quad 5090 for VLA / World Model training",
-        "slug": "h200-vs-2-1-rtx-pro-6000-vs-quad-5090-for-vla-world-model-training",
-        "posts_count": 3,
-        "reply_count": 1,
-        "highest_post_number": 3,
-        "image_url": null,
-        "created_at": "2026-10-19T07:00:00.987Z",
-        "last_posted_at": "2026-10-20T04:11:31.835Z",
+        "fancy_title": "Inkling Mini - 26B A3B",
+        "id": 260913,
+        "title": "Inkling Mini - 26B A3B",
+        "slug": "inkling-mini-26b-a3b",
+        "posts_count": 19,
+        "reply_count": 5,
+        "highest_post_number": 19,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/9/b/8/9b83d929603d65e17df348900d56073dfc5bd7ed_2_1024x552.png",
+        "created_at": "2026-11-20T21:19:51.975Z",
+        "last_posted_at": "2026-11-29T05:32:10.183Z",
         "bumped": true,
-        "bumped_at": "2026-10-20T04:11:31.835Z",
+        "bumped_at": "2026-11-29T05:32:10.183Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -1908,13 +1786,110 @@
         "bookmarked": null,
         "liked": null,
         "tags": [
-          "multi-gpu"
+          {
+            "id": 100,
+            "name": "ai",
+            "slug": "ai"
+          },
+          {
+            "id": 353,
+            "name": "selfhost",
+            "slug": "selfhost"
+          },
+          {
+            "id": 1330,
+            "name": "llm",
+            "slug": "llm"
+          }
         ],
         "tags_descriptions": {},
-        "views": 111,
+        "views": 638,
+        "like_count": 6,
+        "has_summary": false,
+        "last_poster_username": "homeserver78",
+        "category_id": 155,
+        "op_like_count": 1,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": null,
+            "description": "Original Poster",
+            "user_id": 23768,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 141769,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 125599,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 151119,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 149760,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Reviving build topic: GLM 4.5 fp8 home build, help!",
+        "id": 260747,
+        "title": "Reviving build topic: GLM 4.5 fp8 home build, help!",
+        "slug": "reviving-build-topic-glm-4-5-fp8-home-build-help",
+        "posts_count": 3,
+        "reply_count": 0,
+        "highest_post_number": 3,
+        "image_url": null,
+        "created_at": "2026-11-17T07:35:13.018Z",
+        "last_posted_at": "2026-11-28T07:17:25.228Z",
+        "bumped": true,
+        "bumped_at": "2026-11-28T07:17:25.228Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [
+          {
+            "id": 446,
+            "name": "recommendations",
+            "slug": "recommendations"
+          },
+          {
+            "id": 706,
+            "name": "homeserver",
+            "slug": "homeserver"
+          }
+        ],
+        "tags_descriptions": {},
+        "views": 139,
         "like_count": 0,
         "has_summary": false,
-        "last_poster_username": "urw7rs",
+        "last_poster_username": "Michelle_Oliveira",
         "category_id": 155,
         "op_like_count": 0,
         "pinned_globally": false,
@@ -1925,32 +1900,32 @@
           {
             "extras": "latest",
             "description": "Original Poster, Most Recent Poster",
-            "user_id": 134877,
+            "user_id": 167518,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 154224,
+            "description": "Recent Poster",
+            "user_id": 167616,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "AI Video Rendering: Offloading RTX 3090 Workloads to 128GB RAM or an HP ZGX Nano?",
-        "id": 258982,
-        "title": "AI Video Rendering: Offloading RTX 3090 Workloads to 128GB RAM or an HP ZGX Nano?",
-        "slug": "ai-video-rendering-offloading-rtx-3090-workloads-to-128gb-ram-or-an-hp-zgx-nano",
-        "posts_count": 2,
-        "reply_count": 0,
-        "highest_post_number": 2,
+        "fancy_title": "Cost-efficient local AI H/W Recommendations? (NOV&rsquo;26)",
+        "id": 261231,
+        "title": "Cost-efficient local AI H/W Recommendations? (NOV'26)",
+        "slug": "cost-efficient-local-ai-h-w-recommendations-nov26",
+        "posts_count": 5,
+        "reply_count": 2,
+        "highest_post_number": 5,
         "image_url": null,
-        "created_at": "2026-10-19T18:55:20.009Z",
-        "last_posted_at": "2026-10-19T21:53:17.587Z",
+        "created_at": "2026-11-27T17:50:07.180Z",
+        "last_posted_at": "2026-11-27T19:33:56.447Z",
         "bumped": true,
-        "bumped_at": "2026-10-19T21:53:17.587Z",
+        "bumped_at": "2026-11-27T19:33:56.447Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -1960,15 +1935,12 @@
         "archived": false,
         "bookmarked": null,
         "liked": null,
-        "tags": [
-          "nvidia",
-          "machine-learning"
-        ],
+        "tags": [],
         "tags_descriptions": {},
-        "views": 83,
-        "like_count": 1,
+        "views": 197,
+        "like_count": 0,
         "has_summary": false,
-        "last_poster_username": "brandon.c",
+        "last_poster_username": "Hakob_Arzumanyan",
         "category_id": 155,
         "op_like_count": 0,
         "pinned_globally": false,
@@ -1979,32 +1951,111 @@
           {
             "extras": null,
             "description": "Original Poster",
-            "user_id": 158040,
+            "user_id": 167834,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 125599,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": "latest",
             "description": "Most Recent Poster",
-            "user_id": 155674,
+            "user_id": 167609,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "LLM Homelab patchwork - need advice",
-        "id": 258130,
-        "title": "LLM Homelab patchwork - need advice",
-        "slug": "llm-homelab-patchwork-need-advice",
+        "fancy_title": "Open source models for coding?",
+        "id": 251758,
+        "title": "Open source models for coding?",
+        "slug": "open-source-models-for-coding",
+        "posts_count": 30,
+        "reply_count": 20,
+        "highest_post_number": 30,
+        "image_url": null,
+        "created_at": "2026-06-24T06:58:50.532Z",
+        "last_posted_at": "2026-11-27T12:16:29.139Z",
+        "bumped": true,
+        "bumped_at": "2026-11-27T12:16:29.139Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [],
+        "tags_descriptions": {},
+        "views": 1667,
+        "like_count": 24,
+        "has_summary": false,
+        "last_poster_username": "mashie",
+        "category_id": 155,
+        "op_like_count": 1,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": null,
+            "description": "Original Poster",
+            "user_id": 141520,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 119483,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 159356,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 145460,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 160994,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Can a Mac Mini M4 Run DeepSeek-R1 Locally?",
+        "id": 261175,
+        "title": "Can a Mac Mini M4 Run DeepSeek-R1 Locally?",
+        "slug": "can-a-mac-mini-m4-run-deepseek-r1-locally",
         "posts_count": 2,
         "reply_count": 0,
         "highest_post_number": 2,
         "image_url": null,
-        "created_at": "2026-10-08T18:38:05.655Z",
-        "last_posted_at": "2026-10-18T14:16:03.802Z",
+        "created_at": "2026-11-26T13:49:40.146Z",
+        "last_posted_at": "2026-11-26T16:56:35.651Z",
         "bumped": true,
-        "bumped_at": "2026-10-18T14:16:03.802Z",
+        "bumped_at": "2026-11-26T16:56:35.651Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -2015,16 +2066,75 @@
         "bookmarked": null,
         "liked": null,
         "tags": [
-          "recommendations",
-          "homeserver"
+          {
+            "id": 757,
+            "name": "mac",
+            "slug": "mac"
+          },
+          {
+            "id": 1337,
+            "name": "local-ai",
+            "slug": "local-ai"
+          }
         ],
         "tags_descriptions": {},
-        "views": 168,
+        "views": 59,
         "like_count": 1,
         "has_summary": false,
-        "last_poster_username": "drjonz",
+        "last_poster_username": "ZandoBob",
         "category_id": 155,
-        "op_like_count": 1,
+        "op_like_count": 0,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": null,
+            "description": "Original Poster",
+            "user_id": 167758,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 125599,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Someone recodes their inference into assembly language",
+        "id": 261163,
+        "title": "Someone recodes their inference into assembly language",
+        "slug": "someone-recodes-their-inference-into-assembly-language",
+        "posts_count": 1,
+        "reply_count": 0,
+        "highest_post_number": 1,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/5/0/9/509d61913f63b0da02ced7f6de5882020b04d92d_2_1024x512.png",
+        "created_at": "2026-11-26T02:17:32.603Z",
+        "last_posted_at": "2026-11-26T02:17:32.648Z",
+        "bumped": true,
+        "bumped_at": "2026-11-26T02:17:32.648Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [],
+        "tags_descriptions": {},
+        "views": 150,
+        "like_count": 2,
+        "has_summary": false,
+        "last_poster_username": "rahlquist",
+        "category_id": 155,
+        "op_like_count": 2,
         "pinned_globally": false,
         "featured_link": null,
         "has_accepted_answer": false,
@@ -2033,25 +2143,25 @@
           {
             "extras": "latest single",
             "description": "Original Poster, Most Recent Poster",
-            "user_id": 165607,
+            "user_id": 147239,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "GLM and I created a llama.cpp fork optimized for AMD GFX906 (Mi50, Mi60, Radeon VII, GCN HIP)",
-        "id": 254257,
-        "title": "GLM and I created a llama.cpp fork optimized for AMD GFX906 (Mi50, Mi60, Radeon VII, GCN HIP)",
-        "slug": "glm-and-i-created-a-llama-cpp-fork-optimized-for-amd-gfx906-mi50-mi60-radeon-vii-gcn-hip",
-        "posts_count": 11,
-        "reply_count": 6,
-        "highest_post_number": 11,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/c/e/0/ce026f43eef2c7d94256c3891d673fa9a56eeb65_2_1024x512.png",
-        "created_at": "2026-08-22T19:26:29.412Z",
-        "last_posted_at": "2026-10-18T14:09:14.446Z",
+        "fancy_title": "Intel D270",
+        "id": 260986,
+        "title": "Intel D270",
+        "slug": "intel-d270",
+        "posts_count": 7,
+        "reply_count": 3,
+        "highest_post_number": 7,
+        "image_url": null,
+        "created_at": "2026-11-22T15:34:18.389Z",
+        "last_posted_at": "2026-11-25T11:20:49.086Z",
         "bumped": true,
-        "bumped_at": "2026-10-18T14:09:14.446Z",
+        "bumped_at": "2026-11-25T11:20:49.086Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -2063,12 +2173,12 @@
         "liked": null,
         "tags": [],
         "tags_descriptions": {},
-        "views": 1718,
-        "like_count": 10,
+        "views": 141,
+        "like_count": 4,
         "has_summary": false,
-        "last_poster_username": "morfic",
+        "last_poster_username": "digitalscream",
         "category_id": 155,
-        "op_like_count": 4,
+        "op_like_count": 0,
         "pinned_globally": false,
         "featured_link": null,
         "has_accepted_answer": false,
@@ -2077,213 +2187,13 @@
           {
             "extras": null,
             "description": "Original Poster",
-            "user_id": 132671,
+            "user_id": 167054,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 143381,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 141349,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 123125,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 166555,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Someone needs to figure out how to adapt MI250 GPUs to PCIe",
-        "id": 250596,
-        "title": "Someone needs to figure out how to adapt MI250 GPUs to PCIe",
-        "slug": "someone-needs-to-figure-out-how-to-adapt-mi250-gpus-to-pcie",
-        "posts_count": 379,
-        "reply_count": 280,
-        "highest_post_number": 381,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/0/1/3/013d922266f19e273e76a381d6b4a4e8972b5e86_2_1023x393.jpeg",
-        "created_at": "2026-05-24T05:35:00.605Z",
-        "last_posted_at": "2026-10-17T13:54:30.026Z",
-        "bumped": true,
-        "bumped_at": "2026-10-17T13:54:30.026Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "amdgpu"
-        ],
-        "tags_descriptions": {},
-        "views": 11888,
-        "like_count": 597,
-        "has_summary": true,
-        "last_poster_username": "huginn",
-        "category_id": 155,
-        "op_like_count": 8,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 162120,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 163830,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 164057,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 164059,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 165727,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "School me on image and TTS models",
-        "id": 258701,
-        "title": "School me on image and TTS models",
-        "slug": "school-me-on-image-and-tts-models",
-        "posts_count": 4,
-        "reply_count": 1,
-        "highest_post_number": 4,
-        "image_url": null,
-        "created_at": "2026-10-15T19:27:23.440Z",
-        "last_posted_at": "2026-10-16T13:38:50.934Z",
-        "bumped": true,
-        "bumped_at": "2026-10-16T13:38:50.934Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [],
-        "tags_descriptions": {},
-        "views": 166,
-        "like_count": 1,
-        "has_summary": false,
-        "last_poster_username": "Mora",
-        "category_id": 155,
-        "op_like_count": 1,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 159356,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 159863,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 104016,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Gotcha of the day: preserve_reasoning on local backends vs. framework overrides",
-        "id": 258410,
-        "title": "Gotcha of the day: preserve_reasoning on local backends vs. framework overrides",
-        "slug": "gotcha-of-the-day-preserve-reasoning-on-local-backends-vs-framework-overrides",
-        "posts_count": 3,
-        "reply_count": 1,
-        "highest_post_number": 3,
-        "image_url": null,
-        "created_at": "2026-10-12T03:46:30.484Z",
-        "last_posted_at": "2026-10-15T22:40:06.415Z",
-        "bumped": true,
-        "bumped_at": "2026-10-15T22:40:06.415Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "llm",
-          "local-ai"
-        ],
-        "tags_descriptions": {},
-        "views": 125,
-        "like_count": 1,
-        "has_summary": false,
-        "last_poster_username": "JWNoctis",
-        "category_id": 155,
-        "op_like_count": 1,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": "latest",
-            "description": "Original Poster, Most Recent Poster",
             "user_id": 155596,
             "primary_group_id": null,
             "flair_group_id": null
@@ -2291,25 +2201,39 @@
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 166472,
+            "user_id": 162952,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 167111,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 159356,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "I need an AI sanity check (9700 Pro x2)",
-        "id": 252453,
-        "title": "I need an AI sanity check (9700 Pro x2)",
-        "slug": "i-need-an-ai-sanity-check-9700-pro-x2",
-        "posts_count": 64,
-        "reply_count": 38,
-        "highest_post_number": 65,
-        "image_url": null,
-        "created_at": "2026-07-10T06:34:32.893Z",
-        "last_posted_at": "2026-10-15T14:25:53.579Z",
+        "fancy_title": "Victor&rsquo;s Werkbank v0.4.0: An open-source benchmark for local LLM agents",
+        "id": 261114,
+        "title": "Victor's Werkbank v0.4.0: An open-source benchmark for local LLM agents",
+        "slug": "victors-werkbank-v0-4-0-an-open-source-benchmark-for-local-llm-agents",
+        "posts_count": 1,
+        "reply_count": 0,
+        "highest_post_number": 1,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/7/3/9/7395d5973776a3a707732f9f7ae6da2048fece0d_2_1024x512.png",
+        "created_at": "2026-11-24T22:16:34.809Z",
+        "last_posted_at": "2026-11-24T22:16:34.858Z",
         "bumped": true,
-        "bumped_at": "2026-10-15T14:25:53.579Z",
+        "bumped_at": "2026-11-24T22:16:34.858Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -2320,16 +2244,63 @@
         "bookmarked": null,
         "liked": null,
         "tags": [
-          "helpdesk",
-          "amdgpu"
+          {
+            "id": 393,
+            "name": "benchmarking",
+            "slug": "benchmarking"
+          }
         ],
         "tags_descriptions": {},
-        "views": 2502,
-        "like_count": 27,
+        "views": 66,
+        "like_count": 0,
+        "has_summary": false,
+        "last_poster_username": "Schampuswerner",
+        "category_id": 155,
+        "op_like_count": 0,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": "latest single",
+            "description": "Original Poster, Most Recent Poster",
+            "user_id": 167705,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "The Local LLM Matrix: Best Models &amp; Quants by VRAM Tier (&lt;=16GB \u2013 256GB+)",
+        "id": 256443,
+        "title": "The Local LLM Matrix: Best Models & Quants by VRAM Tier (<=16GB \u2013 256GB+)",
+        "slug": "the-local-llm-matrix-best-models-quants-by-vram-tier-16gb-256gb",
+        "posts_count": 74,
+        "reply_count": 33,
+        "highest_post_number": 76,
+        "image_url": null,
+        "created_at": "2026-09-18T03:01:58.484Z",
+        "last_posted_at": "2026-11-24T20:45:24.766Z",
+        "bumped": true,
+        "bumped_at": "2026-11-24T20:45:24.766Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [],
+        "tags_descriptions": {},
+        "views": 5120,
+        "like_count": 87,
         "has_summary": true,
-        "last_poster_username": "Adam_Zhang",
+        "last_poster_username": "ZandoBob",
         "category_id": 155,
-        "op_like_count": 1,
+        "op_like_count": 9,
         "pinned_globally": false,
         "featured_link": null,
         "has_accepted_answer": false,
@@ -2338,53 +2309,53 @@
           {
             "extras": null,
             "description": "Original Poster",
-            "user_id": 157310,
+            "user_id": 164915,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 163690,
+            "user_id": 166203,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 117548,
+            "user_id": 160994,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 159356,
+            "description": "Recent Poster",
+            "user_id": 124041,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": "latest",
             "description": "Most Recent Poster",
-            "user_id": 166455,
+            "user_id": 125599,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "Llama.cpp for OpenVINO. How does a half-baked build stack up against Vulkan?",
-        "id": 248447,
-        "title": "Llama.cpp for OpenVINO. How does a half-baked build stack up against Vulkan?",
-        "slug": "llama-cpp-for-openvino-how-does-a-half-baked-build-stack-up-against-vulkan",
-        "posts_count": 11,
-        "reply_count": 5,
-        "highest_post_number": 11,
+        "fancy_title": "Qwen, Gemma etc models that are old can you train them yourself?",
+        "id": 261057,
+        "title": "Qwen, Gemma etc models that are old can you train them yourself?",
+        "slug": "qwen-gemma-etc-models-that-are-old-can-you-train-them-yourself",
+        "posts_count": 9,
+        "reply_count": 0,
+        "highest_post_number": 9,
         "image_url": null,
-        "created_at": "2026-04-05T23:38:00.640Z",
-        "last_posted_at": "2026-10-14T23:29:58.579Z",
+        "created_at": "2026-11-24T00:22:03.605Z",
+        "last_posted_at": "2026-11-24T14:34:12.238Z",
         "bumped": true,
-        "bumped_at": "2026-10-14T23:29:58.579Z",
+        "bumped_at": "2026-11-24T14:34:12.238Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -2394,92 +2365,12 @@
         "archived": false,
         "bookmarked": null,
         "liked": null,
-        "tags": [
-          "linux"
-        ],
+        "tags": [],
         "tags_descriptions": {},
-        "views": 3104,
-        "like_count": 7,
+        "views": 184,
+        "like_count": 4,
         "has_summary": false,
-        "last_poster_username": "FingerSling",
-        "category_id": 155,
-        "op_like_count": 4,
-        "pinned_globally": false,
-        "featured_link": null,
-        "has_accepted_answer": false,
-        "can_vote": false,
-        "posters": [
-          {
-            "extras": null,
-            "description": "Original Poster",
-            "user_id": 157481,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 159356,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 162080,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 131484,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": "latest",
-            "description": "Most Recent Poster",
-            "user_id": 151326,
-            "primary_group_id": null,
-            "flair_group_id": null
-          }
-        ]
-      },
-      {
-        "fancy_title": "Local LLM Based Coding on HPC Equipment",
-        "id": 255535,
-        "title": "Local LLM Based Coding on HPC Equipment",
-        "slug": "local-llm-based-coding-on-hpc-equipment",
-        "posts_count": 33,
-        "reply_count": 25,
-        "highest_post_number": 33,
-        "image_url": null,
-        "created_at": "2026-09-09T05:56:26.058Z",
-        "last_posted_at": "2026-10-14T23:08:56.020Z",
-        "bumped": true,
-        "bumped_at": "2026-10-14T23:08:56.020Z",
-        "archetype": "regular",
-        "unseen": false,
-        "pinned": false,
-        "unpinned": null,
-        "visible": true,
-        "closed": false,
-        "archived": false,
-        "bookmarked": null,
-        "liked": null,
-        "tags": [
-          "amdgpu",
-          "multi-gpu",
-          "self-hosting",
-          "llm",
-          "local-ai"
-        ],
-        "tags_descriptions": {},
-        "views": 1072,
-        "like_count": 34,
-        "has_summary": false,
-        "last_poster_username": "Patrick_M",
+        "last_poster_username": "SyntheticPrime",
         "category_id": 155,
         "op_like_count": 0,
         "pinned_globally": false,
@@ -2490,53 +2381,128 @@
           {
             "extras": "latest",
             "description": "Original Poster, Most Recent Poster",
-            "user_id": 144463,
+            "user_id": 167054,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 159356,
+            "user_id": 159027,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
             "description": "Frequent Poster",
-            "user_id": 164915,
+            "user_id": 151805,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 162684,
+            "description": "Recent Poster",
+            "user_id": 167111,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 157310,
+            "description": "Recent Poster",
+            "user_id": 147724,
             "primary_group_id": null,
             "flair_group_id": null
           }
         ]
       },
       {
-        "fancy_title": "175+t/s on RDNA4 with 180B Models: Testing Radiance on many R9700s (and R9600Ds): Some Qualitative Breakout Fun",
-        "id": 258397,
-        "title": "175+t/s on RDNA4 with 180B Models: Testing Radiance on many R9700s (and R9600Ds): Some Qualitative Breakout Fun",
-        "slug": "175-t-s-on-rdna4-with-180b-models-testing-radiance-on-many-r9700s-and-r9600ds-some-qualitative-breakout-fun",
-        "posts_count": 6,
-        "reply_count": 2,
-        "highest_post_number": 6,
-        "image_url": "https://level1techs.us-east-1.linodeobjects.com/original/4X/6/c/9/6c9e0f42958f8703fdee0ef93ca5b210d04a1640.jpeg",
-        "created_at": "2026-10-11T21:13:38.321Z",
-        "last_posted_at": "2026-10-13T15:15:20.935Z",
+        "fancy_title": "LLM Guidance and/or Help with AMD 395",
+        "id": 246173,
+        "title": "LLM Guidance and/or Help with AMD 395",
+        "slug": "llm-guidance-and-or-help-with-amd-395",
+        "posts_count": 3,
+        "reply_count": 0,
+        "highest_post_number": 3,
+        "image_url": null,
+        "created_at": "2026-02-15T02:14:59.013Z",
+        "last_posted_at": "2026-11-24T05:44:28.340Z",
         "bumped": true,
-        "bumped_at": "2026-10-13T15:15:20.935Z",
+        "bumped_at": "2026-11-24T05:44:28.340Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [
+          {
+            "id": 16,
+            "name": "linux",
+            "slug": "linux"
+          },
+          {
+            "id": 239,
+            "name": "amdgpu",
+            "slug": "amdgpu"
+          },
+          {
+            "id": 100,
+            "name": "ai",
+            "slug": "ai"
+          },
+          {
+            "id": 404,
+            "name": "rx480",
+            "slug": "rx480"
+          },
+          {
+            "id": 418,
+            "name": "rx460",
+            "slug": "rx460"
+          },
+          {
+            "id": 606,
+            "name": "rx580",
+            "slug": "rx580"
+          }
+        ],
+        "tags_descriptions": {},
+        "views": 484,
+        "like_count": 0,
+        "has_summary": false,
+        "last_poster_username": "mmanolak",
+        "category_id": 155,
+        "op_like_count": 0,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": "latest single",
+            "description": "Original Poster, Most Recent Poster",
+            "user_id": 160441,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "State of the HPC-AI Market 2026: Processing Elements (Interesting Findings)",
+        "id": 260951,
+        "title": "State of the HPC-AI Market 2026: Processing Elements (Interesting Findings)",
+        "slug": "state-of-the-hpc-ai-market-2026-processing-elements-interesting-findings",
+        "posts_count": 2,
+        "reply_count": 0,
+        "highest_post_number": 2,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/c/7/2/c72e54f1f3c0acfa3a97da623320638cc2bf5118_2_1024x782.jpeg",
+        "created_at": "2026-11-21T18:57:09.259Z",
+        "last_posted_at": "2026-11-23T11:29:37.095Z",
+        "bumped": true,
+        "bumped_at": "2026-11-23T11:29:37.095Z",
         "archetype": "regular",
         "unseen": false,
         "pinned": false,
@@ -2548,12 +2514,12 @@
         "liked": null,
         "tags": [],
         "tags_descriptions": {},
-        "views": 750,
-        "like_count": 11,
+        "views": 94,
+        "like_count": 1,
         "has_summary": false,
-        "last_poster_username": "digitalscream",
+        "last_poster_username": "Derenik_Aghazarian",
         "category_id": 155,
-        "op_like_count": 8,
+        "op_like_count": 0,
         "pinned_globally": false,
         "featured_link": null,
         "has_accepted_answer": false,
@@ -2562,28 +2528,180 @@
           {
             "extras": null,
             "description": "Original Poster",
-            "user_id": 2606,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 104016,
-            "primary_group_id": null,
-            "flair_group_id": null
-          },
-          {
-            "extras": null,
-            "description": "Frequent Poster",
-            "user_id": 165685,
+            "user_id": 152348,
             "primary_group_id": null,
             "flair_group_id": null
           },
           {
             "extras": "latest",
             "description": "Most Recent Poster",
-            "user_id": 159356,
+            "user_id": 167616,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Turnstone? Designing Electronics? It&rsquo;s more likely than you think! (A preview of more mad science coming soon)",
+        "id": 259031,
+        "title": "Turnstone? Designing Electronics? It's more likely than you think! (A preview of more mad science coming soon)",
+        "slug": "turnstone-designing-electronics-its-more-likely-than-you-think-a-preview-of-more-mad-science-coming-soon",
+        "posts_count": 10,
+        "reply_count": 4,
+        "highest_post_number": 10,
+        "image_url": "https://level1techs.us-east-1.linodeobjects.com/optimized/4X/5/2/7/527efa81d724cd5fecaf82545cdcd17362994c9c_2_1024x794.png",
+        "created_at": "2026-10-20T21:17:32.539Z",
+        "last_posted_at": "2026-11-19T15:03:33.841Z",
+        "bumped": true,
+        "bumped_at": "2026-11-19T15:03:33.841Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [
+          {
+            "id": 100,
+            "name": "ai",
+            "slug": "ai"
+          },
+          {
+            "id": 773,
+            "name": "electronics",
+            "slug": "electronics"
+          }
+        ],
+        "tags_descriptions": {},
+        "views": 670,
+        "like_count": 23,
+        "has_summary": false,
+        "last_poster_username": "thr3e",
+        "category_id": 155,
+        "op_like_count": 10,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": "latest",
+            "description": "Original Poster, Most Recent Poster",
+            "user_id": 154224,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 144463,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 162120,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 166849,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 163476,
+            "primary_group_id": null,
+            "flair_group_id": null
+          }
+        ]
+      },
+      {
+        "fancy_title": "Generic PEX88048 cards may ship with misconfigured EEPROM (Gen1 x4 upstream)",
+        "id": 251129,
+        "title": "Generic PEX88048 cards may ship with misconfigured EEPROM (Gen1 x4 upstream)",
+        "slug": "generic-pex88048-cards-may-ship-with-misconfigured-eeprom-gen1-x4-upstream",
+        "posts_count": 10,
+        "reply_count": 4,
+        "highest_post_number": 10,
+        "image_url": null,
+        "created_at": "2026-06-06T21:03:43.661Z",
+        "last_posted_at": "2026-11-19T01:00:39.375Z",
+        "bumped": true,
+        "bumped_at": "2026-11-19T01:00:39.375Z",
+        "archetype": "regular",
+        "unseen": false,
+        "pinned": false,
+        "unpinned": null,
+        "visible": true,
+        "closed": false,
+        "archived": false,
+        "bookmarked": null,
+        "liked": null,
+        "tags": [
+          {
+            "id": 16,
+            "name": "linux",
+            "slug": "linux"
+          },
+          {
+            "id": 239,
+            "name": "amdgpu",
+            "slug": "amdgpu"
+          }
+        ],
+        "tags_descriptions": {},
+        "views": 460,
+        "like_count": 1,
+        "has_summary": false,
+        "last_poster_username": "jsamp",
+        "category_id": 155,
+        "op_like_count": 0,
+        "pinned_globally": false,
+        "featured_link": null,
+        "has_accepted_answer": false,
+        "can_vote": false,
+        "posters": [
+          {
+            "extras": null,
+            "description": "Original Poster",
+            "user_id": 151019,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 165927,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Frequent Poster",
+            "user_id": 128093,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": null,
+            "description": "Recent Poster",
+            "user_id": 167198,
+            "primary_group_id": null,
+            "flair_group_id": null
+          },
+          {
+            "extras": "latest",
+            "description": "Most Recent Poster",
+            "user_id": 154939,
             "primary_group_id": null,
             "flair_group_id": null
           }

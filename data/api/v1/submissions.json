@@ -1,9 +1,9 @@
 {
   "version": "1.4",
-  "generated_at": "2026-10-26T12:13:38.524400",
+  "generated_at": "2026-12-04T19:54:31.334142",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
-  "total_submissions": 50,
+  "total_submissions": 64,
   "skipped_templates": 3,
   "submissions": [
     {
@@ -1110,7 +1110,7 @@
         "name": "bartowski/Kwaipilot_KAT-Coder-V2.5-Dev-Q5_K_M.gguf, Qwen3-Embedding-8B-Q8_0.gguf, Qwen3.5-9B-The-Defiant-Fable-Uncnr-Heretic-NEO-MAX-MTP-Q8_0.gguf",
         "url": "https://huggingface.co/bartowski/Kwaipilot_KAT-Coder-V2.5-Dev-GGUF, https://huggingface.co/Qwen/Qwen3-Embedding-8B-GGUF, https://huggingface.co/DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF"
       },
-      "quant": "",
+      "quant": "Q8_0,",
       "weight_precision": "",
       "use_cases": "Coding Judge, Research (OpenCode and own harness), Embeddings",
       "context": {
@@ -1128,7 +1128,10 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "inherited_from": {
+        "quant": "block_1"
+      }
     },
     {
       "id": "post_21_pawingunplug_1",
@@ -1141,43 +1144,44 @@
       },
       "type": "full",
       "raw": {
-        "tier": "48-96GB",
-        "hardware": "2 x w7900",
-        "backend": "llamacpp",
-        "model_name": "Qwen3.8-Flash-Next-Q4_K_M",
-        "download_url": "https://huggingface.co/bartowski/Qwen3.8-Flash-Next-GGUF",
-        "primary_use_case": "Coding",
+        "hardware": "2 x w7900 + 128Gb ram",
+        "backend": "llama.cpp",
         "stable_context_tested": "~262k",
         "kv_cache_setting": "FP16",
-        "throughput_tps": "~35t/s chat",
-        "power_draw": "~750w"
+        "power_draw": "~750w",
+        "tier": "48-96GB",
+        "model_name": "Swift-1.5-Qwen3.8-27B-Q8_0.gguf",
+        "quant_package": "Q8_0,",
+        "primary_use_case": "coding, chat, images, pdf",
+        "setup_notes": "this is used in combination with the Qwen-Fixed-Chat-Templates from hugging face",
+        "throughput_tps": "60 tok/s"
       },
-      "tier": "t5",
+      "tier": "t6",
       "hardware": {
-        "description": "2 x w7900",
+        "description": "2 x w7900 + 128Gb ram",
         "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
       "model": {
-        "name": "Qwen3.8-Flash-Next-Q4_K_M",
-        "url": "https://huggingface.co/bartowski/Qwen3.8-Flash-Next-GGUF"
+        "name": "Swift-1.5-Qwen3.8-27B-Q8_0.gguf",
+        "url": ""
       },
-      "quant": "",
+      "quant": "Q8_0,",
       "weight_precision": "",
-      "use_cases": "Coding",
+      "use_cases": "coding, chat, images, pdf",
       "context": {
         "stable": "~262k",
         "kv_cache": "FP16"
       },
       "performance": {
-        "decode_tps": "~35t/s chat",
+        "decode_tps": "60 tok/s",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": "~750w"
       },
       "engine_mode": "",
-      "notes": "",
+      "notes": "this is used in combination with the Qwen-Fixed-Chat-Templates from hugging face",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -1817,7 +1821,7 @@
         "quant_package": "3-bit GSQ-RCO (mixed IQ3_S etc.) + MTP head",
         "primary_use_case": "coding, agents",
         "setup_notes": "",
-        "throughput_tps": "\\~51 t/s generation"
+        "throughput_tps": "51 t/s generation"
       },
       "tier": "t2",
       "hardware": {
@@ -1838,7 +1842,7 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "\\~51 t/s generation",
+        "decode_tps": "51 t/s generation",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": ""
@@ -1919,7 +1923,7 @@
         "quant_package": "GSQ-RCO Q2_0 (37.6 GB shard 1 + 29 GB n-gram table shard 2)",
         "primary_use_case": "coding, agents",
         "setup_notes": "",
-        "throughput_tps": "\\~12 t/s generation (warm), \\~12 t/s prompt, \\~5 t/s first cold prompt"
+        "throughput_tps": "12 t/s generation (warm), 12 t/s prompt, 5 t/s first cold prompt"
       },
       "tier": "t2",
       "hardware": {
@@ -1940,7 +1944,7 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "\\~12 t/s generation (warm), \\~12 t/s prompt, \\~5 t/s first cold prompt",
+        "decode_tps": "12 t/s generation (warm), 12 t/s prompt, 5 t/s first cold prompt",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": ""
@@ -2174,7 +2178,7 @@
         "quant_package": "3-bit GSQ-RCO (mixed IQ3_S etc.) + MTP head",
         "primary_use_case": "coding, agents",
         "setup_notes": "",
-        "throughput_tps": "\\~23 t/s generation"
+        "throughput_tps": "23 t/s generation"
       },
       "tier": "t2",
       "hardware": {
@@ -2195,7 +2199,7 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "\\~23 t/s generation",
+        "decode_tps": "23 t/s generation",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": ""
@@ -2276,7 +2280,7 @@
         "quant_package": "GSQ-RCO Q2_0 (37.6 GB shard 1 + 29 GB n-gram table shard 2)",
         "primary_use_case": "coding, agents",
         "setup_notes": "",
-        "throughput_tps": "\\~17 t/s generation (warm, 15.5-18), \\~14 t/s prompt, \\~10 t/s first cold prompt"
+        "throughput_tps": "17 t/s generation (warm, 15.5-18), 14 t/s prompt, 10 t/s first cold prompt"
       },
       "tier": "t2",
       "hardware": {
@@ -2297,7 +2301,7 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "\\~17 t/s generation (warm, 15.5-18), \\~14 t/s prompt, \\~10 t/s first cold prompt",
+        "decode_tps": "17 t/s generation (warm, 15.5-18), 14 t/s prompt, 10 t/s first cold prompt",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": ""
@@ -2660,6 +2664,773 @@
       },
       "engine_mode": "",
       "notes": "ROCm, build b11889",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_54_cullen_steele_0",
+      "source": {
+        "post_number": 54,
+        "post_id": 4134997,
+        "username": "Cullen_Steele",
+        "submitted_at": "2026-10-28T21:56:50.862Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "2x AMD Radeon AI PRO R9700 32GB + 256GB DDR4 ECC RAM; Threadripper Pro 3975WX (32C/64T)",
+        "backend": "vLLM on ROCm, running in Docker inside Proxmox LXC; LiteLLM API gateway",
+        "tier": "64GB total (32GB per GPU); category: 48-64",
+        "model_name": "Qwen3.8-Flash-Next",
+        "quant_package": "MXFP4 experts, FP8 attention/MTP, INT6 PLE; FP8 KV cache",
+        "primary_use_case": "Daily AI agents, coding, research, summarization, tool calling, and a local voice assistant",
+        "setup_notes": "Tensor parallelism across both GPUs, MTP-3 speculative decoding, 262K context, prefix caching. About 27GiB of experts host-backed in RAM; 38.7GiB PLE table served from NVMe. KV capacity supports roughly one full-length 262K conversation, not multiple concurrent full-context sessions.",
+        "throughput_tps": "~110-142 tok/s measured on synthetic code generation through 64K context, not a general workload average"
+      },
+      "tier": "t5",
+      "hardware": {
+        "description": "2x AMD Radeon AI PRO R9700 32GB + 256GB DDR4 ECC RAM; Threadripper Pro 3975WX (32C/64T)",
+        "vendor": "AMD"
+      },
+      "backend": "vLLM",
+      "os_driver": "",
+      "model": {
+        "name": "Qwen3.8-Flash-Next",
+        "url": ""
+      },
+      "quant": "MXFP4 experts, FP8 attention/MTP, INT6 PLE; FP8 KV cache",
+      "weight_precision": "",
+      "use_cases": "Daily AI agents, coding, research, summarization, tool calling, and a local voice assistant",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "~110-142 tok/s measured on synthetic code generation through 64K context, not a general workload average",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "Tensor parallelism across both GPUs, MTP-3 speculative decoding, 262K context, prefix caching. About 27GiB of experts host-backed in RAM; 38.7GiB PLE table served from NVMe. KV capacity supports roughly one full-length 262K conversation, not multiple concurrent full-context sessions. | on ROCm, running in Docker inside Proxmox LXC; LiteLLM API gateway",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_55_lambda_0",
+      "source": {
+        "post_number": 55,
+        "post_id": 4135104,
+        "username": "lambda",
+        "submitted_at": "2026-10-29T07:11:42.871Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "t4",
+        "hardware": "2x RX 7900XT 20GB, 5900X, 128GB DDR4",
+        "backend": "llama.cpp",
+        "os_driver": "Linux/ROCm",
+        "model_name": "unsloth/Qwen3.8-27B-GGUF",
+        "quant_package": "GGUF, UD-Q5_K_XL",
+        "weight_precision": "5.92bpw",
+        "download_url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF",
+        "primary_use_case": "coding, repo exploration, research",
+        "stable_context_tested": "160k",
+        "kv_cache_setting": "FP16",
+        "engine_mode": "VRAM-only",
+        "throughput_tps": "55-65 tok/s",
+        "prefill_tps": "1160 tok/s",
+        "ttft_cold": "5s for model loading",
+        "power_draw": "500W",
+        "setup_notes": "Using https://github.com/nasone32/llama.cpp-RDNA3-7900xtx-opt build of llama.cpp, Tensor Parallel, additional arguments -, GGML_CUDA_ALLREDUCE=internal \\, GGML_CUDA_AR_WIRE=q8_0 \\, GGML_CUDA_AR_Q8_THRESHOLD=1048576 \\, GGML_CUDA_AR_FUSED_RESIDUAL=1 \\, GGML_CUDA_AR_P2P=1 \\, GGML_CUDA_AR_P2P_ISSUER=1 \\, GGML_CUDA_GDN_CHUNKED_BF16=1 \\, HIP_VISIBLE_DEVICES=0,1 \\, -spec-type draft-mtp-adaptive \\, -spec-draft-n-max 4 \\"
+      },
+      "tier": "t1",
+      "hardware": {
+        "description": "2x RX 7900XT 20GB, 5900X, 128GB DDR4",
+        "vendor": "AMD"
+      },
+      "backend": "llama.cpp",
+      "os_driver": "Linux/ROCm",
+      "model": {
+        "name": "unsloth/Qwen3.8-27B-GGUF",
+        "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF"
+      },
+      "quant": "GGUF, UD-Q5_K_XL",
+      "weight_precision": "5.92bpw",
+      "use_cases": "coding, repo exploration, research",
+      "context": {
+        "stable": "160k",
+        "kv_cache": "FP16"
+      },
+      "performance": {
+        "decode_tps": "55-65 tok/s",
+        "prefill_tps": "1160 tok/s",
+        "ttft_cold": "5s for model loading",
+        "power_w": "500W"
+      },
+      "engine_mode": "VRAM-only",
+      "notes": "Using https://github.com/nasone32/llama.cpp-RDNA3-7900xtx-opt build of llama.cpp, Tensor Parallel, additional arguments -, GGML_CUDA_ALLREDUCE=internal \\, GGML_CUDA_AR_WIRE=q8_0 \\, GGML_CUDA_AR_Q8_THRESHOLD=1048576 \\, GGML_CUDA_AR_FUSED_RESIDUAL=1 \\, GGML_CUDA_AR_P2P=1 \\, GGML_CUDA_AR_P2P_ISSUER=1 \\, GGML_CUDA_GDN_CHUNKED_BF16=1 \\, HIP_VISIBLE_DEVICES=0,1 \\, -spec-type draft-mtp-adaptive \\, -spec-draft-n-max 4 \\ @MadGoat , is the above format ok? I pulled it directly from Submit Your Setup \u2014 The Local AI Stack As for the ttft_cold, that depends on the prompt size, what\u2019s the exact detail you expect there? I\u2019ve only added the model load time for now.",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_56_lambda_0",
+      "source": {
+        "post_number": 56,
+        "post_id": 4135109,
+        "username": "lambda",
+        "submitted_at": "2026-10-29T07:57:25.686Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "t4",
+        "hardware": "2x RX 7900 XT 20GB, Ryzen 9 5900X, 128GB DDR4",
+        "engine": "Strata v0.1.40.4",
+        "backend": "HIP (ROCm)",
+        "os_driver": "Linux / ROCm",
+        "model_name": "unsloth/Qwen3.8-Flash-Next-GGUF",
+        "quant_package": "GGUF UD-IQ4_XS",
+        "weight_precision": "4.25 bpw",
+        "download_url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF",
+        "primary_use_case": "Almost everything",
+        "stable_context_tested": "200k",
+        "kv_cache_setting": "Q8_0 (int8)",
+        "engine_mode": "hybrid (VRAM+RAM)",
+        "throughput_tps": "70-80 tok/s",
+        "prefill_tps": "970 tok/s",
+        "ttft_cold": "25s for model loading, rest prompt dependent",
+        "power_draw_peak_w": "~470W",
+        "setup_notes": "Strata v0.1.40.4, Second GPU is primarily for caching layers, consumes only 80W, vision offloaded to the CPU., STRATA_PREFILL_RING: 384 (RDNA3 specific), STRATA_ROUTE_TAIL_SKIP: 0 (prevent skipping of CPU experts)"
+      },
+      "tier": "t1",
+      "hardware": {
+        "description": "2x RX 7900 XT 20GB, Ryzen 9 5900X, 128GB DDR4",
+        "vendor": "AMD"
+      },
+      "backend": "HIP",
+      "os_driver": "Linux / ROCm",
+      "model": {
+        "name": "unsloth/Qwen3.8-Flash-Next-GGUF",
+        "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF"
+      },
+      "quant": "GGUF UD-IQ4_XS",
+      "weight_precision": "4.25 bpw",
+      "use_cases": "Almost everything",
+      "context": {
+        "stable": "200k",
+        "kv_cache": "Q8_0 (int8)"
+      },
+      "performance": {
+        "decode_tps": "70-80 tok/s",
+        "prefill_tps": "970 tok/s",
+        "ttft_cold": "25s for model loading, rest prompt dependent",
+        "power_w": ""
+      },
+      "engine_mode": "Hybrid (VRAM+RAM)",
+      "notes": "Strata v0.1.40.4, Second GPU is primarily for caching layers, consumes only 80W, vision offloaded to the CPU., STRATA_PREFILL_RING: 384 (RDNA3 specific), STRATA_ROUTE_TAIL_SKIP: 0 (prevent skipping of CPU experts) engine: Strata v0.1.40.4 power_draw_peak_w: ~470W Another submission - Full config - strata-unsloth-ud-iq4_xs.json { \"exe\": \"/home/user/Desktop/Strata/engine/strata\", \"sampling\": { \"temperature\": 1.0, \"top_p\": 0.95, \"top_k\": 20 }, \"args\": [ \"--pack\", \"/home/user/Desktop/Strata-data/packs/unsloth-ud-iq4_xs\", \"--native\", \"/home/user/Desktop/Strata-data/models/unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf\", \"--expert-profile\", \"/home/user/Desktop/Strata/data/expert-profile.bin\", \"--expert-cache\", \"auto\", \"--prefill\", \"auto\", \"--spec\", \"4\", \"--spec-min-p\", \"0.5\", \"--mtp\", \"/home/user/Desktop/Strata-data/mtp/rt\", \"--max-context\", \"204800\", \"--kv\", \"int8\", \"--kv-resident\", \"32768\", \"--remote-expert-opt\", \"--expert-cache-device1\", \"auto\", \"--vision\", \"--vram-reserve-mib\", \"1536\" ], \"cwd\": \"/home/user/Desktop/Strata\", \"tokenizer\": \"/home/user/Desktop/Strata-data/packs/unsloth-ud-iq4_xs/tokenizer\", \"model_name\": \"qwen3.8-flash-next-unsloth-ud-iq4_xs\", \"log\": \"/home/user/Desktop/Strata/strata-unsloth-ud-iq4_xs.log\", \"lib_dirs\": [ \"/opt/rocm/lib\" ], \"port\": 8080, \"backend\": \"hip\", \"env\": { \"STRATA_HIPBLASLT_TUNING\": \"/home/user/Desktop/Strata/tools/hip/gfx1100-hipblaslt-100401.txt\", \"HIP_VISIBLE_DEVICES\": \"1,0\", \"STRATA_HIP_WMMA\": \"1\", \"STRATA_PF_FUSED\": \"1\", \"STRATA_PF_FUSED_KQ\": \"1\", \"STRATA_SELECT_WMMA\": \"1\", \"STRATA_PREFILL_RING\": \"384\", \"STRATA_ROUTE_TAIL_SKIP\": \"0\" }, \"gpu\": 0, \"gpus_asked\": true, \"vision\": { \"exe\": \"/home/user/Desktop/Strata/engine/strata-vision\", \"mmproj\": \"/home/user/Desktop/Strata-data/models/mmproj-Qwen3.8-Flash-Next-BF16.gguf\", \"model\": \"/home/user/Desktop/Strata-data/models/unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf\", \"gpu\": false, \"max_tokens\": 768, \"threads\": 12 } }",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_57_soid_0",
+      "source": {
+        "post_number": 57,
+        "post_id": 4135232,
+        "username": "Soid",
+        "submitted_at": "2026-10-29T15:29:39.401Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "t3",
+        "hardware": "RX 7900 XTX 24Gb, 64 GB DDR5, 98000X3D",
+        "backend": "Strata",
+        "model_name": "Qwen3.8-Flash-Next",
+        "quant_package": "IQ3_S",
+        "primary_use_case": "Multimodal",
+        "stable_context_tested": "97k",
+        "engine_mode": "Hybrid (VRAM+RAM)",
+        "throughput_tps": "21",
+        "prefill_tps": "308",
+        "power_draw": "400"
+      },
+      "tier": "t1",
+      "hardware": {
+        "description": "RX 7900 XTX 24Gb, 64 GB DDR5, 98000X3D",
+        "vendor": "AMD"
+      },
+      "backend": "Strata",
+      "os_driver": "",
+      "model": {
+        "name": "Qwen3.8-Flash-Next",
+        "url": ""
+      },
+      "quant": "IQ3_S",
+      "weight_precision": "",
+      "use_cases": "Multimodal",
+      "context": {
+        "stable": "97k",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "21",
+        "prefill_tps": "308",
+        "ttft_cold": "",
+        "power_w": "400"
+      },
+      "engine_mode": "Hybrid (VRAM+RAM)",
+      "notes": "",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_59_foundry_0",
+      "source": {
+        "post_number": 59,
+        "post_id": 4135521,
+        "username": "Foundry",
+        "submitted_at": "2026-10-30T14:44:58.214Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "t5",
+        "hardware": "2x r9700 + 64GB HBM2e (Xeon Max 9480) + NVMe RAID0 (9.3 GB/s)",
+        "backend": "Radiance",
+        "os_driver": "Linux/ROCm",
+        "model_name": "Qwen3.8-Flash-Next calibrated Q5 GPTQ (qwen4exp-w5dn64-bf16ple)",
+        "quant_package": "Q5 GPTQ: w5nl down / w4nl gate-up experts, INT8 trunk, BF16 PLE",
+        "download_url": "https://huggingface.co/gostar77/qwen3.8-flash-next-radiance-q5-w5dn64-bf16ple",
+        "primary_use_case": "Agentic Coding",
+        "stable_context_tested": "512k",
+        "kv_cache_setting": "FP8",
+        "engine_mode": "Hybrid (VRAM+RAM+SSD)",
+        "throughput_tps": "170",
+        "prefill_tps": "6000",
+        "ttft_cold": "39s @ 209k context",
+        "power_draw": "both cards limited to 220w",
+        "setup_notes": "Both cards are pcie 5.0x16 connected to the CPU on a X13SEI-F. Right now I have 512k context with 2 concurrent requests enabled but I haven\u2019t fully tested that yet."
+      },
+      "tier": "t1",
+      "hardware": {
+        "description": "2x r9700 + 64GB HBM2e (Xeon Max 9480) + NVMe RAID0 (9.3 GB/s)",
+        "vendor": "AMD"
+      },
+      "backend": "Radiance",
+      "os_driver": "Linux/ROCm",
+      "model": {
+        "name": "Qwen3.8-Flash-Next calibrated Q5 GPTQ (qwen4exp-w5dn64-bf16ple)",
+        "url": "https://huggingface.co/gostar77/qwen3.8-flash-next-radiance-q5-w5dn64-bf16ple"
+      },
+      "quant": "Q5 GPTQ: w5nl down / w4nl gate-up experts, INT8 trunk, BF16 PLE",
+      "weight_precision": "",
+      "use_cases": "Agentic Coding",
+      "context": {
+        "stable": "512k",
+        "kv_cache": "FP8"
+      },
+      "performance": {
+        "decode_tps": "170",
+        "prefill_tps": "6000",
+        "ttft_cold": "39s @ 209k context",
+        "power_w": "both cards limited to 220w"
+      },
+      "engine_mode": "Hybrid (VRAM+RAM+SSD)",
+      "notes": "Both cards are pcie 5.0x16 connected to the CPU on a X13SEI-F. Right now I have 512k context with 2 concurrent requests enabled but I haven\u2019t fully tested that yet.",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_61_cse84_0",
+      "source": {
+        "post_number": 61,
+        "post_id": 4136010,
+        "username": "cse84",
+        "submitted_at": "2026-11-01T06:33:54.295Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split)",
+        "backend": "Koboldcpp 1.123.1 with Vulkan backend",
+        "tier": "4GB",
+        "model_name": "finetuning of Qwen-3.5 9B",
+        "quant_package": "Q4_K_M",
+        "primary_use_case": "so far only testing how low I can go",
+        "setup_notes": "",
+        "throughput_tps": "11 tok/s (32 tok/s prompt processing)"
+      },
+      "tier": "t1",
+      "hardware": {
+        "description": "The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split)",
+        "vendor": ""
+      },
+      "backend": "Koboldcpp 1.123.1 with Vulkan backend",
+      "os_driver": "",
+      "model": {
+        "name": "finetuning of Qwen-3.5 9B",
+        "url": ""
+      },
+      "quant": "Q4_K_M",
+      "weight_precision": "",
+      "use_cases": "so far only testing how low I can go",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "11 tok/s (32 tok/s prompt processing)",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "Am I doing VRAM limbo with this? And for good measure, here a more size-appropriate model: [COMMUNITY-SUBMISSION] hardware: The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split) vram: 4GB model: finetuning of Qwen-3.5 2B backend: Koboldcpp 1.123.1 with Vulkan backend quant: Q6_K speed: 29.6 tok/s (89 tok/s prompt processing) use_case: so far only testing how low I can go notes: [/SUBMISSION-COMMUNITY] You may think 2 billion parameters is already too small, but that thing can still tell me the correctly formatted and complete Einstein field equations and write functioning python code, so it\u2019s not completely useless. It did fail a complex financial maths question, but the 9B version aced that question.",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_62_kif_0",
+      "source": {
+        "post_number": 62,
+        "post_id": 4136046,
+        "username": "Kif",
+        "submitted_at": "2026-11-01T12:03:39.085Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "96-128GB (unified memory \u2014 no discrete VRAM)",
+        "hardware": "MacBook Pro M4 Max, 128 GB unified memory, soldered NVMe",
+        "backend": "oMLX 0.7.3 (macOS manager/API/dashboard) supervising Splash 1.5.0 as external GGUF engine \u2014 brew install incoai/tap/splash + https://github.com/jundot/omlx",
+        "os_driver": "macOS, Apple Silicon (Metal)",
+        "model_name": "Qwen/Qwen3.8-Flash-Next (GGUF UD-Q4_K_XL, 4 split shards, ~111 GB)",
+        "quant_package": "GGUF UD-Q4_K_XL (Unsloth Dynamic)",
+        "weight_precision": "UD-Q4_K_XL + BF16 mmproj (vision enabled)",
+        "download_url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF (UD-Q4_K_XL dir) + https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2 (draft, safetensors)",
+        "primary_use_case": "agentic coding (OpenWork harness, ~35 tool schemas), vision, chat",
+        "stable_context_tested": "262,144 configured; 99,430 tokens live in continuous agent sessions, tools + reasoning intact",
+        "kv_cache_setting": "int8, 64 GiB persistent KV cache quota on SSD (write bound for soldered NAND); measured: one 262k-token lane \u2248 20.4 GiB KV, 3 concurrent lanes fit in 64 GiB",
+        "engine_mode": "Unified memory \u2014 73.4 GiB experts resident, 27.4 GiB PLE streamed from SSD (511 MiB row cache), KV int8, --max-memory ~102.4 GiB, --offline, watchdog via oMLX",
+        "throughput_tps": "65.5 tok/s weighted-avg decode in live agent use (10 requests, 65-100k ctx, range 55-74; dashboard rolling avg 64.9); peak 80-96 warm at trivial context; multi-agent fan-out (2-3 concurrent Claude Code lanes): 41-45 tok/s weighted per lane",
+        "prefill_tps": "~680 (75,653 fresh \u2192 109.6 s TTFT; 18,790 fresh \u2192 28.0 s)",
+        "ttft_cold": "109.6 s at 75K cold; 1.7-3.2 s cached continuations (97-98% input-cache hit per turn)",
+        "power_draw": "not metered",
+        "setup_notes": "DFlash2 draft accepting 2.2-3.6 tok/cycle; oMLX-managed engine is chat-completions-only, context capped 256k (YaRN beyond = standalone splash serve); first launch verifies/hashes the 111 GB shards once; SSD prefix-cache survives engine restarts (215 restore points / 34,488 KV blocks; 98.9% cache hit on a resumed 123k session)"
+      },
+      "tier": "t6",
+      "hardware": {
+        "description": "MacBook Pro M4 Max, 128 GB unified memory, soldered NVMe",
+        "vendor": "Apple"
+      },
+      "backend": "MLX",
+      "os_driver": "macOS, Apple Silicon (Metal)",
+      "model": {
+        "name": "Qwen/Qwen3.8-Flash-Next (GGUF UD-Q4_K_XL, 4 split shards, ~111 GB)",
+        "url": "https://huggingface.co/unsloth/Qwen3.8-Flash-Next-GGUF (UD-Q4_K_XL dir) + https://huggingface.co/incoai/Qwen3.8-Flash-Next-DFlash2 (draft, safetensors)"
+      },
+      "quant": "GGUF UD-Q4_K_XL (Unsloth Dynamic)",
+      "weight_precision": "UD-Q4_K_XL + BF16 mmproj (vision enabled)",
+      "use_cases": "agentic coding (OpenWork harness, ~35 tool schemas), vision, chat",
+      "context": {
+        "stable": "262,144 configured; 99,430 tokens live in continuous agent sessions, tools + reasoning intact",
+        "kv_cache": "int8, 64 GiB persistent KV cache quota on SSD (write bound for soldered NAND); measured: one 262k-token lane \u2248 20.4 GiB KV, 3 concurrent lanes fit in 64 GiB"
+      },
+      "performance": {
+        "decode_tps": "65.5 tok/s weighted-avg decode in live agent use (10 requests, 65-100k ctx, range 55-74; dashboard rolling avg 64.9); peak 80-96 warm at trivial context; multi-agent fan-out (2-3 concurrent Claude Code lanes): 41-45 tok/s weighted per lane",
+        "prefill_tps": "~680 (75,653 fresh \u2192 109.6 s TTFT; 18,790 fresh \u2192 28.0 s)",
+        "ttft_cold": "109.6 s at 75K cold; 1.7-3.2 s cached continuations (97-98% input-cache hit per turn)",
+        "power_w": "not metered"
+      },
+      "engine_mode": "Hybrid (VRAM+RAM)",
+      "notes": "DFlash2 draft accepting 2.2-3.6 tok/cycle; oMLX-managed engine is chat-completions-only, context capped 256k (YaRN beyond = standalone splash serve); first launch verifies/hashes the 111 GB shards once; SSD prefix-cache survives engine restarts (215 restore points / 34,488 KV blocks; 98.9% cache hit on a resumed 123k session) | o macOS manager/API/dashboard) supervising Splash 1.5.0 as external GGUF engine \u2014 brew install incoai/tap/splash + https://github.com/jundot/omlx",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_68_zandobob_0",
+      "source": {
+        "post_number": 68,
+        "post_id": 4139798,
+        "username": "ZandoBob",
+        "submitted_at": "2026-11-11T19:09:46.586Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "14\" MacBook Pro, M5 Pro 15-core CPU/16-core GPU, 48GB Unified Memory",
+        "backend": "Splash",
+        "tier": "~37GB",
+        "model_name": "Qwen3.8-27B",
+        "quant_package": "MLX 4-bit mixed (lm_head @ 6-bit, full/linear attention @ 8-bit) GPTQ",
+        "primary_use_case": "Coding work",
+        "setup_notes": "Usually ran with 64K context as a sub-agent, or 128-256K as a main agent, KVCache at full BF16. I do occasionally use INT8 for KVCache when RAM limited. Uses Splash's tuned DFlash, typically 40-60% Draft Acceptance. Cache hit rate is usually 90-95%.",
+        "throughput_tps": "~30-65 tok/s decode, ~290-430+ tok/s prefill, dependent on task"
+      },
+      "tier": "t4",
+      "hardware": {
+        "description": "14\" MacBook Pro, M5 Pro 15-core CPU/16-core GPU, 48GB Unified Memory",
+        "vendor": "Apple"
+      },
+      "backend": "Splash",
+      "os_driver": "",
+      "model": {
+        "name": "Qwen3.8-27B",
+        "url": ""
+      },
+      "quant": "MLX 4-bit mixed (lm_head @ 6-bit, full/linear attention @ 8-bit) GPTQ",
+      "weight_precision": "",
+      "use_cases": "Coding work",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "65",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "Usually ran with 64K context as a sub-agent, or 128-256K as a main agent, KVCache at full BF16. I do occasionally use INT8 for KVCache when RAM limited. Uses Splash's tuned DFlash, typically 40-60% Draft Acceptance. Cache hit rate is usually 90-95%. Should add Basalt as a backend as well (it wasn\u2019t an option on the site). It is a Blackwell-specific fork of Strata. I\u2019m running testing now, but from an initial poke it\u2019s ~30% faster with the same Q4_K_XL quant of Qwen-3.8-Flash-Next as Strata uses, and 50-60% faster or more with NVFP4 6 and 8 bit quants. We\u2019ll see if that holds up at longer contexts and bigger prefills. This is on the box at work, a 7950X with 96GB RAM and 2x 5060 Ti 16GB cards. While that testing runs, I can give you my Mac numbers: The specific quant I use is one Claude and I made from the full BF16 checkout and my llm bench + logs of actual sub-agent/main agent use for GPTQ tuning. It\u2019s MLX because Splash runs that faster than GGUFs (and no noticeable quality loss), and only goes down to 4-bit because 3-bit was actually slower due to math things the people who make GPUs probably understand. 3-bit is still perfectly usable if you don\u2019t have the RAM to run a 4-bit though, it\u2019s just very much a RAM-saver not a speed-up. I can also run more testing with Qwen3.6-35B MoE if you want numbers for that, it\u2019s ~2500tok/s prefill and ~110-160tok/s on this Mac. It just isn\u2019t as good as Qwen3.8 dense, and Splash is a one-server-per-model (no hot swapping) so I haven\u2019t bothered to use it much, as the 30+ tok/s with the dense is perfectly usable (both as a sub-agent and as the main agent, since 30 tok/s is about as fast as I can read and understand what it\u2019s saying anyways). EDIT: Initial performance numbers for Basalt/Strata with the UD-Q4_K_XL quant of Qwen-3.8-Flash-Next: Strata Basalt Median Decode 93.9 tok/s 124.2 tok/s 32K Prompt Prefill 2547 tok/s 3032 tok/s 110K Prompt Prefill 3078 tok/s 3468 tok/s Draft acceptance 72.7% 75% So far on my llm bench it\u2019s a few minutes faster on most runs, one outlier where it was like 40 minutes faster (72.5 minutes Strata, 26.7 minutes Basalt). That\u2019s mostly because Strata burned 228K tokens on that. I\u2019m re-running the oddballs or near-miss/near-success sections to see if it\u2019s a coin toss or a real accuracy/capability loss or win for each version. For long context retrieval (needle in a haystack), Basalt is 49s vs 53s for 160K context, 165s vs 141s for 400K. The slower long retrieval is due to Basalt\u2019s KV Cache setup taking VRAM from experts, so it slows down once it\u2019s pretty full. The NVFP4 quants are even faster, but I haven\u2019t done any quality testing yet (that\u2019ll be after I\u2019m done the strata/basalt testing and decision). The bench passes have all been at temp 0.6 which\u2026 is a dumb decision on my part, 0.6-0.7 is meant for non-thinking or precise code gen, not problem-solving, so I\u2019m probably screwing up my own numbers. I\u2019m going to re-run them at temp 1.0, will take a few hours so I\u2019ll hopefully have actual capability numbers by tomorrow. Oh, while I\u2019m thinking on this, if we need more #s for Swift or any other quants/tunes like that, let me know. I don\u2019t think I can use some of em for work tasks due to their licensing, but I can bench them personally.",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_70_pyro57_0",
+      "source": {
+        "post_number": 70,
+        "post_id": 4140387,
+        "username": "pyro57",
+        "submitted_at": "2026-11-12T22:34:35.071Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "t2",
+        "hardware": "RX 9070xt",
+        "backend": "llama.cpp",
+        "os_driver": "Linux/Vulkan",
+        "model_name": "orcarouter/Qwen3.8-27B-Uncensored-GGUF",
+        "quant_package": "Q3_K_S",
+        "download_url": "https://huggingface.co/orcarouter/Qwen3.8-27B-Uncensored-GGUF",
+        "primary_use_case": "Security Research",
+        "stable_context_tested": "100000",
+        "kv_cache_setting": "Q8_0",
+        "engine_mode": "Hybrid (VRAM+RAM)",
+        "throughput_tps": "21.7",
+        "ttft_cold": "0.357",
+        "power_draw": "300w peak",
+        "setup_notes": "Downloade with lemonade, set context size to 100000, use these options in the additional back end options box: -flash-attn on --spec-draft-n-max 2 --spec-type draft-mtp -ctk q8_0 -ctv q8_0 --parallel 1"
+      },
+      "tier": "t1",
+      "hardware": {
+        "description": "RX 9070xt",
+        "vendor": ""
+      },
+      "backend": "llama.cpp",
+      "os_driver": "Linux/Vulkan",
+      "model": {
+        "name": "orcarouter/Qwen3.8-27B-Uncensored-GGUF",
+        "url": "https://huggingface.co/orcarouter/Qwen3.8-27B-Uncensored-GGUF"
+      },
+      "quant": "Q3_K_S",
+      "weight_precision": "",
+      "use_cases": "Security Research",
+      "context": {
+        "stable": "100000",
+        "kv_cache": "Q8_0"
+      },
+      "performance": {
+        "decode_tps": "21.7",
+        "prefill_tps": "",
+        "ttft_cold": "0.357",
+        "power_w": "300w peak"
+      },
+      "engine_mode": "Hybrid (VRAM+RAM)",
+      "notes": "Downloade with lemonade, set context size to 100000, use these options in the additional back end options box: -flash-attn on --spec-draft-n-max 2 --spec-type draft-mtp -ctk q8_0 -ctv q8_0 --parallel 1",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_75_zandobob_0",
+      "source": {
+        "post_number": 75,
+        "post_id": 4140784,
+        "username": "ZandoBob",
+        "submitted_at": "2026-11-13T22:24:44.668Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
+        "backend": "Strata 0.2.13.1 (source build, CUDA 13.4)",
+        "tier": "32GB \u2014 24-32",
+        "model_name": "Qwen3.8-Flash-Next",
+        "quant_package": "UD-Q4_K_XL (Unsloth)",
+        "primary_use_case": "coding agent, summarization, security-finding triage",
+        "setup_notes": "512K context (YaRN x2), int8 KV with 32K cells in VRAM, all 71.7 GiB of experts in pinned RAM; 2-card layer split at 25, --spec 4 --spec-min-p 0.5, --trim-stage-weights --pipeline-windows 2 --pcie-frac 0.20 --vram-reserve-mib 960; cards at 200 W. Quality on my local suite (effort low, temp 0.6): MMLU-Pro CS 167/180, agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K, debugging tasks 3/4.",
+        "throughput_tps": "~94 tok/s decode (82\u2013100 by prompt, MTP drafting); prompt read ~2,550 tok/s at 32K, ~3,080 tok/s at 110K"
+      },
+      "tier": "t2",
+      "hardware": {
+        "description": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
+        "vendor": "NVIDIA"
+      },
+      "backend": "Strata",
+      "os_driver": "",
+      "model": {
+        "name": "Qwen3.8-Flash-Next",
+        "url": ""
+      },
+      "quant": "UD-Q4_K_XL (Unsloth)",
+      "weight_precision": "",
+      "use_cases": "coding agent, summarization, security-finding triage",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "94",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "512K context (YaRN x2), int8 KV with 32K cells in VRAM, all 71.7 GiB of experts in pinned RAM; 2-card layer split at 25, --spec 4 --spec-min-p 0.5, --trim-stage-weights --pipeline-windows 2 --pcie-frac 0.20 --vram-reserve-mib 960; cards at 200 W. Quality on my local suite (effort low, temp 0.6): MMLU-Pro CS 167/180, agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K, debugging tasks 3/4. | source build, CUDA 13.4 Finally, Basalt numbers: Basalt quality report Reasoning: Lane Reasoning /180 Loop /40 conflicting-opt pronoun-math Needle 160K / 400K read Reasoning decode tok/s Draft accept Reasoning tokens / time DQ8 low t0.6 162 37 7/8 6/8 2/2 39 s / 128 s 148.4 78.0% 178K / 20 min DQ8 low t1.0 167 37 6/8 7/8 2/2 39 s / 131 s 141.0 76.0% 180K / 22 min DQ8 xhigh 159 27 0/8 3/8 2/2 39 s / 131 s 104.8 70.1% 529K / 93 min DQ6_K low t0.6 163 35 6/8 5/8 2/2 39 s / 121 s 158.4 77.9% 213K / 23 min DQ6_K low t1.0 166 32 3/8 5/8 2/2 39 s / 122 s 149.6 75.5% 177K / 20 min DQ6_K xhigh 160 31 1/8 6/8 2/2 39 s / 122 s 110.1 69.7% 667K / 109 min Strata Q4 low t0.6 167 38 7/8 7/8 2/2 53 s / 141 s 99.0 72.9% 179K / 31 min Strata Q4 low t1.0 164 33 6/8 3/8 97.1 71.0% 184K / 33 min Basalt Q4 low t0.6 165 36 7/8 5/8 2/2 49 s / 165 s 124.3 78.1% 178K / 24 min Basalt Q4 xhigh 162 29 0/8 5/8 2/2 48 s / 359 s 88.7 73.3% 612K / 124 min Strata Q4 xhigh 163 30 0/8 6/8 2/2 54 s / 141 s 75.6 62.6% 599K / 142 min Loop: the other three probes (prove-false, self-ref-wordcount, underdetermined-ages) scored 8/8 on every lane, NVFP4 and Q4, so conflicting-opt and pronoun-math account for every miss. Conformance: every NVFP4 lane fails tc-xml (HTTP 400), the same Basalt engine gap as on Q4 (vet.md). The stock chat template caused no trouble in this run. 400K read: NVFP4 prefill ran at 3,089\u20133,356 tok/s, against 2,869 for Strata and 2,444 for Basalt Q4 low. Strata Q4 low t1.0: the temperature spot-check didn\u2019t run needle, so its needle cells are empty. Agentic fix tests: DQ6_K DQ8 Basalt Q4 low Strata Q4 low agentic-fix 34/35 (easy 27/28, hard 7/7) 35/35 35/35 35/35 agentic-multitask 3/3 3/3 3/3 3/3 sleuth 2/4 3/4 3/4 3/4 fix + multitask wall time 7.0 + 4.0 min 8.2 + 4.2 min agentic-fix: DQ6_K\u2019s one miss is easy rust-sumall. The model stopped after 884 tokens without the fix in place. Every Q4 lane and DQ8 passed it, and four older Mac models failed it, so it\u2019s a task a model can slip on. One sample. agentic-multitask: every gate passed on all three tasks on both packs, 1\u20131.7 min each. Sleuth (40-turn cap): Task DQ6_K DQ8 Basalt Q4 low Strata Q4 low cpufreq-driver solved (1.6 min) solved (2.0 min) solved (3.0 min) solved (3.6 min) ingest-disk solved (1.5 min) solved (4.5 min) solved (3.0 min) solved (3.1 min) ramsleuth-channel 40 turns, 1/3 gates (34.9 min) solved (37 turns, 28.6 min) 40 turns, failed (12.4 min) solved (46.5 min) ramsleuth-mts 40 turns, 1/3 gates (16.2 min) 40 turns, 1/3 gates (16.4 min) solved (8.2 min) 40 turns, 1/3 gates (19.4 min) ramsleuth-channel: DQ8 is the second lane ever to solve it, after Strata Q4 low, and faster. ramsleuth-mts is the one place NVFP4 might trail Q4: both packs missed it (0/2), while three of four Q4 lanes solved it (Strata Q4 low missed). One sample per lane, on a task that already splits Q4 lanes, so I can\u2019t prove a quant failure here. Turn length: NVFP4 thought longer per turn on the RamSleuth tasks at the same low settings (DQ6_K ramsleuth-channel: 258K completion tokens, 10\u201313K per turn late in the run). TLDR: NVFP4 packs on Basalt are 19-27% faster than the Q4 quant, and 50-60% faster than vanilla Strata. After the re-runs I have completed so far, there\u2019s no noticeable quality drop between NVFP4 and Q4 packs. D6_K runs ~7% faster, and fails slightly more often, so it could be a very slight drop. That might be worth it for being faster, but Q8 is fast enough already that I\u2019ll likely stick with that. Xhigh reasoning actually hurts most of the time, often scoring lower than \u201clow\u201d reasoning*. The long-context needle probe didn\u2019t slow down on the NVFP4 packs, so that seems to be a quirk of the Q4 quant on Basalt. Temperature works the way I expected, 0.6 is much more consistent, 1.0 can win sometimes, but loses others, so it\u2019s a diceroll. I will probably try out 0.7 and see if there\u2019s any different there. * The way reasoning works on Qwen3.8 is basically an instruction to the model on how much to overthink, re-think, and self question, so this makes sense. Here\u2019s the submissions:",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_75_zandobob_1",
+      "source": {
+        "post_number": 75,
+        "post_id": 4140784,
+        "username": "ZandoBob",
+        "submitted_at": "2026-11-13T22:24:44.668Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
+        "backend": "Basalt v0.3.2 (source build at 52fc6e8c, CUDA 13.4)",
+        "tier": "32GB \u2014 24-32",
+        "model_name": "Qwen3.8-Flash-Next",
+        "quant_package": "UD-Q4_K_XL (Unsloth, official .basalt pack)",
+        "primary_use_case": "coding agent, summarization, security-finding triage",
+        "setup_notes": "Same weights, rig and probes as my Strata row: +32% decode, +13\u201319% prompt reads, same quality (MMLU-Pro CS 165/180 vs 167, agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K, debugging tasks 3/4). Engine defaults (2nd card as expert tier, rest of the experts in pinned RAM), int8 KV, 512K context (YaRN x2), no lossy flags. Quirks: plain-text <tool_call> blocks with no tools declared get an HTTP 400; no server-side default effort, so a request without one runs at xhigh.",
+        "throughput_tps": "~124 tok/s decode (101\u2013126 by prompt); prompt read ~3,030 tok/s at 32K, ~3,470 tok/s at 110K"
+      },
+      "tier": "t2",
+      "hardware": {
+        "description": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
+        "vendor": "NVIDIA"
+      },
+      "backend": "Basalt v0.3.2",
+      "os_driver": "",
+      "model": {
+        "name": "Qwen3.8-Flash-Next",
+        "url": ""
+      },
+      "quant": "UD-Q4_K_XL (Unsloth, official .basalt pack)",
+      "weight_precision": "",
+      "use_cases": "coding agent, summarization, security-finding triage",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "124",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "Same weights, rig and probes as my Strata row: +32% decode, +13\u201319% prompt reads, same quality (MMLU-Pro CS 165/180 vs 167, agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K, debugging tasks 3/4). Engine defaults (2nd card as expert tier, rest of the experts in pinned RAM), int8 KV, 512K context (YaRN x2), no lossy flags. Quirks: plain-text <tool_call> blocks with no tools declared get an HTTP 400; no server-side default effort, so a request without one runs at xhigh.",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_75_zandobob_2",
+      "source": {
+        "post_number": 75,
+        "post_id": 4140784,
+        "username": "ZandoBob",
+        "submitted_at": "2026-11-13T22:24:44.668Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
+        "backend": "Basalt v0.3.2 (source build at 52fc6e8c, CUDA 13.4)",
+        "tier": "32GB \u2014 24-32",
+        "model_name": "Qwen3.8-Flash-Next",
+        "quant_package": "NVFP4-DQ8 (official Basalt pack: NVFP4 experts, Q8_0 dense)",
+        "primary_use_case": "coding agent, summarization, security-finding triage",
+        "setup_notes": "Same rig as my Strata and Basalt Q4 rows: +22% decode over Basalt on Q4, +61% over Strata, and the same quality within noise (MMLU-Pro CS 162/180 at temp 0.6 and 167 at 1.0, vs 164\u2013167 on Q4; agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K in ~2 min, debugging tasks 3/4). One hard debugging task it solved 1 time in 4, where 3 of 4 single Q4 runs solved it. Engine-picked placement, int8 KV, 512K context (YaRN x2), the pack's self-distilled MTP drafter, no lossy flags. Same Basalt quirks as the Q4 row.",
+        "throughput_tps": "~151 tok/s decode (117\u2013155 by prompt); prompt read ~3,490 tok/s at 32K, ~4,290 tok/s at 110K"
+      },
+      "tier": "t2",
+      "hardware": {
+        "description": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
+        "vendor": "NVIDIA"
+      },
+      "backend": "Basalt v0.3.2",
+      "os_driver": "",
+      "model": {
+        "name": "Qwen3.8-Flash-Next",
+        "url": ""
+      },
+      "quant": "NVFP4-DQ8 (official Basalt pack: NVFP4 experts, Q8_0 dense)",
+      "weight_precision": "",
+      "use_cases": "coding agent, summarization, security-finding triage",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "151",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "Same rig as my Strata and Basalt Q4 rows: +22% decode over Basalt on Q4, +61% over Strata, and the same quality within noise (MMLU-Pro CS 162/180 at temp 0.6 and 167 at 1.0, vs 164\u2013167 on Q4; agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K in ~2 min, debugging tasks 3/4). One hard debugging task it solved 1 time in 4, where 3 of 4 single Q4 runs solved it. Engine-picked placement, int8 KV, 512K context (YaRN x2), the pack's self-distilled MTP drafter, no lossy flags. Same Basalt quirks as the Q4 row.",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_75_zandobob_3",
+      "source": {
+        "post_number": 75,
+        "post_id": 4140784,
+        "username": "ZandoBob",
+        "submitted_at": "2026-11-13T22:24:44.668Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
+        "backend": "Basalt v0.3.2 (source build at 52fc6e8c, CUDA 13.4)",
+        "tier": "32GB \u2014 24-32",
+        "model_name": "Qwen3.8-Flash-Next",
+        "quant_package": "NVFP4-DQ6_K (official Basalt pack: NVFP4 experts, Q6_K dense)",
+        "primary_use_case": "coding agent, summarization, security-finding triage",
+        "setup_notes": "Same rig as my other rows: +26% decode over Basalt on Q4, +67% over Strata. Same quality as Q4 within noise on reasoning (MMLU-Pro CS 163/180 at temp 0.6 and 166 at 1.0, vs 164\u2013167 on Q4) and long context (needle found at 400K in ~2 min); one task behind on agentic bug fixes (34/35) and debugging tasks (2/4), single samples. Engine-picked placement, int8 KV, 512K context (YaRN x2), the pack's self-distilled MTP drafter, no lossy flags. Same Basalt quirks as the Q4 row.",
+        "throughput_tps": "~157 tok/s decode (132\u2013159 by prompt); prompt read ~3,500 tok/s at 32K, ~4,180 tok/s at 110K; basalt-bench community preset: 185 tok/s decode"
+      },
+      "tier": "t2",
+      "hardware": {
+        "description": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
+        "vendor": "NVIDIA"
+      },
+      "backend": "Basalt v0.3.2",
+      "os_driver": "",
+      "model": {
+        "name": "Qwen3.8-Flash-Next",
+        "url": ""
+      },
+      "quant": "NVFP4-DQ6_K (official Basalt pack: NVFP4 experts, Q6_K dense)",
+      "weight_precision": "",
+      "use_cases": "coding agent, summarization, security-finding triage",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "157",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "Same rig as my other rows: +26% decode over Basalt on Q4, +67% over Strata. Same quality as Q4 within noise on reasoning (MMLU-Pro CS 163/180 at temp 0.6 and 166 at 1.0, vs 164\u2013167 on Q4) and long context (needle found at 400K in ~2 min); one task behind on agentic bug fixes (34/35) and debugging tasks (2/4), single samples. Engine-picked placement, int8 KV, 512K context (YaRN x2), the pack's self-distilled MTP drafter, no lossy flags. Same Basalt quirks as the Q4 row.",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_76_zandobob_0",
+      "source": {
+        "post_number": 76,
+        "post_id": 4144242,
+        "username": "ZandoBob",
+        "submitted_at": "2026-11-24T20:45:24.766Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "t4",
+        "hardware": "M5 Pro 15c CPU/16c GPU",
+        "backend": "Other",
+        "os_driver": "macOS/Metal",
+        "model_name": "mlx-community/Inkling-2-Mini-oQ4e-mtp",
+        "quant_package": "4-bit mixed",
+        "weight_precision": "~4.915bpw",
+        "download_url": "https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp",
+        "primary_use_case": "Agentic Coding",
+        "stable_context_tested": "256K",
+        "kv_cache_setting": "BF16",
+        "throughput_tps": "70",
+        "prefill_tps": "1000",
+        "power_draw": "60W",
+        "setup_notes": "Splash engine 1.7.2. Single-stream short context is 900-1200 tok/s depending on prefill size, 60-80 tok/s decode. Multi-stream is ~830 tok/s prefill and ~57 tok/s decode."
+      },
+      "tier": "t1",
+      "hardware": {
+        "description": "M5 Pro 15c CPU/16c GPU",
+        "vendor": ""
+      },
+      "backend": "Other",
+      "os_driver": "macOS/Metal",
+      "model": {
+        "name": "mlx-community/Inkling-2-Mini-oQ4e-mtp",
+        "url": "https://huggingface.co/mlx-community/Inkling-2-Mini-oQ4e-mtp"
+      },
+      "quant": "4-bit mixed",
+      "weight_precision": "~4.915bpw",
+      "use_cases": "Agentic Coding",
+      "context": {
+        "stable": "256K",
+        "kv_cache": "BF16"
+      },
+      "performance": {
+        "decode_tps": "70",
+        "prefill_tps": "1000",
+        "ttft_cold": "",
+        "power_w": "60W"
+      },
+      "engine_mode": "",
+      "notes": "Splash engine 1.7.2. Single-stream short context is 900-1200 tok/s depending on prefill size, 60-80 tok/s decode. Multi-stream is ~830 tok/s prefill and ~57 tok/s decode. Initial perf numbers for Inkling 2 Mini on the Mac: My initial bench numbers put it at the same agentic work quality as Qwen-3.8-Flash-Next (a 125B MoE), and their own claimed numbers put it at slightly better than 3.8-27B dense. Seems a pretty wicked model. I\u2019m having it chug through some SwiftUI bug fixes and the like right now, we\u2019ll see how it does. EDIT: Thanks to a power outage derping my MacBook (its on a dock, so when the dock loses power it disables the external displays and a buncha ports, seems like it crashed Splash), I got to watch a big ole prefill: Screenshot 2026-11-24 at 3.03.14 PM1938\u00d7850 91.2 KB Screenshot 2026-11-24 at 3.04.56 PM1942\u00d7870 96.6 KB Context is lower in the 2nd image because it\u2019s reporting one of the sub-agents context usage, the massive prefill at the beginning was the boss agent). Looks like it drops as low as 650 tok/s prefill or so, which is better than the 330 tok/s Qwen3.8-27B drops to at long contexts. If Inkling remains similar quality, it may be the new king of local coding assistants\u2026 at least until Qwen4 27B drops.",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,

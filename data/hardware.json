@@ -2,7 +2,7 @@
   "source": "Show Off Your AI Rig",
   "thread_id": "rigs",
   "url": "https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709",
-  "count": 26,
+  "count": 31,
   "items": [
     {
       "id": "rigs_post_2_0",
@@ -523,6 +523,106 @@
       "notes": null,
       "preview": "This has been my staging inference box for a while. Things that I don't yet trust to run on my main workstation get put to trial here. The CPUs only support AVX (1) so models run at an agonizing 1~2 t/s. However, the 64GB DDR3 can comfortably fit some of the more intriguing models. Smaller models ca",
       "structured": false
+    },
+    {
+      "id": "rigs_post_52_0",
+      "post_id": 4134387,
+      "post_number": 52,
+      "contributor": "midnightindex",
+      "date": "2026-10-27",
+      "gpu": {
+        "model": null,
+        "count": null
+      },
+      "vram_total_gb": null,
+      "cpu": null,
+      "ram_gb": 32.0,
+      "storage": "9600x 32GB",
+      "os": null,
+      "workload": "Qwen3.5 9B",
+      "notes": null,
+      "preview": "I have been playing around an trying to keep old hardware Alive! here is my current Local AI machine. Ryzen 9600X 32GB DDR4 Radeon Pro Duo It is nothing special, but i can load a few 8b Models with it and Qwen3.5 9B at 41 tok/s",
+      "structured": true
+    },
+    {
+      "id": "rigs_post_53_0",
+      "post_id": 4135904,
+      "post_number": 53,
+      "contributor": "knighty1981",
+      "date": "2026-10-31",
+      "gpu": {
+        "model": "3090",
+        "count": 2
+      },
+      "vram_total_gb": null,
+      "cpu": null,
+      "ram_gb": null,
+      "storage": "20TB",
+      "os": null,
+      "workload": "Qwen3.8-27B-UD-Q6_K_XL.gguf | 512k context",
+      "notes": null,
+      "preview": "2x 3090 in a Supermicro 4028GR-TR there's a P40 in there but that's coming out to go in a dell r730 running whisper - trying to set up an office 'helper' - listen in on phone calls and display info in a scree, customer details, last order details etc. etc. running Qwen3.8-27B-UD-Q6_K_XL.gguf at 256k",
+      "structured": true
+    },
+    {
+      "id": "rigs_post_55_0",
+      "post_id": 4135936,
+      "post_number": 55,
+      "contributor": "gpufear",
+      "date": "2026-10-31",
+      "gpu": {
+        "model": "5090",
+        "count": 3
+      },
+      "vram_total_gb": null,
+      "cpu": null,
+      "ram_gb": 512.0,
+      "storage": null,
+      "os": null,
+      "workload": "Qwen 3.8 flash next via Radiance",
+      "notes": null,
+      "preview": "I bought a couple AMD servers on Amazon used last summer right before ram shot up in price. And Claude caused me to become insecure about my supply of tokens... So I bought up a bunch of gpus that were available. In retrospect I would have purchased more of other things but hindsight is 20/20 EPYC 7",
+      "structured": true
+    },
+    {
+      "id": "rigs_post_57_0",
+      "post_id": 4136254,
+      "post_number": 57,
+      "contributor": "Foundry",
+      "date": "2026-11-02",
+      "gpu": {
+        "model": "R9700",
+        "count": 2
+      },
+      "vram_total_gb": null,
+      "cpu": null,
+      "ram_gb": null,
+      "storage": "2x 3.2TB + 6.4TB",
+      "os": null,
+      "workload": "512k context | via Radiance \u2014 Dual R9700 to run Flash-Next @ ~160 t/s, 512k context",
+      "notes": null,
+      "preview": "Dual R9700 to run Flash-Next @ ~160 t/s, 512k context. Not really sure why the cpu cooler is crooked but it works. I got most of this system on eBay. CPU is a Xeon Max 9480 w/ 64gb HBM that I use for the RAM offloaded experts. Only one installed 16gb RDIMM but that's fine in terms of bandwidth given",
+      "structured": true
+    },
+    {
+      "id": "rigs_post_58_0",
+      "post_id": 4145971,
+      "post_number": 58,
+      "contributor": "daedalao",
+      "date": "2026-11-30",
+      "gpu": {
+        "model": "V620",
+        "count": 1
+      },
+      "vram_total_gb": null,
+      "cpu": null,
+      "ram_gb": null,
+      "storage": null,
+      "os": null,
+      "workload": "GLM 5.3 flash | 5.3 flash ~19-20t/s and Qwen 3.8 Flash Next at around 40 t/s on one GPU",
+      "notes": null,
+      "preview": "I'm running a 2015 IBM S822LC 8335-GCA with 2x Radeon Pro V620s and 512gb of DDR3. I'm serving various models including glm 5.3 flash ~19-20t/s and Qwen 3.8 Flash Next at around 40 t/s on one GPU. I haven't looked at the prefill speed for GLM 5.3, but for QFN I can get up to about 1600 prefill. I've",
+      "structured": true
     }
   ]
 }
