@@ -1101,6 +1101,45 @@ def match_tag_key(tag_key, tag_id):
     return tag_id == tag_key or tag_id.startswith(tag_key + "_")
 
 
+#: Minimum fields a manual.json entry must carry (robustness FIX 10). The
+#: audit floor is id + hardware + model; 'tier' is added because the
+#: tier-distribution summary dereferences it (a missing key would crash
+#: AFTER the output write — the exact bug class this fix closes).
+#: validate.py enforces the full canonical contract on the written dataset;
+#: this is the parse-side pre-merge guard.
+MANUAL_REQUIRED_KEYS = ("id", "hardware", "model", "tier")
+
+
+def validate_manual_entries(manual_data):
+    """Return None when manual_data is merge-safe, else the reason why not.
+
+    Robustness FIX 10: manual.json must be a JSON array of objects, and every
+    object must be a dict carrying the minimum submission fields
+    (``MANUAL_REQUIRED_KEYS``) with an object-typed ``hardware`` (the vendor
+    summary dereferences ``hardware.vendor``). Anything else — a dict at the
+    top level, a list of scalars, an entry missing keys — is refused BEFORE
+    the merge, so a wrong-shape file can never drop curated entries silently
+    or crash the summary after a corrupt write.
+    """
+    if not isinstance(manual_data, list):
+        return (f"is not a JSON array (got {type(manual_data).__name__}); "
+                f"expected a list of curated submission objects")
+    for i, item in enumerate(manual_data):
+        if not isinstance(item, dict):
+            return (f"entry #{i} is {type(item).__name__}, not an object; "
+                    f"expected a curated submission object")
+        missing = [k for k in MANUAL_REQUIRED_KEYS if k not in item]
+        if missing:
+            ident = item.get("id", f"entry #{i}")
+            return (f"entry '{ident}' is missing required field(s): "
+                    f"{', '.join(missing)}")
+        if not isinstance(item.get("hardware"), dict):
+            ident = item.get("id", "?")
+            return (f"entry '{ident}' has a non-object 'hardware' field "
+                    f"(expected an object with description + vendor)")
+    return None
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -1298,17 +1337,29 @@ def main():
     # blocks). Appended to the auto-parsed list so every re-parse produces
     # auto + manual entries — a durable merge that survives the weekly re-parse
     # (without it, a re-parse would overwrite submissions.json and drop them).
-    # A missing/invalid manual.json is a graceful skip (no manual entries).
+    # Robustness FIX 10: the file's SHAPE is validated before the merge — a
+    # wrong-shape file (dict at the top level, list of non-objects, entry
+    # missing required fields) used to either drop the curated entries
+    # silently or merge garbage and crash AFTER the corrupt output was
+    # written. Now: log a clear error, skip the merge entirely, and still
+    # write the auto-parsed dataset. A missing manual.json is a graceful
+    # skip (no warning needed).
     MANUAL = DATA_DIR / "manual.json"
     manual_count = 0
     if MANUAL.exists():
         try:
             manual_data = load_json(MANUAL)
-            if isinstance(manual_data, list):
-                manual_count = len(manual_data)
-                submissions.extend(manual_data)
         except (OSError, ValueError) as e:
             print(f"⚠ Could not load manual.json ({e}) — skipping manual merge.")
+            manual_data = None
+        if manual_data is not None:
+            shape_error = validate_manual_entries(manual_data)
+            if shape_error:
+                print(f"⚠ manual.json {shape_error} — skipping manual merge "
+                      f"(auto-parsed entries only).")
+            else:
+                manual_count = len(manual_data)
+                submissions.extend(manual_data)
 
     # Write output. `submissions` contains only real (non-template) entries,
     # so total_submissions and all stats below reflect real data only.
