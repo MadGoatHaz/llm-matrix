@@ -1232,6 +1232,23 @@ def main():
             if cand:
                 candidates.append(cand)
 
+    # Manual candidates (data/manual.json): curated prose-only submissions that
+    # the auto-parser cannot extract (e.g. posts 16, 24 — prose, not template
+    # blocks). Appended to the auto-parsed list so every re-parse produces
+    # auto + manual entries — a durable merge that survives the weekly re-parse
+    # (without it, a re-parse would overwrite submissions.json and drop them).
+    # A missing/invalid manual.json is a graceful skip (no manual entries).
+    MANUAL = DATA_DIR / "manual.json"
+    manual_count = 0
+    if MANUAL.exists():
+        try:
+            manual_data = load_json(MANUAL)
+            if isinstance(manual_data, list):
+                manual_count = len(manual_data)
+                submissions.extend(manual_data)
+        except (OSError, ValueError) as e:
+            print(f"⚠ Could not load manual.json ({e}) — skipping manual merge.")
+
     # Write output. `submissions` contains only real (non-template) entries,
     # so total_submissions and all stats below reflect real data only.
     output = {
@@ -1262,7 +1279,10 @@ def main():
         json.dump(candidate_output, f, indent=2)
 
     # Summary
-    print(f"✓ Parsed {len(submissions)} real submissions from {len(posts)} posts")
+    print(f"✓ Parsed {len(submissions) - manual_count} auto submissions from {len(posts)} posts")
+    if manual_count:
+        print(f"✓ Merged {manual_count} manual candidate(s) from data/manual.json "
+              f"(total {len(submissions)})")
     print(f"✓ Skipped {skipped_templates} template/placeholder submission(s)")
     print(f"✓ Queued {len(candidates)} prose-only candidate(s) for review")
     print(f"✓ Output: {OUTPUT}")

@@ -1,0 +1,98 @@
+[
+  {
+    "id": "manual_post_16_0",
+    "source": {
+      "post_number": 16,
+      "post_id": 4119809,
+      "username": "Patrick_M",
+      "submitted_at": "2026-09-20T06:46:01.451Z",
+      "marked": true
+    },
+    "type": "full",
+    "raw": {
+      "tier": "t6",
+      "hardware": "AMD Instinct MI210 ×4",
+      "backend": "LiteLLM",
+      "model_name": "Swift_Qwen3.8-27B",
+      "quant_package": "FP8",
+      "stable_context_tested": "256k",
+      "setup_notes": "Switched to Swift_Qwen3.8-27B in FP8 — much faster and more responsive than standard Qwen3.8. Both systems have 96GB VRAM. Context set to 256k. Using LiteLLM to direct agents to the most available system. 4x MI210 GPUs used for simulations (cards limited to FP16 at the lowest)."
+    },
+    "tier": "t6",
+    "hardware": {
+      "description": "AMD Instinct MI210 ×4",
+      "vendor": "AMD"
+    },
+    "backend": "LiteLLM",
+    "os_driver": "",
+    "model": {
+      "name": "Swift_Qwen3.8-27B",
+      "url": ""
+    },
+    "quant": "FP8",
+    "weight_precision": "",
+    "use_cases": "",
+    "context": {
+      "stable": "256k",
+      "kv_cache": ""
+    },
+    "performance": {
+      "decode_tps": "",
+      "prefill_tps": "",
+      "ttft_cold": "",
+      "power_w": ""
+    },
+    "engine_mode": "",
+    "notes": "Switched to Swift_Qwen3.8-27B in FP8 — much faster and more responsive than standard Qwen3.8. Both systems have 96GB VRAM. Context set to 256k. Using LiteLLM to direct agents to the most available system. 4x MI210 GPUs used for simulations (cards limited to FP16 at the lowest).",
+    "confidence": "community-reported",
+    "lifecycle": "current",
+    "highlight": false,
+    "tags": ["manual"]
+  },
+  {
+    "id": "manual_post_24_0",
+    "source": {
+      "post_number": 24,
+      "post_id": 4125374,
+      "username": "Strawberry",
+      "submitted_at": "2026-10-05T01:27:41.103Z",
+      "marked": true
+    },
+    "type": "full",
+    "raw": {
+      "tier": "t6",
+      "hardware": "AMD R9700 ×4",
+      "setup_notes": "Quad 9700s (4× R9700). AMD and weird, but modern. FP8 performance is nice but NVFP4 → MXFP4 is the real golden ticket. 64/128 gig recommendations can be adapted."
+    },
+    "tier": "t6",
+    "hardware": {
+      "description": "AMD R9700 ×4",
+      "vendor": "AMD"
+    },
+    "backend": "",
+    "os_driver": "",
+    "model": {
+      "name": "",
+      "url": ""
+    },
+    "quant": "",
+    "weight_precision": "",
+    "use_cases": "",
+    "context": {
+      "stable": "",
+      "kv_cache": ""
+    },
+    "performance": {
+      "decode_tps": "",
+      "prefill_tps": "",
+      "ttft_cold": "",
+      "power_w": ""
+    },
+    "engine_mode": "",
+    "notes": "Quad 9700s (4× R9700). AMD and weird, but modern. FP8 performance is nice but NVFP4 → MXFP4 is the real golden ticket. 64/128 gig recommendations can be adapted.",
+    "confidence": "community-reported",
+    "lifecycle": "current",
+    "highlight": false,
+    "tags": ["manual"]
+  }
+]

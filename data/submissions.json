@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-04T21:11:14.543991",
+  "generated_at": "2026-12-04T22:43:30.861634",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
-  "total_submissions": 64,
+  "total_submissions": 66,
   "skipped_templates": 3,
   "submissions": [
     {
@@ -3434,6 +3434,106 @@
       "lifecycle": "current",
       "highlight": false,
       "tags": []
+    },
+    {
+      "id": "manual_post_16_0",
+      "source": {
+        "post_number": 16,
+        "post_id": 4119809,
+        "username": "Patrick_M",
+        "submitted_at": "2026-09-20T06:46:01.451Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "t6",
+        "hardware": "AMD Instinct MI210 \u00d74",
+        "backend": "LiteLLM",
+        "model_name": "Swift_Qwen3.8-27B",
+        "quant_package": "FP8",
+        "stable_context_tested": "256k",
+        "setup_notes": "Switched to Swift_Qwen3.8-27B in FP8 \u2014 much faster and more responsive than standard Qwen3.8. Both systems have 96GB VRAM. Context set to 256k. Using LiteLLM to direct agents to the most available system. 4x MI210 GPUs used for simulations (cards limited to FP16 at the lowest)."
+      },
+      "tier": "t6",
+      "hardware": {
+        "description": "AMD Instinct MI210 \u00d74",
+        "vendor": "AMD"
+      },
+      "backend": "LiteLLM",
+      "os_driver": "",
+      "model": {
+        "name": "Swift_Qwen3.8-27B",
+        "url": ""
+      },
+      "quant": "FP8",
+      "weight_precision": "",
+      "use_cases": "",
+      "context": {
+        "stable": "256k",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "Switched to Swift_Qwen3.8-27B in FP8 \u2014 much faster and more responsive than standard Qwen3.8. Both systems have 96GB VRAM. Context set to 256k. Using LiteLLM to direct agents to the most available system. 4x MI210 GPUs used for simulations (cards limited to FP16 at the lowest).",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": [
+        "manual"
+      ]
+    },
+    {
+      "id": "manual_post_24_0",
+      "source": {
+        "post_number": 24,
+        "post_id": 4125374,
+        "username": "Strawberry",
+        "submitted_at": "2026-10-05T01:27:41.103Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "tier": "t6",
+        "hardware": "AMD R9700 \u00d74",
+        "setup_notes": "Quad 9700s (4\u00d7 R9700). AMD and weird, but modern. FP8 performance is nice but NVFP4 \u2192 MXFP4 is the real golden ticket. 64/128 gig recommendations can be adapted."
+      },
+      "tier": "t6",
+      "hardware": {
+        "description": "AMD R9700 \u00d74",
+        "vendor": "AMD"
+      },
+      "backend": "",
+      "os_driver": "",
+      "model": {
+        "name": "",
+        "url": ""
+      },
+      "quant": "",
+      "weight_precision": "",
+      "use_cases": "",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "",
+        "prefill_tps": "",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "Quad 9700s (4\u00d7 R9700). AMD and weird, but modern. FP8 performance is nice but NVFP4 \u2192 MXFP4 is the real golden ticket. 64/128 gig recommendations can be adapted.",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": [
+        "manual"
+      ]
     }
   ]
 }
