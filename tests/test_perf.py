@@ -51,10 +51,16 @@ from tests.util import ROOT, load_json
 HTML_BUDGET = 350 * 1024      # per page
 # CSS_BUDGET was 60KB with the 7-slot chart palette; the 14-slot palette
 # (2026-12: 7 new --chart-N tokens + seg/swatch/circle rules for the
-# one-off backend tail) grew style.css to ~62.4KB raw. 64KB keeps the
+# one-off backend tail) grew style.css to ~62.4KB raw. 64KB kept the
 # anti-bloat bound with headroom for hand-authored CSS (the gzip payload
 # is ~13.7KB — far under either figure).
-CSS_BUDGET = 64 * 1024        # style.css
+# Wave 3B (Enhancements L/M, 2026-12): the verdict-quote styles (K), the
+# curated "Best of Each Tier" panel (L), and the By-Use-Case page (M) are
+# hand-authored UI CSS — ~1.9KB for the L panel alone, which alone put
+# style.css 326B over the 64KB bound. 68KB keeps the anti-bloat intent
+# (raw is the binding figure; gzip stays ~14KB, far under) with headroom
+# for the M page styles. Raise-justification style mirrors the notes above.
+CSS_BUDGET = 68 * 1024        # style.css
 # JS_BUDGET was 30KB while each page tool carried its own private parsers.
 # E7 hoisted the speed/context parsers into js/main.js, and robustness FIX 4
 # hoisted the VRAM estimator (estimateVramGb — the client port of the

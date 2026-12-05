@@ -52,6 +52,161 @@
     <p class="meta">68 submissions · 20 contributors · 4 vendors · 13 backends · updated 2026-10-13</p>
   </div>
 
+  
+  <details class="best-of-tier" id="best-of-tier" open>
+    <summary><h2><span class="icon" aria-hidden="true">🏆</span> Best of each tier</h2></summary>
+    <p class="bot-note">Community-suggested starting points, not absolute
+       recommendations — your use case and hardware tuning decide. Ranked by
+       community verdict, then measured performance, then recency; a tier
+       without verdicts falls back to benchmarks, then most-recent.</p>
+    <div class="bot-tiers">
+        <section class="bot-tier" data-tier="t1" aria-label="Best of the Under 16 GB tier">
+          <h3>Under 16 GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>finetuning of Qwen-3.5 2B</strong></p>
+            <p class="bot-pick-specs">The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split) · Q6_K · Koboldcpp</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · fastest decode in tier: 29.6 t/s decode · reported 2026-11-01</p>
+            <p class="bot-pick-links"><a href="#post_61_cse84_1">Full submission →</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive</strong></p>
+            <p class="bot-pick-specs">RTX 3060 12GB · GGUF Q4_K_M · Other</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · measured: 14.8 t/s decode · reported 2026-10-20</p>
+            <p class="bot-pick-links"><a href="#post_35_novasty_0">Full submission →</a> <a href="guides/context-extension/">Context Extension guide</a> <a href="guides/kv-cache/">KV Cache guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>finetuning of Qwen-3.5 9B</strong></p>
+            <p class="bot-pick-specs">The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split) · Q4_K_M · Koboldcpp</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · measured: 11 t/s decode · reported 2026-11-01</p>
+            <p class="bot-pick-links"><a href="#post_61_cse84_0">Full submission →</a></p>
+          </article>
+        </section>
+        <section class="bot-tier" data-tier="t2" aria-label="Best of the 16–23 GB tier">
+          <h3>16–23 GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.8-Flash-Next</strong></p>
+            <p class="bot-pick-specs">2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux) · UD-Q4_K_XL (Unsloth, official .basalt pack) · Basalt</p>
+            <blockquote class="rec-verdict rec-verdict--quantified">&ldquo;Same weights, rig and probes as my Strata row: +32% decode,…&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4140784" target="_blank" rel="noopener">post #75</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Measured suite (#75): &quot;Same weights, rig and probes as my Strata row: +32% decode,…&quot; · measured: 124 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_75_zandobob_1">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen_Qwen3.5-4B-GGUF</strong></p>
+            <p class="bot-pick-specs">Radeon VII 16GB HBM2 (gfx906) · GGUF Q4_K_M · llama-swap</p>
+            <blockquote class="rec-verdict rec-verdict--positive">&ldquo;Best “leave always loaded” generalist.&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4119449" target="_blank" rel="noopener">post #8</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community verdict (#8): &quot;Best “leave always loaded” generalist.&quot; · measured: 96.4 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_8_s1ugh34d_4">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.5:9b-q8_0</strong></p>
+            <p class="bot-pick-specs">1x RTX-4000 Ada SFF (20 GB) · GGUF Q8_0 · Ollama</p>
+            <blockquote class="rec-verdict rec-verdict--positive">&ldquo;I’ve had great results with just having Qwen3.&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4119262" target="_blank" rel="noopener">post #6</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community verdict (#6): &quot;I’ve had great results with just having Qwen3.&quot; · measured: 30 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_6_burhan_3">Full submission →</a> <a href="guides/context-extension/">Context Extension guide</a> <a href="guides/file-formats/">File Formats guide</a></p>
+          </article>
+        </section>
+        <section class="bot-tier" data-tier="t3" aria-label="Best of the 24–31 GB tier">
+          <h3>24–31 GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.8-Flash-Next</strong></p>
+            <p class="bot-pick-specs">1x RTX 4090 24GB, Ryzen 9 5900X, 128GB DDR4-3600 CL18 (4x32GB double-rank), Gigabyte Aorus X570 Master, Samsung 990 Pro NVMe · GGUF IQ3_S (ISTA-DASLab GSQ-RCO) · Strata</p>
+            <blockquote class="rec-verdict rec-verdict--comparative">&ldquo;chat profile, 1 slot, 5781 expert slots / 11 GB VRAM; ~88%…&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4133535" target="_blank" rel="noopener">post #37</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community comparison (#37): &quot;chat profile, 1 slot, 5781 expert slots / 11 GB VRAM; ~88%…&quot; · measured: 107 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_37_kif_0">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.8-Flash-Next</strong></p>
+            <p class="bot-pick-specs">1x RTX 4090 24GB, Ryzen 9 5900X, 128GB DDR4-3600 CL18 (4x32GB double-rank), Gigabyte Aorus X570 Master, Samsung 990 Pro NVMe · GGUF IQ3_S (ISTA-DASLab GSQ-RCO) · Strata</p>
+            <blockquote class="rec-verdict rec-verdict--comparative">&ldquo;agentic profile, 2 slots, 6343 expert slots / 12.&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4133535" target="_blank" rel="noopener">post #37</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community comparison (#37): &quot;agentic profile, 2 slots, 6343 expert slots / 12.&quot; · measured: 39.9 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_37_kif_1">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.8-Flash-Next</strong></p>
+            <p class="bot-pick-specs">1x RTX 4090 24GB, Ryzen 9 5900X, 128GB DDR4-3600 CL18 (2x CMK64GX4M2D3600C18, 4x32GB double-rank, holding 3600 MT/s XMP), Gigabyte Aorus X570 Master, Samsung 990 Pro NVMe (PCIe 4.0) · GGUF IQ3_S (ISTA-DASLab GSQ-RCO) · Strata</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · fastest decode in tier: 128 t/s decode · reported 2026-10-12</p>
+            <p class="bot-pick-links"><a href="#post_26_kif_0">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+        </section>
+        <section class="bot-tier" data-tier="t4" aria-label="Best of the 32–47 GB tier">
+          <h3>32–47 GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Inkling-2-Mini-oQ4e-mtp</strong></p>
+            <p class="bot-pick-specs">M5 Pro 15c CPU/16c GPU · 4-bit mixed · Other</p>
+            <blockquote class="rec-verdict rec-verdict--comparative">&ldquo;My initial bench numbers put it at the same agentic work…&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4144242" target="_blank" rel="noopener">post #76</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community comparison (#76): &quot;My initial bench numbers put it at the same agentic work…&quot; · fastest decode in tier: 70 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_76_zandobob_0">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.8-Flash-Next-GGUF</strong></p>
+            <p class="bot-pick-specs">2x RX 7900 XT 20GB, Ryzen 9 5900X, 128GB DDR4 · GGUF UD-IQ4_XS · Strata</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · fastest decode in tier: 70 t/s decode · reported 2026-10-29</p>
+            <p class="bot-pick-links"><a href="#post_56_lambda_0">Full submission →</a> <a href="guides/multi-gpu/">Multi-GPU &amp; Hybrid guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.8-27B-GGUF</strong></p>
+            <p class="bot-pick-specs">2x RX 7900XT 20GB, 5900X, 128GB DDR4 · GGUF, UD-Q5_K_XL · llama.cpp</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · measured: 55 t/s decode · reported 2026-10-29</p>
+            <p class="bot-pick-links"><a href="#post_55_lambda_0">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+        </section>
+        <section class="bot-tier" data-tier="t5" aria-label="Best of the 48–95 GB tier">
+          <h3>48–95 GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Swift 1.5 Flash Next</strong></p>
+            <p class="bot-pick-specs">2 x R9700 32GB, Threadripper 3960X, 128GB DDR4 · IQ4 weights, FP8 PLE · Radiance</p>
+            <blockquote class="rec-verdict rec-verdict--positive">&ldquo;Honestly, this thing is nuts.&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4128376" target="_blank" rel="noopener">post #28</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community verdict (#28): &quot;Honestly, this thing is nuts.&quot; · fastest decode in tier: 200 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_28_digitalscream_0">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.8-Flash-Next calibrated Q5 GPTQ</strong></p>
+            <p class="bot-pick-specs">2x r9700 + 64GB HBM2e (Xeon Max 9480) + NVMe RAID0 (9.3 GB/s) · Q5 GPTQ: w5nl down / w4nl gate-up experts, INT8 trunk, BF16 PLE · Radiance</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · measured: 170 t/s decode · reported 2026-10-30</p>
+            <p class="bot-pick-links"><a href="#post_59_foundry_0">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Swift-Qwen3.8-27B-Uncensored-FP8</strong></p>
+            <p class="bot-pick-specs">2 x R9700 · FP8 · vLLM</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · measured: 120 t/s decode · reported 2026-09-18</p>
+            <p class="bot-pick-links"><a href="#post_5_digitalscream_0">Full submission →</a> <a href="guides/backends/">Backends guide</a> <a href="guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+        </section>
+        <section class="bot-tier" data-tier="t6" aria-label="Best of the 96+ GB tier">
+          <h3>96+ GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>DeepSeek-R1:671b-0528_q8_0</strong></p>
+            <p class="bot-pick-specs">RTX 5090 + IceLake Xeon · GGUF Q8_0 · llama.cpp</p>
+            <blockquote class="rec-verdict rec-verdict--positive">&ldquo;This is one of the most suitable model for this task.&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4119505" target="_blank" rel="noopener">post #12</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community verdict (#12): &quot;This is one of the most suitable model for this task.&quot; · measured: 1 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_12_manoreken2_0">Full submission →</a> <a href="guides/multi-gpu/">Multi-GPU &amp; Hybrid guide</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>DeepSeek-V3.1 Terminus:671b_q8_0</strong></p>
+            <p class="bot-pick-specs">RTX 5090 + IceLake Xeon · GGUF Q8_0 · llama.cpp</p>
+            <blockquote class="rec-verdict rec-verdict--positive">&ldquo;This is also good.&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4119505" target="_blank" rel="noopener">post #12</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community verdict (#12): &quot;This is also good.&quot; · measured: 1 t/s decode</p>
+            <p class="bot-pick-links"><a href="#post_12_manoreken2_1">Full submission →</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>DeepSeek-V4-Pro-0813-UD_K_XL.gguf</strong></p>
+            <p class="bot-pick-specs">1x RTX5090 (32 GB) + IceLake Xeon CPU (1024 GB) · llama.cpp</p>
+            <blockquote class="rec-verdict rec-verdict--positive">&ldquo;Output example: 現代日本語 .&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4120037" target="_blank" rel="noopener">post #17</a></cite></blockquote>
+            <p class="bot-pick-why"><strong>Why:</strong> Community verdict (#17): &quot;Output example: 現代日本語 .&quot;</p>
+            <p class="bot-pick-links"><a href="#post_17_manoreken2_0">Full submission →</a></p>
+          </article>
+        </section>
+    </div>
+  </details>
+
   <div class="filter-bar" role="group" aria-label="Filter submissions">
     <input type="text" id="filter-search" placeholder="Search models, notes, hardware, backends..." aria-label="Search all submission fields">
     <select class="filter-select" data-filter="tier" aria-label="Filter by VRAM tier">

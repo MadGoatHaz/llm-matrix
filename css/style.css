@@ -1060,6 +1060,36 @@ tr.highlighted { border-left: 3px solid var(--warning); }
     font-size: 0.75rem;
     font-style: normal;
 }
+/* Wave 3B L: the curated "Best of Each Tier" panel (matrix page). */
+.best-of-tier {
+    margin: 0 0 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 0.9rem 1.2rem;
+}
+.best-of-tier > summary { cursor: pointer; }
+.best-of-tier > summary h2 { display: inline; font-size: 1.1rem; margin: 0; }
+.bot-note { color: var(--text-muted); font-size: 0.85rem; margin: 0.6rem 0 1rem; }
+.bot-tiers {
+    display: grid;
+    gap: 1.2rem;
+    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+}
+.bot-tier h3 { font-size: 0.95rem; color: var(--accent); margin: 0 0 0.4rem; }
+.bot-pick { border-top: 1px solid var(--border); padding: 0.55rem 0; }
+.bot-pick-model { margin: 0 0 0.1rem; font-size: 0.95rem; color: var(--text); }
+.bot-pick-specs { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 0.35rem; }
+.bot-pick .rec-verdict { margin-bottom: 0.35rem; }
+.bot-pick-why { color: var(--text-secondary); font-size: 0.85rem; margin: 0.35rem 0; }
+.bot-pick-links {
+    margin: 0;
+    font-size: 0.85rem;
+    display: flex;
+    gap: 0.9rem;
+    flex-wrap: wrap;
+}
+.bot-pick-links a { font-weight: 600; }
 .rec-actions {
     display: flex;
     gap: 1rem;

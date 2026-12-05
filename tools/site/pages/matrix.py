@@ -20,7 +20,7 @@ data-driven, theme-styled, accessible.
 
 from __future__ import annotations
 
-from .. import charts, utils
+from .. import charts, curation, utils
 from ..template import page_shell
 
 #: Column order for the data columns of the table.
@@ -127,6 +127,90 @@ def multiselect(axis: str, placeholder: str, options: list[str]) -> str:
     </div>'''
 
 
+def _pick_verdict_quote(pick: dict) -> str:
+    """The verdict quote inside a Best-of-Tier pick (Enhancement L).
+
+    Reuses the recommend card's ``.rec-verdict`` quote styling (one visual
+    language for community verdicts across the site), polarity-colored,
+    with the source post deep-linked to the forum when the verdict's post
+    is the submission's own post (the same honesty rule as the engine).
+    """
+    vq = pick.get("verdict")
+    if not vq:
+        return ""
+    sub = pick["sub"]
+    src = sub.get("source") or {}
+    href = utils.FORUM_THREAD
+    if (vq.get("post") is not None and vq.get("post") != ""
+            and src.get("post_id")
+            and str(vq["post"]) == str(src.get("post_number"))):
+        href = f"{utils.FORUM_THREAD}#post-{src['post_id']}"
+    post_label = (f' <a href="{utils.html_escape(href)}" target="_blank" '
+                  f'rel="noopener">post #{utils.html_escape(str(vq["post"]))}</a>') \
+        if vq.get("post") is not None and vq.get("post") != "" else ""
+    return (
+        f'<blockquote class="rec-verdict rec-verdict--{utils.html_escape(vq["kind"])}">'
+        f'&ldquo;{utils.html_escape(vq["snippet"])}&rdquo;'
+        f'<cite>— community verdict,{post_label}</cite></blockquote>'
+    )
+
+
+def best_of_tier_panel(subs: list[dict], schema: dict) -> str:
+    """Wave 3B (Enhancement L): the curated "Best of Each Tier" panel.
+
+    The matrix is a data dump; this panel is the answer — 1-3 curated
+    picks per VRAM tier, ranked by community verdict (primary), measured
+    benchmark performance (secondary), and recency (tertiary) via
+    :func:`tools.site.curation.best_of_tier`. It is a collapsible native
+    ``<details>`` (open by default, keyboard accessible, zero JavaScript)
+    at the top of the table, and it is honest about what it is:
+    community-suggested starting points, not absolute recommendations.
+    Every pick links to its full submission (the row anchor opens the
+    detail panel) and, when one is defensibly relevant, to a guide.
+    """
+    sections = curation.best_of_tier(subs, schema)
+    if not sections:
+        return ""
+    tier_html = []
+    for sec in sections:
+        picks_html = []
+        for pick in sec["picks"]:
+            s = pick["sub"]
+            model = utils.short_model(utils.model_name(s)) or "Unnamed setup"
+            specs = " · ".join(filter(None, (
+                utils.clean_value(utils.hw(s).get("description")),
+                utils.clean_value(s.get("quant")),
+                utils.clean_value(utils.normalize_backend(
+                    s.get("backend", ""), schema)),
+            )))
+            links = [f'<a href="#{utils.html_escape(s["id"])}">'
+                     f'Full submission →</a>']
+            for slug, label in pick["guides"]:
+                links.append(f'<a href="guides/{slug}/">{utils.html_escape(label)} guide</a>')
+            picks_html.append(f'''          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>{utils.html_escape(model)}</strong></p>
+            <p class="bot-pick-specs">{utils.html_escape(specs)}</p>
+            {_pick_verdict_quote(pick)}
+            <p class="bot-pick-why"><strong>Why:</strong> {utils.html_escape(pick["why"])}</p>
+            <p class="bot-pick-links">{" ".join(links)}</p>
+          </article>''')
+        tier_html.append(f'''        <section class="bot-tier" data-tier="{utils.html_escape(sec["tier_id"])}" aria-label="Best of the {utils.html_escape(sec["tier_label"])} tier">
+          <h3>{utils.html_escape(sec["tier_label"])}</h3>
+{chr(10).join(picks_html)}
+        </section>''')
+    return f'''
+  <details class="best-of-tier" id="best-of-tier" open>
+    <summary><h2>{utils.icon("🏆")} Best of each tier</h2></summary>
+    <p class="bot-note">Community-suggested starting points, not absolute
+       recommendations — your use case and hardware tuning decide. Ranked by
+       community verdict, then measured performance, then recency; a tier
+       without verdicts falls back to benchmarks, then most-recent.</p>
+    <div class="bot-tiers">
+{chr(10).join(tier_html)}
+    </div>
+  </details>'''
+
+
 def render(subs: list[dict], schema: dict, stats: dict,
            guides_menu: list[tuple[str, str]] | None = None) -> str:
     """Render the matrix document.
@@ -217,6 +301,8 @@ def render(subs: list[dict], schema: dict, stats: dict,
     <p class="subtitle">All community submissions, filterable and sortable</p>
     <p class="meta">{stats["submissions"]} submissions · {stats["contributors"]} contributors · {stats["vendors"]} vendors · {stats["backends"]} backends · updated {utils.html_escape(updated)}</p>
   </div>
+
+  {best_of_tier_panel(subs, schema)}
 
   <div class="filter-bar" role="group" aria-label="Filter submissions">
     <input type="text" id="filter-search" placeholder="Search models, notes, hardware, backends..." aria-label="Search all submission fields">
