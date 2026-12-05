@@ -263,11 +263,16 @@ class TestChartDataDriven(unittest.TestCase):
 
     def test_estimate_vram_gb_precedence(self):
         e = self.utils.estimate_vram_gb
-        # notes win over hardware
+        # FIX 4: the hardware description now wins over notes (the trusted
+        # rig spec comes first — "16GB HBM2" outranks the note's 12.7GB)
         s = {"tier": "t1", "notes": "fits 12.7GB incl. KV",
              "hardware": {"description": "1x Radeon VII 16GB"}}
+        self.assertEqual(e(s, self.schema), 16.0)
+        # notes are consulted when the hardware carries no figure
+        s = {"tier": "t1", "notes": "fits 12.7GB incl. KV",
+             "hardware": {"description": "1x Radeon VII"}}
         self.assertEqual(e(s, self.schema), 12.7)
-        # then hardware
+        # then hardware alone
         s = {"tier": "t1", "notes": "no size here",
              "hardware": {"description": "1x RTX 4090 24GB"}}
         self.assertEqual(e(s, self.schema), 24.0)
@@ -277,6 +282,132 @@ class TestChartDataDriven(unittest.TestCase):
         # nothing at all
         s = {"tier": None, "notes": "", "hardware": {}}
         self.assertIsNone(e(s, self.schema))
+
+
+class TestVramEstimateFix4(unittest.TestCase):
+    """Robustness FIX 4: the VRAM estimate must not be polluted by
+    system-RAM figures, and the hardware field outranks the notes.
+
+    The old estimator grabbed the FIRST "N GB" in the notes, which often
+    picked up system RAM ("512GB Registered DDR4", "96GB RAM") and hid the
+    rig from tiers it actually fit: post 46's 32 GB MI210 passthrough rig
+    was hidden from t4-t6 by its notes' 512 GB DDR4, and post 68's 48 GB
+    M5 Pro MacBook was hidden from t5 by its notes' 96 GB RAM (a different,
+    work PC). Precedence now: hardware (trusted, as-is) > notes (system-RAM
+    figures excluded; Mac unified memory counts) > tier-band ceiling.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from tools.site import utils
+        cls.utils = utils
+        cls.schema = load_json("tools/schema.json")
+        cls.data = load_json("data/submissions.json")
+
+    # --- unit: precedence + system-RAM exclusion + Mac exception ---------
+    def test_hardware_outranks_notes(self):
+        e = self.utils.estimate_vram_gb
+        # The hardware field's 4090 figure wins; the notes' "512 GB DDR4
+        # system RAM" is never consulted (and would be excluded anyway).
+        s = {"tier": "t3",
+             "hardware": {"description": "RTX 4090 24GB", "vendor": "NVIDIA"},
+             "notes": "512 GB DDR4 system RAM"}
+        self.assertEqual(e(s, self.schema), 24.0)
+
+    def test_notes_system_ram_excluded(self):
+        e = self.utils.estimate_vram_gb
+        # "512 GB DDR4" alone: excluded -> the t3 band ceiling (32), not 512.
+        s = {"tier": "t3", "hardware": {}, "notes": "512 GB DDR4 system RAM"}
+        self.assertEqual(e(s, self.schema), 32.0)
+        # "96GB RAM" alone: excluded -> the t6 band ceiling, not 96.
+        s = {"tier": "t6", "hardware": {}, "notes": "7950X with 96GB RAM"}
+        self.assertEqual(e(s, self.schema), 999.0)
+        # The first CLEAN figure still wins over a later polluted one.
+        s = {"tier": "", "hardware": {},
+             "notes": "96 GB RAM, then 12.7GB incl. KV headroom"}
+        self.assertEqual(e(s, self.schema), 12.7)
+
+    def test_swap_and_pagefile_excluded(self):
+        e = self.utils.estimate_vram_gb
+        s = {"tier": None, "hardware": {},
+             "notes": "32 GB swap + 16 GB pagefile, model footprint 8GB"}
+        self.assertEqual(e(s, self.schema), 8.0)
+
+    def test_mac_unified_memory_counts(self):
+        e = self.utils.estimate_vram_gb
+        # Unified memory IS the VRAM on Apple Silicon (hardware field).
+        s = {"tier": "t6",
+             "hardware": {"description": "M4 Max, 128 GB unified memory",
+                          "vendor": "Apple"},
+             "notes": ""}
+        self.assertEqual(e(s, self.schema), 128.0)
+        # Same figure in the NOTES of a Mac submission: still counts.
+        s = {"tier": "t6",
+             "hardware": {"description": "MacBook Pro", "vendor": "Apple"},
+             "notes": "128 GB unified memory, soldered NVMe"}
+        self.assertEqual(e(s, self.schema), 128.0)
+        # On a NON-Mac device, "memory" is system memory and is excluded.
+        s = {"tier": None, "hardware": {"description": "EPYC server",
+                                        "vendor": "AMD"},
+             "notes": "128 GB memory for the model weights"}
+        self.assertIsNone(e(s, self.schema))
+
+    def test_cpu_only_notes_estimate_is_null(self):
+        e = self.utils.estimate_vram_gb
+        # "96 GB RAM, no GPU": the figure is system RAM -> no estimate
+        # (no fit guarantee), not 96.
+        s = {"tier": None, "hardware": {}, "notes": "96 GB RAM, no GPU"}
+        self.assertIsNone(e(s, self.schema))
+
+    # --- live dataset: the audited posts ----------------------------------
+    def test_live_dataset_audited_posts(self):
+        e = self.utils.estimate_vram_gb
+        by_id = {s["id"]: s for s in self.data["submissions"]}
+        # post 46: notes carry "512GB Registered DDR4" (system RAM); the
+        # hardware rig spec (32GB passthrough VM) is the trusted estimate.
+        self.assertEqual(e(by_id["post_46_mattlach_0"], self.schema), 32.0)
+        # post 68: notes carry "96GB RAM" (a different, work PC); the
+        # hardware "48GB Unified Memory" MacBook is the estimate.
+        self.assertEqual(e(by_id["post_68_zandobob_0"], self.schema), 48.0)
+        # post 62: the hardware unified memory (128 GB) is the estimate —
+        # not the notes' "111 GB" shard size.
+        self.assertEqual(e(by_id["post_62_kif_0"], self.schema), 128.0)
+
+    def test_live_recommend_visibility_of_audited_posts(self):
+        # The audit's verification: post 46 appears for t4+ users and
+        # post 68 for t5+ (the recommend gate: est <= the tier's floor).
+        floors = {t["id"]: max(t["range"][0], 8) for t in self.schema["tiers"]}
+        by_id = {s["id"]: s for s in self.data["submissions"]}
+        e46 = self.utils.estimate_vram_gb(
+            by_id["post_46_mattlach_0"], self.schema)
+        e68 = self.utils.estimate_vram_gb(
+            by_id["post_68_zandobob_0"], self.schema)
+        for t in ("t4", "t5", "t6"):
+            self.assertLessEqual(e46, floors[t],
+                                 f"post 46 must show for {t} users")
+        for t in ("t5", "t6"):
+            self.assertLessEqual(e68, floors[t],
+                                 f"post 68 must show for {t} users")
+
+    # --- JS consistency (shared estimator, no private copies) -------------
+    def test_js_shared_estimator_contract(self):
+        # E7/FIX 4: the estimate lives ONCE in js/main.js (window.
+        # estimateVramGb, the client port of estimate_vram_gb); recommend.js
+        # and compare.js consume it and carry no private GB scraper.
+        main_js = (ROOT / "js" / "main.js").read_text(encoding="utf-8")
+        self.assertIn("function estimateVramGb(", main_js)
+        self.assertIn("window.estimateVramGb = estimateVramGb", main_js)
+        self.assertIn("SYSRAM_CUE_RE", main_js)
+        self.assertIn("APPLE_SILICON_RE", main_js)
+        for name in ("recommend.js", "compare.js"):
+            js = (ROOT / "js" / name).read_text(encoding="utf-8")
+            with self.subTest(js=name):
+                self.assertNotIn("function firstGb(", js,
+                                 f"{name} must not carry a private GB scraper")
+                self.assertIn("window.estimateVramGb", js,
+                              f"{name} must consume the shared estimator")
 
 
 class TestChartPlacementInRealPages(unittest.TestCase):

@@ -51,9 +51,87 @@ function parseContext(stable) {
     return Math.round(n) || 0;
 }
 
+// ---------------------------------------------------------------------------
+// Shared VRAM estimator (robustness FIX 4) — the ONE client-side port of
+// estimate_vram_gb (tools/site/utils.py); recommend.js + compare.js consume
+// it via window so the fit gate and the compare view rank VRAM identically
+// (E7). Precedence: hardware description first (the trusted rig spec — its
+// first "N GB" as-is), then the notes EXCLUDING system-RAM-cued figures
+// (RAM / DDR / memory / swap / pagefile within ±25 chars, clause-clipped;
+// on a Mac unified memory IS the VRAM, so a "memory" cue does not
+// disqualify), then the tier band ceiling. Null = no estimate, no fit
+// guarantee. The old per-page version took the first "N GB" in the notes —
+// system RAM ("512 GB DDR4", "96 GB RAM") hid rigs from tiers they fit.
+// ---------------------------------------------------------------------------
+
+// Words that mark an "N GB" figure as system memory (not VRAM).
+var SYSRAM_CUE_RE = /\b(ram|ddr\w*|memory|swap|pagefile)\b/i;
+// Mac / Apple Silicon markers — unified memory is VRAM-equivalent there.
+var APPLE_SILICON_RE = /\b(macbook|imac|mac\s+mini|mac\s+pro|apple\s+silicon)\b|\bm\d(\s?(?:pro|max|ultra))?\b/i;
+// Clause breaks: a cue from a PREVIOUS clause must not reach the figure.
+var SYSRAM_BREAK_RE = /[.,;!?–—\n]/;
+
+// The first "N GB" figure in a string, taken as-is (hardware is trusted).
+function firstGbFigure(text) {
+    if (!text) return null;
+    var m = String(text).match(/(\d+(?:\.\d+)?)\s*GB/i);
+    return m ? parseFloat(m[1]) : null;
+}
+
+// The system-RAM cue (if any) in a figure's clause-clipped ±25-char window.
+function sysramWindow(text, start, end) {
+    var before = text.slice(Math.max(0, start - 25), start);
+    var cut = 0;
+    for (var i = 0; i < before.length; i++) {
+        if (SYSRAM_BREAK_RE.test(before[i])) cut = i + 1;
+    }
+    before = before.slice(cut);
+    var after = text.slice(end, end + 25);
+    var m = after.match(SYSRAM_BREAK_RE);
+    if (m) after = after.slice(0, m.index);
+    return SYSRAM_CUE_RE.exec(before) || SYSRAM_CUE_RE.exec(after);
+}
+
+// The first "N GB" figure NOT tied to a system-RAM cue. On a Mac, a
+// "memory" cue does not disqualify (unified memory IS the VRAM); RAM /
+// DDR / swap / pagefile always do.
+function firstVramGb(text, isMac) {
+    if (!text) return null;
+    var s = String(text);
+    var re = /(\d+(?:\.\d+)?)\s*GB/gi;
+    var m;
+    while ((m = re.exec(s)) !== null) {
+        var cue = sysramWindow(s, m.index, m.index + m[0].length);
+        if (cue && !(isMac && cue[0].toLowerCase().indexOf('memory') !== -1)) continue;
+        return parseFloat(m[1]);
+    }
+    return null;
+}
+
+// Best-known VRAM footprint of a submission, in GB (see the section
+// comment). ``tiers`` is the schema tier list (for the ceiling fallback).
+function estimateVramGb(sub, tiers) {
+    sub = sub || {};
+    var hardware = (sub.hardware && sub.hardware.description) || '';
+    var vendor = (sub.hardware && sub.hardware.vendor) || '';
+    var gb = firstGbFigure(hardware);          // 1. trusted rig spec
+    if (gb !== null) return gb;
+    var notes = sub.notes || '';               // 2. clean notes figures
+    var isMac = vendor === 'Apple' || APPLE_SILICON_RE.test(hardware) ||
+        APPLE_SILICON_RE.test(notes);
+    gb = firstVramGb(notes, isMac);
+    if (gb !== null) return gb;
+    var list = tiers || [];                    // 3. tier band ceiling
+    for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].id === sub.tier && list[i].range) return list[i].range[1];
+    }
+    return null;
+}
+
 // Explicit window binding: the contract the other scripts rely on.
 window.parseSpeed = parseSpeed;
 window.parseContext = parseContext;
+window.estimateVramGb = estimateVramGb;
 
 // P4-2 sort coordination: shared between initSorting (column headers) and
 // initFilters (the sort dropdown). Clicking a column header while a

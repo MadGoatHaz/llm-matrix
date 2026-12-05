@@ -82,26 +82,15 @@
     return m ? parseFloat(m[1]) : 0;
   }
 
-  // The first "N GB" figure in a string.
-  function firstGb(s) {
-    if (!s) return null;
-    var m = String(s).match(/(\d+(?:\.\d+)?)\s*GB/i);
-    return m ? parseFloat(m[1]) : null;
-  }
-
-  // Best-known VRAM footprint of a submission, in GB: an explicit "N GB" in
-  // the notes, then the hardware description, then the tier band's ceiling.
-  // The same honest-estimate convention as js/recommend.js (A3), so the
-  // compare view and the recommend engine rank VRAM identically.
+  // Best-known VRAM footprint of a submission, in GB: the hardware
+  // description first (the trusted rig spec), then a non-system-RAM "N GB"
+  // in the notes ("512 GB DDR4" / "96 GB RAM" are system memory, not VRAM;
+  // unified memory on a Mac IS), then the tier band's ceiling. The shared
+  // window.estimateVramGb (js/main.js — the client port of the generator's
+  // estimate_vram_gb, robustness FIX 4), so the compare view and the
+  // recommend engine rank VRAM identically.
   function estimateVram(s) {
-    var gb = firstGb(s.notes);
-    if (gb !== null) return gb;
-    gb = firstGb((s.hardware || {}).description);
-    if (gb !== null) return gb;
-    var tier = null;
-    (config.tiers || []).forEach(function (t) { if (t.id === s.tier) tier = t; });
-    if (tier && tier.range) return tier.range[1];
-    return null;
+    return window.estimateVramGb(s, config.tiers);
   }
 
   // The attributes shown as rows in the diff table.

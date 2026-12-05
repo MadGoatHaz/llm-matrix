@@ -921,20 +921,94 @@ def parse_model_size(name: Any) -> float | None:
     return float(m.group(1)) if m else None
 
 
+#: Words that mark a "N GB" figure as *system* memory (not VRAM) when they
+#: appear in the short context (±25 chars) immediately before or after the
+#: figure. Same idea as tools/validate.py's ``_SYSTEM_MEM_CONTEXT_RE``
+#: (the hardware-plausibility check), scoped to the estimate pipeline:
+#: "512 GB DDR4", "96 GB RAM", "~50 GB of system memory", "128 GB swap"
+#: and "pagefile" are the machine's system memory, not its VRAM
+#: (robustness FIX 4).
+_SYSRAM_CUE_RE = re.compile(
+    r"(?i)\b(?:ram|ddr\w*|memory|swap|pagefile)\b"
+)
+#: Mac / Apple Silicon markers. On these devices unified memory IS the
+#: VRAM equivalent, so a "memory" cue does not disqualify the figure
+#: ("M4 Max, 128 GB unified memory" -> 128, not skipped).
+_APPLE_SILICON_RE = re.compile(
+    r"(?i)\b(?:macbook|imac|mac\s+mini|mac\s+pro|apple\s+silicon)\b"
+    r"|\bm\d(?:\s?(?:pro|max|ultra))?\b"
+)
+_SYSRAM_WINDOW = 25  # chars of context around a "N GB" figure
+# Clause breaks: a cue from a PREVIOUS clause must not reach the figure
+# ("96 GB RAM, then 12.7GB incl. KV" — the 12.7 is a clean VRAM figure,
+# the RAM belongs to the earlier clause).
+_SYSRAM_BREAK_RE = re.compile(r"[.,;!?–—\n]")
+
+
+def _sysram_cues(text: str, m: re.Match) -> re.Match | None:
+    """The system-RAM cue (if any) in the figure's clipped ±25-char window."""
+    before = text[max(0, m.start() - _SYSRAM_WINDOW):m.start()]
+    cut = max((b.end() for b in _SYSRAM_BREAK_RE.finditer(before)), default=0)
+    before = before[cut:]
+    after = text[m.end():m.end() + _SYSRAM_WINDOW]
+    brk = _SYSRAM_BREAK_RE.search(after)
+    after = after[:brk.start()] if brk else after
+    return _SYSRAM_CUE_RE.search(before) or _SYSRAM_CUE_RE.search(after)
+
+
+def _first_vram_gb(text: str, is_mac: bool) -> float | None:
+    """The first "N GB" figure in ``text`` not marked as system memory.
+
+    A figure with a system-RAM cue (:data:`_SYSRAM_CUE_RE`) within ±25
+    chars (clipped at clause breaks) is skipped — except on a Mac / Apple
+    Silicon device, where a "memory" cue does not disqualify (unified
+    memory IS the VRAM equivalent there). ``None`` when every figure is
+    system memory (or there are none).
+    """
+    for m in _GB_RE.finditer(text or ""):
+        cue = _sysram_cues(text, m)
+        if cue and not (is_mac and "memory" in cue.group(0).lower()):
+            continue  # system memory / CPU figure, not VRAM
+        return float(m.group(1))
+    return None
+
+
 def estimate_vram_gb(s: dict, schema: dict) -> float | None:
     """Best-known VRAM footprint of a submission, in GB.
 
-    Precedence: an explicit ``N GB`` in the submitter's notes (e.g. "fits
-    12.7GB incl. KV"), then the hardware description ("16GB HBM2"), then the
-    tier's range maximum (a documented fallback — the tier band's ceiling).
+    Precedence (robustness FIX 4):
+
+    1. the hardware description — the structured rig spec is the trusted
+       source, so its first figure is taken as-is ("1x RTX 4090 24GB" ->
+       24; a Mac's "128 GB unified memory" -> 128);
+    2. the submitter's notes ("fits 12.7GB incl. KV"), but only figures
+       NOT tied to a system-RAM keyword — "512 GB DDR4" / "96 GB RAM" /
+       "system memory" / "swap" / "pagefile" are the machine's system
+       memory, not its VRAM (unified memory on a Mac/Apple Silicon
+       device IS the VRAM equivalent and counts);
+    3. the tier's range maximum (a documented fallback — the tier band's
+       ceiling).
+
     ``None`` when none of the three yield a number.
+
+    The old version grabbed the FIRST "N GB" in the notes, which often
+    picked up system RAM and hid the rig from tiers it actually fit:
+    post 46's "512GB Registered DDR4" notes hid a 32 GB MI210 rig from
+    t4-t6, and post 68's "96GB RAM" hid a 48 GB M5 Pro MacBook from t5.
     """
-    m = _GB_RE.search(clean_value(s.get("notes")))
+    desc = clean_value(hw(s).get("description"))
+    # 1. Hardware field: the trusted rig spec, first figure as-is.
+    m = _GB_RE.search(desc)
     if m:
         return float(m.group(1))
-    m = _GB_RE.search(clean_value(hw(s).get("description")))
-    if m:
-        return float(m.group(1))
+    # 2. Notes: system-RAM figures excluded; Mac unified memory counts.
+    is_mac = (hw(s).get("vendor") == "Apple"
+              or bool(_APPLE_SILICON_RE.search(desc))
+              or bool(_APPLE_SILICON_RE.search(clean_value(s.get("notes")))))
+    m = _first_vram_gb(clean_value(s.get("notes")), is_mac)
+    if m is not None:
+        return m
+    # 3. Tier band ceiling (documented fallback).
     for t in schema.get("tiers", []):
         if t.get("id") == s.get("tier") and t.get("range"):
             return float(t["range"][1])

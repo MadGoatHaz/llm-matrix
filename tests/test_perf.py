@@ -51,7 +51,19 @@ HTML_BUDGET = 350 * 1024      # per page
 # anti-bloat bound with headroom for hand-authored CSS (the gzip payload
 # is ~13.7KB — far under either figure).
 CSS_BUDGET = 64 * 1024        # style.css
-JS_BUDGET = 30 * 1024         # total JS per page
+# JS_BUDGET was 30KB while each page tool carried its own private parsers.
+# E7 hoisted the speed/context parsers into js/main.js, and robustness FIX 4
+# hoisted the VRAM estimator (estimateVramGb — the client port of the
+# generator's estimate_vram_gb, shared by recommend.js AND compare.js so the
+# fit gate and the compare view cannot drift) into the same shared block:
+# main.js grew ~1.4KB gzip and now loads on every page. The recommend page
+# (main + recommend + wizard + commands) sits at ~30.1KB gzip — 0.3% over
+# the old figure — and FIX 5's wizard unified-memory step lands on that same
+# page. 32KB keeps the PLAN §5.6 anti-bloat intent (raw stays under the
+# 100KB per-page cap; the payload gzips to well under half its raw size)
+# with headroom for the shared-code growth instead of forcing the estimate
+# back into per-page copies.
+JS_BUDGET = 32 * 1024         # total JS per page
 DATA_JSON_BUDGET = 200 * 1024
 OG_IMAGE_BUDGET = 100 * 1024
 

@@ -14,20 +14,22 @@
 // js/main.js (which always loads first) on window — this file has no
 // private copies.
 //
-// The hard gate is VRAM, estimated honestly (A3): a setup only appears if
-// its ESTIMATED VRAM — an explicit "N GB" in its notes, else in its hardware
-// description, else its tier band's ceiling — fits within the LOWER bound of
-// the user's tier. Tiers are ranges ("16–23 GB"), so the floor is the only
-// amount the user is guaranteed to have; a 16 GB card is shown only setups
-// estimated at 16 GB or less, never the band's top. A setup that cannot be
-// estimated never appears (no fit guarantee). Use case, vendor, and priority
-// shape the ranking, and the submission's confidence + lifecycle state weight
-// it (a superseded or discontinued setup ranks below a current one, and
-// lower-corroborated reports rank below verified ones). The "quality"
-// priority scores model capability (60%) blended with quant precision (40%)
-// (B1) — matching the project's own quantization guide, where the model you
-// pick matters more than the quant you pick. Every result carries a
-// plain-English "why this matched" and a deep link to its row in the Matrix.
+// The hard gate is VRAM, estimated honestly (A3 + robustness FIX 4): a
+// setup only appears if its ESTIMATED VRAM — from its hardware description
+// (the trusted rig spec), else a non-system-RAM "N GB" in its notes, else
+// its tier band's ceiling (window.estimateVramGb, js/main.js) — fits within
+// the LOWER bound of the user's tier. Tiers are ranges ("16–23 GB"), so the
+// floor is the only amount the user is guaranteed to have; a 16 GB card is
+// shown only setups estimated at 16 GB or less, never the band's top. A
+// setup that cannot be estimated never appears (no fit guarantee). Use
+// case, vendor, and priority shape the ranking, and the submission's
+// confidence + lifecycle state weight it (a superseded or discontinued
+// setup ranks below a current one, and lower-corroborated reports rank
+// below verified ones). The "quality" priority scores model capability
+// (60%) blended with quant precision (40%) (B1) — matching the project's
+// own quantization guide, where the model you pick matters more than the
+// quant you pick. Every result carries a plain-English "why this matched"
+// and a deep link to its row in the Matrix.
 
 (function () {
   'use strict';
@@ -229,6 +231,7 @@
           tierIdx: (s.tier && tierIndex[s.tier] != null) ? tierIndex[s.tier] : 99,
           vendor: (s.hardware && s.hardware.vendor) ? s.hardware.vendor : '',
           hardware: (s.hardware && s.hardware.description) ? s.hardware.description : '',
+          notes: s.notes || '',
           backend: s.backend || '',
           model: (s.model && s.model.name) ? s.model.name : '',
           modelUrl: (s.model && s.model.url) ? s.model.url : '',
@@ -443,32 +446,17 @@
     }
 
     // ----------------------------------------------------------------
-    // A3: honest VRAM fitting (client-side port of the generator's
-    // estimate_vram_gb, which is the single source of truth)
+    // A3 + robustness FIX 4: honest VRAM fitting — the estimate is the
+    // SHARED window.estimateVramGb (js/main.js, the client port of the
+    // generator's estimate_vram_gb), so the gate and the compare view
+    // rank VRAM identically. The preloaded sub flattens hardware to a
+    // string; adapt it to the island shape estimateVramGb consumes.
     // ----------------------------------------------------------------
-
-    // The first "N GB" figure in a string.
-    function firstGb(s) {
-      if (!s) return null;
-      var m = String(s).match(/(\d+(?:\.\d+)?)\s*GB/i);
-      return m ? parseFloat(m[1]) : null;
-    }
-
-    // Best-known VRAM footprint of a submission, in GB: an explicit
-    // "N GB" in the notes, then the hardware description, then the tier
-    // band's ceiling (the documented fallback). Null when none of the
-    // three yields a number — no estimate means no fit guarantee.
     function estimateVram(s) {
-      var gb = firstGb(s.notes);
-      if (gb !== null) return gb;
-      gb = firstGb(s.hardware);
-      if (gb !== null) return gb;
-      var tier = null;
-      (config.tiers || []).forEach(function (t) {
-        if (t.id === s.tier) tier = t;
-      });
-      if (tier && tier.range) return tier.range[1];
-      return null;
+      return window.estimateVramGb({
+        hardware: { description: s.hardware, vendor: s.vendor },
+        notes: s.notes, tier: s.tier
+      }, config.tiers);
     }
 
     // The user's VRAM ceiling = the LOWER bound of their tier. A tier is a
@@ -498,10 +486,10 @@
         return;
       }
 
-      // A3: hard gate on ESTIMATED VRAM, not tier order. The setup's
-      // estimate (notes > hardware > tier-band ceiling) must fit within the
-      // LOWER bound of the user's tier — the only amount the user is
-      // guaranteed to have. A setup that cannot be estimated never appears.
+      // A3 + FIX 4: hard gate on ESTIMATED VRAM (hardware > non-system-RAM
+      // notes > tier-band ceiling). The estimate must fit within the LOWER
+      // bound of the user's tier — the only amount they are guaranteed to
+      // have. A setup that cannot be estimated never appears.
       var ceiling = vramCeiling(sel.tier);
       var compatible = (ceiling !== null) ?
         subs.filter(function (s) {
