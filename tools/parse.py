@@ -1088,6 +1088,19 @@ def normalize_engine_mode(value):
     # 4. Fallback: no recognizable mode token — default to the GPU-backed mode.
     return "VRAM-only"
 
+def match_tag_key(tag_key, tag_id):
+    """True when ``tag_id`` is the canonical curation key for this submission.
+
+    Robustness FIX 9: the key is ``post_{post_num}_{username.lower()}``; a
+    tags.json entry may carry a variant suffix (``post_26_kif_strata``), so a
+    suffix is accepted ONLY after an underscore boundary. The old fuzzy
+    matcher (``str(post_num) in tag_id and username.lower() in tag_id``)
+    matched substrings anywhere: "12" hit inside "post_123_bob", so one
+    post's curation was silently applied to another.
+    """
+    return tag_id == tag_key or tag_id.startswith(tag_key + "_")
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -1226,17 +1239,32 @@ def main():
                 "tags": []
             }
 
-            # Apply tags/overrides
+            # Apply tags/overrides — EXACT curation-key match (robustness
+            # FIX 9; see match_tag_key). Substring matching is gone: "12" no
+            # longer matches inside "post_123_bob".
             tag_key = f"post_{post_num}_{username.lower()}"
-            # Try to match in tags (fuzzy - look for post number + username)
+            curated = False
             for tag_id, tag_val in tags_data.get("submissions", {}).items():
-                if str(post_num) in tag_id and username.lower() in tag_id:
+                if match_tag_key(tag_key, tag_id):
                     entry["confidence"] = tag_val.get("confidence", entry["confidence"])
                     entry["lifecycle"] = tag_val.get("lifecycle", entry["lifecycle"])
                     entry["highlight"] = tag_val.get("highlight", False)
                     entry["highlight_reason"] = tag_val.get("highlight_reason", "")
                     entry["tags"] = tag_val.get("tags", [])
+                    curated = True
                     break
+            if not curated:
+                # No exact key for this post. Flag a NEAR-MISS — a tag the old
+                # fuzzy matcher would have hit (post number + username appear
+                # as substrings) but that is not an exact match — so a
+                # mis-keyed tags.json entry is never silently ignored. Posts
+                # with no tag at all stay quiet (the vast majority).
+                for tag_id in tags_data.get("submissions", {}):
+                    if str(post_num) in tag_id and username.lower() in tag_id:
+                        print(f"⚠ tags.json key '{tag_id}' looks like it targets "
+                              f"post {post_num} ({username}) but is not an exact "
+                              f"match — curation NOT applied; fix the key.")
+                        break
 
             post_entries.append(entry)
 

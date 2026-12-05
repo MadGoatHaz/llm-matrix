@@ -16,7 +16,9 @@ wrong (PLAN.md P3-2):
   detail for notes): word-boundary matching, earliest-position-wins, with
   negation / gateway awareness (robustness FIX 3);
 * ``resolve_backend`` — the engine-field rescue for platform-named backend
-  fields ("HIP (ROCm)" + "engine: Strata" -> Strata).
+  fields ("HIP (ROCm)" + "engine: Strata" -> Strata);
+* ``match_tag_key`` — exact curation-key matching with an underscore-boundary
+  suffix (robustness FIX 9): "12" never matches inside "post_123_bob".
 
 Every test is a pure function over string inputs — no network, no clock, no
 filesystem — so the suite stays deterministic and CI-ready.
@@ -1055,6 +1057,52 @@ class TestSentinelCleanup(unittest.TestCase):
         # placeholder sweep.
         self.assertEqual(
             self.parse.clean_field("Prefill tok/s (if measured)"), "")
+
+
+class TestTagMatching(unittest.TestCase):
+    """Robustness FIX 9: curation tags match on the EXACT canonical key.
+
+    The old fuzzy matcher (``str(post_num) in tag_id and username.lower() in
+    tag_id``) let "12" match inside "post_123_bob" — one post's curation was
+    silently applied to another (5 false-positive scenarios in the audit).
+    Now the key must equal ``post_{post_num}_{username}`` exactly, or carry a
+    suffix after an underscore boundary (live keys do: "post_26_kif_strata").
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def test_post_12_does_not_match_post_123_tag(self):
+        # The audit's headline false positive: "12" is a substring of
+        # "post_123_bob" — it must NOT match.
+        self.assertFalse(
+            self.parse.match_tag_key("post_12_bob", "post_123_bob"))
+
+    def test_post_123_matches_post_123_tag(self):
+        self.assertTrue(
+            self.parse.match_tag_key("post_123_bob", "post_123_bob"))
+
+    def test_variant_suffix_after_boundary_is_allowed(self):
+        # Live curation keys carry variant suffixes: post 26 / kif ->
+        # "post_26_kif_strata" must still apply to post 26 by kif.
+        self.assertTrue(
+            self.parse.match_tag_key("post_26_kif", "post_26_kif_strata"))
+
+    def test_post_number_prefix_does_not_leak(self):
+        # "post_26" must not match a tag keyed for post 261 (the old fuzzy
+        # matcher hit: "26" in "post_261_kif").
+        self.assertFalse(
+            self.parse.match_tag_key("post_26_kif", "post_261_kif"))
+
+    def test_username_prefix_does_not_leak(self):
+        # "bob" must not match a tag keyed for "bobby" — no underscore
+        # boundary between them.
+        self.assertFalse(
+            self.parse.match_tag_key("post_26_bob", "post_26_bobby_x"))
+
+    def test_bare_canonical_key_matches_itself(self):
+        self.assertTrue(self.parse.match_tag_key("post_25_lhl", "post_25_lhl"))
 
 
 if __name__ == "__main__":
