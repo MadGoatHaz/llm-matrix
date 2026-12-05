@@ -68,7 +68,17 @@ CSS_BUDGET = 64 * 1024        # style.css
 # size) with headroom for the shared-code growth instead of forcing the
 # estimate back into per-page copies.
 JS_BUDGET = 32 * 1024         # total JS per page
-DATA_JSON_BUDGET = 200 * 1024
+# DATA_JSON_BUDGET was 200KB against the ~152KB dataset. Wave 2A (2026-12:
+# the capture enhancements — structured quality verdicts, the recovered
+# benchmark tables (post 8's matrix + NIAH ladder attach per submission;
+# the post-level tables bank in 'post_benchmarks'), and the real
+# launch-command captures) added ~56KB of legitimate structured content in
+# one step — not per-submission bloat, and the gzip payload (~30KB) stays
+# far under the 4G concern the budget guards. 224KB keeps ~8% headroom and
+# the anti-bloat bound; the pagination plan below remains the job for
+# per-SUBMISSION growth (matrix.html rows + island) when its runway runs
+# out. Raise-justification style mirrors the HTML_BUDGET note above.
+DATA_JSON_BUDGET = 224 * 1024
 OG_IMAGE_BUDGET = 100 * 1024
 
 #: Tripwire runway (audit Enhancement E): the tripwire test warns when a

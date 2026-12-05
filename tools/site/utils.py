@@ -275,6 +275,10 @@ CLIENT_SUBMISSION_FIELDS = (
     "id", "tier", "hardware", "backend", "os_driver", "model", "quant",
     "weight_precision", "use_cases", "context", "performance",
     "engine_mode", "notes",
+    # Wave 2A (Enhancement I): the REAL launch command captured verbatim
+    # from the community post — js/commands.js prefers it over its
+    # fabricated template ({} default keeps the island shape stable).
+    "launch_command",
 )
 
 
@@ -282,7 +286,9 @@ def trim_for_client(s: dict) -> dict:
     """A submission reduced to the fields the client tools consume.
 
     ``hardware`` / ``model`` / ``context`` / ``performance`` are kept whole
-    (they are small structured objects); the flat scalar fields are copied
+    (they are small structured objects); so is ``launch_command`` (the real
+    captured command, v1.7 / Wave 2A Enhancement I — js/commands.js prefers
+    it over its fabricated template); the flat scalar fields are copied
     verbatim. ``source`` is kept (post id + username + date) so the row
     detail panel can build the original forum deep link (``#post-N``). The
     curation metadata ``confidence`` / ``lifecycle`` / ``highlight`` is kept
@@ -294,7 +300,8 @@ def trim_for_client(s: dict) -> dict:
     for key in CLIENT_SUBMISSION_FIELDS:
         val = s.get(key)
         out[key] = val if val is not None else (
-            {} if key in ("hardware", "model", "context", "performance") else "")
+            {} if key in ("hardware", "model", "context", "performance",
+                          "launch_command") else "")
     src = s.get("source") or {}
     out["source"] = {
         "post_number": src.get("post_number"),

@@ -287,7 +287,14 @@ class TestSubmissionsInvariants(unittest.TestCase):
         # (submitter prose) and the curation ``highlight_reason`` may mention
         # the words mid-text.
         import re
-        sentinel = re.compile(r"^(?:n/a|tbd|unknown|none|-|—)", re.IGNORECASE)
+        # Wave 2A (Enhancement I) refinement: a DASH is a no-measurement
+        # sentinel only when it stands as a value ("- ", "-"); a value
+        # starting with a hyphenated FLAG ("--model C:/hf/...") is a real
+        # captured launch command, not an absence. Word sentinels (N/A,
+        # TBD, unknown, none) keep their prefix behavior.
+        sentinel = re.compile(
+            r"^(?:n/a|tbd|unknown|none)(?:\b|$)|^[-—](?:\s|$)",
+            re.IGNORECASE)
         exempt = {"notes", "highlight_reason"}
         bad = []
 

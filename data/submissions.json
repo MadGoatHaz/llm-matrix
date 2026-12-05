@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T12:29:32.198050",
+  "generated_at": "2026-12-05T12:38:09.705130",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_submissions": 67,
@@ -1084,6 +1084,11 @@
         "polarity": "positive",
         "text": "This is one of the most suitable model for this task.",
         "source_post": 12
+      },
+      "launch_command": {
+        "raw": "llama-server -m C:/work/hf/DeepSeek-R1.gguf -c 8192 -t 10 --parallel 1",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
       }
     },
     {
@@ -1529,6 +1534,11 @@
         "polarity": "positive",
         "text": "Output example: \u73fe\u4ee3\u65e5\u672c\u8a9e ../document/\u6625\u79cb\u5de6\u6c0f\u50b3 unsloth/DeepSeek-V4-Pro-0813-UD-Q8_K_XL This is pretty good so far, focusing faithful translation of original text and less clutter than DeepSeek-R1:671b_Q8, which sometimes outputs nonsense such as: a warning against SNS-driven society, or it is the model ruler aligning with SDGs goal 16",
         "source_post": 17
+      },
+      "launch_command": {
+        "raw": "llama-server --model C:/hf/DeepSeek-V4-Pro-0813-UD-Q8_K_XL.gguf --ctx-size 16384 --flash-attn on --parallel 1 --no-cont-batching --load-mode none --batch-size 4096 --ubatch-size 4096 --cache-type-k q8_0 --cache-type-v q8_0 --ctx-checkpoints 0 --threads 20 --threads-batch 20 --jinja --log-verbosity 4 --cache-reuse 256 --cache-ram -1 --swa-full --timeout 3600 --host 0.0.0.0 --port 8888",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
       }
     },
     {
@@ -1578,7 +1588,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "--model C:\\hf\\dsv41f --host 0.0.0.0 --port 8888",
+        "backend": "Colibri",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_21_pawingunplug_0",
@@ -2043,7 +2058,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "--max-context 262144 --kv int8 --kv-resident 32768",
+        "backend": "Strata",
+        "notes": "Captured verbatim from the submission's setup notes. Alternates: --pool-workers 16 --pool-cores 8-23"
+      }
     },
     {
       "id": "post_37_kif_0",
@@ -2222,7 +2242,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_1",
@@ -2273,7 +2298,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_2",
@@ -2324,7 +2354,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_3",
@@ -2375,7 +2410,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "--spec-type draft-mtp --spec-draft-n-max 3 -ngl 99 -fa on -ctk q8_0 -ctv q4_0 -c 65536",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_4",
@@ -2426,7 +2466,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_5",
@@ -2477,7 +2522,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 --n-cpu-moe 99 --moe-cache-mib 11500 -fa on -ctk q8_0 -ctv q4_0 -c 32768",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_6",
@@ -2528,7 +2578,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_7",
@@ -2579,7 +2634,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_8",
@@ -2630,7 +2690,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_9",
@@ -2681,7 +2746,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_10",
@@ -2732,7 +2802,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "--spec-type draft-mtp --spec-draft-n-max 1 -ngl 99 -fa on -ctk q8_0 -ctv q4_0 -c 32768",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_11",
@@ -2783,7 +2858,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_42_f41n_12",
@@ -2834,7 +2914,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 --n-cpu-moe 99 --moe-cache-mib 12000 -fa on -ctk q8_0 -ctv q4_0 -c 32768",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_46_mattlach_0",
@@ -3139,7 +3224,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_47_f41n_1",
@@ -3190,7 +3280,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "--spec-type draft-dspark -ngl 99 -ngld 99 -fa on -ctk q8_0 -ctv q4_0 -c 8192",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_54_cullen_steele_0",
@@ -3301,7 +3396,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "GGML_CUDA_ALLREDUCE=internal \\\nGGML_CUDA_AR_WIRE=q8_0 \\\nGGML_CUDA_AR_Q8_THRESHOLD=1048576 \\\nGGML_CUDA_AR_FUSED_RESIDUAL=1 \\\nGGML_CUDA_AR_P2P=1 \\\nGGML_CUDA_AR_P2P_ISSUER=1 \\\nGGML_CUDA_GDN_CHUNKED_BF16=1 \\\nHIP_VISIBLE_DEVICES=0,1 \\\n--spec-type draft-mtp-adaptive \\\n--spec-draft-n-max 4 \\",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_56_lambda_0",
@@ -3362,7 +3462,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "strata-unsloth-ud-iq4_xs.json\n{\n  \"exe\": \"/home/user/Desktop/Strata/engine/strata\",\n  \"sampling\": {\n    \"temperature\": 1.0,\n    \"top_p\": 0.95,\n    \"top_k\": 20\n  },\n  \"args\": [\n    \"--pack\",\n    \"/home/user/Desktop/Strata-data/packs/unsloth-ud-iq4_xs\",\n    \"--native\",\n    \"/home/user/Desktop/Strata-data/models/unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf\",\n    \"--expert-profile\",\n    \"/home/user/Desktop/Strata/data/expert-profile.bin\",\n    \"--expert-cache\",\n    \"auto\",\n    \"--prefill\",\n    \"auto\",\n    \"--spec\",\n    \"4\",\n    \"--spec-min-p\",\n    \"0.5\",\n    \"--mtp\",\n    \"/home/user/Desktop/Strata-data/mtp/rt\",\n    \"--max-context\",\n    \"204800\",\n    \"--kv\",\n    \"int8\",\n    \"--kv-resident\",\n    \"32768\",\n    \"--remote-expert-opt\",\n    \"--expert-cache-device1\",\n    \"auto\",\n    \"--vision\",\n    \"--vram-reserve-mib\",\n    \"1536\"\n  ],\n  \"cwd\": \"/home/user/Desktop/Strata\",\n  \"tokenizer\": \"/home/user/Desktop/Strata-data/packs/unsloth-ud-iq4_xs/tokenizer\",\n  \"model_name\": \"qwen3.8-flash-next-unsloth-ud-iq4_xs\",\n  \"log\": \"/home/user/Desktop/Strata/strata-unsloth-ud-iq4_xs.log\",\n  \"lib_dirs\": [\n    \"/opt/rocm/lib\"\n  ],\n  \"port\": 8080,\n  \"backend\": \"hip\",\n  \"env\": {\n    \"STRATA_HIPBLASLT_TUNING\": \"/home/user/Desktop/Strata/tools/hip/gfx1100-hipblaslt-100401.txt\",\n    \"HIP_VISIBLE_DEVICES\": \"1,0\",\n    \"STRATA_HIP_WMMA\": \"1\",\n    \"STRATA_PF_FUSED\": \"1\",\n    \"STRATA_PF_FUSED_KQ\": \"1\",\n    \"STRATA_SELECT_WMMA\": \"1\",\n    \"STRATA_PREFILL_RING\": \"384\",\n    \"STRATA_ROUTE_TAIL_SKIP\": \"0\"\n  },\n  \"gpu\": 0,\n  \"gpus_asked\": true,\n  \"vision\": {\n    \"exe\": \"/home/user/Desktop/Strata/engine/strata-vision\",\n    \"mmproj\": \"/home/user/Desktop/Strata-data/models/mmproj-Qwen3.8-Flash-Next-BF16.gguf\",\n    \"model\": \"/home/user/Desktop/Strata-data/models/unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf\",\n    \"gpu\": false,\n    \"max_tokens\": 768,\n    \"threads\": 12\n  }\n}\n</code>",
+        "backend": "Strata",
+        "notes": "Full engine config captured verbatim from a code block in the post."
+      }
     },
     {
       "id": "post_57_soid_0",
@@ -3751,7 +3856,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "--flash-attn on --spec-draft-n-max 2 --spec-type draft-mtp -ctk q8_0 -ctv q8_0 --parallel 1",
+        "backend": "llama.cpp",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_75_zandobob_0",
@@ -3802,7 +3912,12 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "launch_command": {
+        "raw": "--spec 4 --spec-min-p 0.5 --trim-stage-weights --pipeline-windows 2 --pcie-frac 0.20 --vram-reserve-mib 960",
+        "backend": "Strata",
+        "notes": "Captured verbatim from the submission's setup notes."
+      }
     },
     {
       "id": "post_75_zandobob_1",

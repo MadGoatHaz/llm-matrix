@@ -490,6 +490,10 @@ def extract_submissions_from_post(post):
                 "prose": prose,
                 "prose_before": prose_before,
                 "prose_after": prose_after,
+                # Wave 2A (Enhancement I): the UNFOLDED block text — the
+                # launch-command scanner needs the line structure (the
+                # "data" fold flattens continuation lines with spaces).
+                "block": sub_block,
                 "marked": True,
             })
 
@@ -507,6 +511,7 @@ def extract_submissions_from_post(post):
                 "prose": after,
                 "prose_before": "",
                 "prose_after": after,
+                "block": block_text,
                 "marked": False,
             })
 
@@ -2144,6 +2149,304 @@ def attach_benchmark_tables(post, built, post_benchmarks):
             entry.setdefault("benchmarks", []).extend(row_entries)
 
 
+# ---------------------------------------------------------------------------
+# Wave 2A (Enhancement I): real launch-command capture
+#
+# Submitters supply exact working commands (#17 full llama-server argv,
+# #56 complete Strata JSON config, #55 GGML env block, #70 lemonade flags)
+# and commands.js ignored them, fabricating template commands instead —
+# the homepage promises "copy-paste". This module captures the real
+# commands as ``launch_command: {raw, backend, notes}`` on entries;
+# js/commands.js now prefers them over the template.
+#
+# Sources (conservative — real command content only):
+#   1. the submission's OWN block lines (unfolded): command RUNS — a run
+#      starts with a known tool / flag / env assignment and must carry
+#      >=2 command-like tokens (tool|flag|env|subcmd). Prose never starts
+#      a run; a second consecutive bare word ends it ("... -c 32768.
+#      12.7 GB." stops before the VRAM remark). Multi-line runs keep
+#      their line structure (an env block stays copy-pasteable).
+#   2. <pre> code blocks in the post body that are NOT submission blocks:
+#      command runs, or engine-config JSON (>=3 config keys — exe/args/
+#      env/port/...). Discourse emits <pre><code>; ``` fences are the
+#      markdown SOURCE form and do not survive cooking.
+# Body code-block candidates attribute to the post's submissions in order
+# (k-th candidate -> k-th submission, clamped to the last). Multiple
+# commands for one submission: the first is primary, the rest are noted
+# as alternates.
+# ---------------------------------------------------------------------------
+
+#: Known launch binaries (lowercased first token of a command line).
+_LAUNCH_TOOLS = frozenset((
+    "llama-server", "llama-cli", "llama-bench", "llama-run",
+    "llama-quantize", "llama-parallel", "rpc-server", "llama-swap",
+    "ollama", "vllm", "strata", "basalt", "koboldcpp", "colibri",
+    "mlx_lm.server", "mlx_lm.generate", "trtllm-build", "trtllm-serve",
+    "python", "python3", "docker", "docker-compose",
+))
+
+#: Subcommands that count as command-like after a tool.
+_LAUNCH_SUBCMDS = frozenset((
+    "serve", "run", "generate", "chat", "web", "pull", "push", "create",
+    "rm", "list", "ps", "stop", "bench", "quantize", "convert", "gui",
+    "completions", "modelfile", "cp", "info", "show", "start", "status",
+))
+
+#: Tool -> canonical backend (launch_command.backend when a tool is seen).
+_TOOL_BACKENDS = {
+    "llama-server": "llama.cpp", "llama-cli": "llama.cpp",
+    "llama-bench": "llama.cpp", "llama-run": "llama.cpp",
+    "llama-quantize": "llama.cpp", "llama-parallel": "llama.cpp",
+    "rpc-server": "llama.cpp", "llama-swap": "llama-swap",
+    "ollama": "Ollama", "vllm": "vLLM", "strata": "Strata",
+    "basalt": "Basalt", "koboldcpp": "Koboldcpp", "colibri": "Colibri",
+    "mlx_lm.server": "MLX", "mlx_lm.generate": "MLX",
+    "trtllm-build": "TensorRT-LLM", "trtllm-serve": "TensorRT-LLM",
+}
+
+#: JSON keys that identify an engine config document (#56's Strata config).
+_ENGINE_CONFIG_KEYS = frozenset((
+    "exe", "args", "env", "model_name", "port", "sampling", "tokenizer",
+    "lib_dirs", "cwd", "log", "vision", "gpu", "backend",
+))
+
+_ENV_ASSIGN_RE = re.compile(r"^[A-Z][A-Z0-9_]*=")
+_FIELD_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*:$")
+_PRE_BLOCK_RE = re.compile(r"(?is)<pre[^>]*>(.*?)</pre>")
+_CODE_TAG_RE = re.compile(r"(?is)<code[^>]*>")
+_FILE_EXT_RE = re.compile(
+    r"\.(gguf|ggml|json|bin|safetensors|pt|py|sh|so|dll|yaml|yml|toml)$")
+
+
+def _cmd_token_class(tok):
+    """Classify one command token: tool / flag / env / subcmd / path /
+    value / other. Brackets are stripped for classification (the template
+    wraps field values in them: ``[llama-server ...]``)."""
+    t = tok.strip("[](){}<>\"'")
+    if not t:
+        return "other"
+    low = t.lower()
+    if low in _LAUNCH_TOOLS:
+        return "tool"
+    if _ENV_ASSIGN_RE.match(t):
+        return "env"
+    if t.startswith("--") or (t.startswith("-") and len(t) > 1
+                              and not re.match(r"^-\d", t)):
+        return "flag"
+    if low in _LAUNCH_SUBCMDS:
+        return "subcmd"
+    if ("/" in t or "\\" in t or t.startswith("http")
+            or _FILE_EXT_RE.search(low)):
+        return "path"
+    return "value"
+
+
+def _scan_command_runs(lines):
+    """Command runs in a block's (unfolded) lines.
+
+    Returns ``[(run_text, field, tool), ...]`` in order. ``run_text``
+    preserves the line structure (a multi-line env block stays
+    copy-pasteable); ``field`` is the template field the run sits in
+    (``setup_notes`` / ``notes`` / ... — the last field key seen, since
+    folded values span lines); ``tool`` is the lowercased launch binary
+    when the run names one. A run needs >=2 command-like tokens
+    (tool|flag|env|subcmd) — a lone ``llama-swap`` mention in prose is
+    not a command.
+    """
+    runs = []
+    cur = None
+    last_field = None
+
+    def flush():
+        nonlocal cur
+        if cur is not None and cur["cmdlike"] >= 2:
+            text = "\n".join(" ".join(l) for l in cur["tok_lines"])
+            runs.append((text, cur["field"], cur["tool"]))
+        cur = None
+
+    def new_run(clean, cls, field, cont):
+        # ``value_ok``: a bare value may only attach to a flag / env
+        # assignment / subcommand — never to a tool ("Strata and Basalt
+        # Q4" in prose is not a command) and never value-after-value
+        # ("-c 32768. 12.7 GB." stops before the VRAM remark).
+        return {"tok_lines": [[clean]], "cmdlike": 1,
+                "value_ok": cls in ("flag", "env"),
+                "field": field, "cont": cont,
+                "tool": clean.lower() if cls == "tool" else None}
+
+    for raw_line in lines:
+        toks = raw_line.strip().split()
+        if toks and _FIELD_KEY_RE.match(toks[0]):
+            last_field = toks[0][:-1]
+            toks = toks[1:]
+        if toks and toks[0] in ("-", "*", "•"):
+            toks = toks[1:]
+
+        if not toks:
+            # A blank line ends the run (even after a continuation
+            # backslash — the fold would have swallowed the structure).
+            if cur is not None:
+                flush()
+            continue
+
+        # A run continuing across a line break starts a NEW line list on
+        # its first kept token (the env block stays multi-line and
+        # copy-pasteable).
+        pending_new_line = cur is not None and cur["cont"]
+
+        for tok in toks:
+            clean = tok.strip("[](){}<>\"'")
+            if not clean:
+                continue
+            cls = _cmd_token_class(clean)
+            # A trailing backslash is a shell line continuation — the run
+            # survives the line break (a LONE "\" token is the marker;
+            # Windows path tails ending in "\" continue too).
+            cont = clean.endswith("\\")
+            # Sentence punctuation comes off token tails; a continuation
+            # backslash never does.
+            out_tok = clean
+            if not cont:
+                stripped = clean.rstrip(".,;:")
+                if stripped:
+                    out_tok = stripped
+            if cur is None:
+                if cls in ("tool", "flag", "env"):
+                    cur = new_run(out_tok, cls, last_field, cont)
+                continue
+            keep = (cont
+                    or cls in ("tool", "flag", "env", "subcmd", "path")
+                    or (cls == "value" and cur["value_ok"]))
+            if keep:
+                if pending_new_line:
+                    cur["tok_lines"].append([])
+                    pending_new_line = False
+                cur["tok_lines"][-1].append(out_tok)
+                cur["value_ok"] = cls in ("flag", "env", "subcmd")
+                if cls in ("tool", "flag", "env", "subcmd"):
+                    cur["cmdlike"] += 1
+                if cls == "tool" and cur["tool"] is None:
+                    cur["tool"] = clean.lower()
+                cur["cont"] = cont
+            else:
+                # The run ends here; this token may start a new one.
+                flush()
+                cur = None
+                if cls in ("tool", "flag", "env"):
+                    cur = new_run(out_tok, cls, last_field, cont)
+        # End of line: a run continues only via a trailing backslash.
+        if cur is not None and not cur["cont"]:
+            flush()
+    flush()
+    return runs
+
+
+def extract_body_code_blocks(cooked):
+    """``[(offset, text), ...]`` for the post's <pre> code blocks that are
+    NOT submission blocks. Discourse emits ``<pre><code>``; the inner code
+    tags are stripped and entities decoded, line structure preserved."""
+    out = []
+    for m in _PRE_BLOCK_RE.finditer(cooked or ""):
+        inner = _CODE_TAG_RE.sub("", m.group(1))
+        for ent, ch in (("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
+                        ("&quot;", '"'), ("&#39;", "'")):
+            inner = inner.replace(ent, ch)
+        if "COMMUNITY-SUBMISSION" in inner or "QUICK-SUBMIT" in inner:
+            continue  # a submission block — scanned as block lines
+        text = inner.strip("\n")
+        if text.strip():
+            out.append((m.start(), text))
+    return out
+
+
+def _engine_config_backend(text):
+    """The engine a config JSON belongs to ("" when unmarked), or None when
+    the text is not an engine config (>=3 config keys required)."""
+    keys = set(re.findall(r'"([A-Za-z_][A-Za-z0-9_]*)"\s*:', text))
+    if len(keys & _ENGINE_CONFIG_KEYS) < 3:
+        return None
+    if re.search(r"STRATA_", text):
+        return "Strata"
+    if re.search(r"GGML_|HIP_|CUDA_", text):
+        return "llama.cpp"
+    if "OLLAMA_" in text:
+        return "Ollama"
+    if re.search(r"(?i)vllm", text):
+        return "vLLM"
+    return ""
+
+
+def attach_launch_commands(post, built, warnings):
+    """Capture real launch commands onto the post's entries.
+
+    ``built`` is the post's ``(sub, entry)`` pairs in block order. Each
+    entry may gain ``launch_command`` = ``{raw, backend, notes}``: the
+    primary command verbatim (multi-line runs keep their structure), the
+    backend it runs on (tool map, else the entry's own backend), and
+    provenance notes (where it was captured; alternates when several
+    commands were found).
+    """
+    post_num = post.get("post_number", 0)
+
+    # Body code-block candidates (commands / engine configs), in order.
+    body_candidates = []
+    for _off, text in extract_body_code_blocks(post.get("cooked", "")):
+        runs = _scan_command_runs(text.splitlines())
+        if runs:
+            body_candidates.append((runs[0][0],
+                                    _TOOL_BACKENDS.get(runs[0][2] or "", ""),
+                                    "command"))
+        else:
+            hint = _engine_config_backend(text)
+            if hint is not None:
+                body_candidates.append((text, hint, "config"))
+
+    # Attribute candidates to submissions in order (k-th -> k-th, clamped).
+    body_by_sub = {}
+    for k, cand in enumerate(body_candidates):
+        if not built:
+            warnings.append(
+                f"post {post_num}: code-block command with no submission "
+                f"to attach to (dropped)")
+            continue
+        idx = min(k, len(built) - 1)
+        body_by_sub.setdefault(idx, []).append(cand)
+
+    for idx, (sub, entry) in enumerate(built):
+        cmds = []  # dicts: text / backend / kind / field
+        block = sub.get("block") or ""
+        if block:
+            for text, field, tool in _scan_command_runs(block.splitlines()):
+                cmds.append({"text": text, "field": field, "kind": "block",
+                             "backend": _TOOL_BACKENDS.get(tool or "", "")})
+        for text, backend, kind in body_by_sub.get(idx, []):
+            cmds.append({"text": text, "field": None, "kind": kind,
+                         "backend": backend})
+        if not cmds:
+            continue
+        primary = cmds[0]
+        alternates = cmds[1:]
+        backend = primary["backend"] or entry.get("backend", "") or ""
+        if primary["kind"] == "config":
+            notes = ("Full engine config captured verbatim from a code "
+                     "block in the post.")
+        elif primary["kind"] == "command":
+            notes = "Launch command captured verbatim from a code block in the post."
+        elif primary["field"] in ("setup_notes", "notes"):
+            notes = "Captured verbatim from the submission's setup notes."
+        else:
+            notes = "Captured verbatim from the submission block."
+        if alternates:
+            bits = []
+            for a in alternates:
+                bits.append(a["text"] if len(a["text"]) <= 120
+                            else a["text"][:117] + "...")
+            notes += " Alternates: " + " | ".join(bits)
+        entry["launch_command"] = {"raw": primary["text"],
+                                   "backend": backend,
+                                   "notes": notes}
+
+
 def match_tag_key(tag_key, tag_id):
     """True when ``tag_id`` is the canonical curation key for this submission.
 
@@ -2397,6 +2700,11 @@ def main():
         # model/backend/quant); attached entries gain a "benchmarks" list,
         # everything else banks into post_benchmarks.
         attach_benchmark_tables(post, built, post_benchmarks)
+
+        # Wave 2A (Enhancement I): real launch-command capture. Entries
+        # with a real command gain "launch_command" — commands.js prefers
+        # it over the fabricated template.
+        attach_launch_commands(post, built, warnings)
 
         # Warnings (computed AFTER inheritance, so a block whose backend was
         # inherited is not falsely flagged as missing one).

@@ -2283,5 +2283,208 @@ class TestBenchmarkTables(unittest.TestCase):
         self.assertTrue(all(e["source_post"] == 99 for e in pb))
 
 
+class TestLaunchCommands(unittest.TestCase):
+    """Wave 2A Enhancement I: real launch-command capture.
+
+    Submitters supply exact working commands (#17 full llama-server argv,
+    #56 complete Strata JSON config, #55 GGML env block, #70 lemonade
+    flags) and the site used to ignore them, fabricating template commands
+    instead. ``_scan_command_runs`` finds command RUNS in a block's
+    unfolded lines (a run starts with a tool/flag/env assignment and needs
+    >=2 command-like tokens; prose never starts a run; a value may only
+    attach to a flag/env/subcommand — "-c 32768. 12.7 GB." stops before the
+    VRAM remark); body <pre> code blocks that are not submission blocks
+    contribute command runs or engine-config JSON. ``attach_launch_commands``
+    writes ``launch_command: {raw, backend, notes}`` — multi-line runs keep
+    their line structure, alternates are noted.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def _runs(self, block):
+        return self.parse._scan_command_runs(block.splitlines())
+
+    def _entry(self, backend="llama.cpp", model="TestModel"):
+        return {"id": "t_0", "model": {"name": model}, "backend": backend,
+                "quant": "", "hardware": {"description": "H1"},
+                "notes": ""}
+
+    def _post(self, cooked, num=17, user="tester"):
+        return {"post_number": num, "username": user, "id": num,
+                "created_at": "2026-01-01T00:00:00Z", "cooked": cooked}
+
+    def _built(self, post):
+        subs = self.parse.extract_submissions_from_post(post)
+        built = []
+        for i, sub in enumerate(subs):
+            built.append((sub, self._entry()))
+        return built
+
+    # --- the four audit formats ------------------------------------------
+
+    def test_full_llama_server_argv(self):
+        # Post 17's shape: the whole setup_notes is one llama-server line
+        # (bracket-wrapped; the brackets come off in the captured raw).
+        block = ("setup_notes: [llama-server --model C:/hf/model.gguf "
+                 "--ctx-size 16384 --flash-attn on --parallel 1 "
+                 "--port 8888]")
+        runs = self._runs(block)
+        self.assertEqual(len(runs), 1)
+        text, field, tool = runs[0]
+        self.assertEqual(tool, "llama-server")
+        self.assertEqual(field, "setup_notes")
+        self.assertTrue(text.startswith("llama-server --model C:/hf/model.gguf"))
+        self.assertIn("--port 8888", text)
+
+    def test_ggml_env_block_stays_multiline(self):
+        # Post 55's shape: env assignments with backslash continuations —
+        # the run keeps its line structure (copy-pasteable).
+        block = ("setup_notes: \n"
+                 "- additional arguments -\n"
+                 " GGML_CUDA_ALLREDUCE=internal \\\n"
+                 " GGML_CUDA_AR_WIRE=q8_0 \\\n"
+                 " --spec-draft-n-max 4")
+        runs = self._runs(block)
+        self.assertEqual(len(runs), 1)
+        text, field, tool = runs[0]
+        self.assertEqual(text.count("\n"), 2)
+        self.assertEqual(field, "setup_notes")
+        self.assertIsNone(tool)
+        self.assertIn("GGML_CUDA_ALLREDUCE=internal \\", text)
+        self.assertTrue(text.endswith("--spec-draft-n-max 4"))
+
+    def test_lemonade_flag_run(self):
+        # Post 70's shape: flags for a GUI's "additional options" box —
+        # the prose lead-in never starts a run; the flag line does.
+        block = ("setup_notes: Downloade with lemonade, set context size to "
+                 "100000, use these options in the additional back end "
+                 "options box:\n"
+                 "--flash-attn on --spec-draft-n-max 2 --spec-type "
+                 "draft-mtp -ctk q8_0 -ctv q8_0 --parallel 1")
+        runs = self._runs(block)
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(
+            runs[0][0],
+            "--flash-attn on --spec-draft-n-max 2 --spec-type draft-mtp "
+            "-ctk q8_0 -ctv q8_0 --parallel 1")
+
+    def test_engine_config_json(self):
+        # Post 56's shape: a body code block carrying the full Strata
+        # config. The JSON args are NOT mistaken for a command run (each
+        # token sits on its own line), and the config is recognized.
+        cooked = ('<pre><code class="lang-auto">strata-test.json\n{\n'
+                  '  "exe": "/home/user/Strata/engine/strata",\n'
+                  '  "args": ["--pack", "/packs/x"],\n'
+                  '  "env": {"STRATA_PREFILL_RING": "384"},\n'
+                  '  "port": 8080\n}\n</code></pre>')
+        blocks = self.parse.extract_body_code_blocks(cooked)
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(
+            self.parse._scan_command_runs(blocks[0][1].splitlines()), [])
+        self.assertEqual(
+            self.parse._engine_config_backend(blocks[0][1]), "Strata")
+
+    # --- conservatism -------------------------------------------------------
+
+    def test_prose_is_not_a_command(self):
+        # A lone tool mention in prose is not a command (<2 command-like).
+        self.assertEqual(
+            self._runs("notes: llama-swap \u2192 llama.cpp (ROCm/Vulkan)"), [])
+        # A tool followed by bare prose is not a command: values may not
+        # attach to a tool ("Strata and Basalt Q4" in a sentence).
+        self.assertEqual(
+            self._runs("notes: Same rig as my Strata and Basalt Q4 rows"), [])
+        # A flag run stops before a trailing VRAM remark (post 42's shape:
+        # a value may not follow a value).
+        runs = self._runs("notes: -ngl 99 -fa 1. 12.7 GB.")
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0][0], "-ngl 99 -fa 1")
+        self.assertEqual(runs[0][1], "notes")
+
+    def test_multiple_commands_both_captured(self):
+        runs = self._runs("setup_notes: llama-server -m a.gguf -ngl 99\n"
+                          "ollama run llama3.1:8b")
+        self.assertEqual(len(runs), 2)
+        self.assertEqual(runs[0][2], "llama-server")
+        self.assertEqual(runs[1][2], "ollama")
+
+    def test_submission_block_pre_is_not_a_body_block(self):
+        cooked = ('<pre><code>[COMMUNITY-SUBMISSION]\nmodel_name: A\n'
+                  '[/COMMUNITY-SUBMISSION]</code></pre>')
+        self.assertEqual(self.parse.extract_body_code_blocks(cooked), [])
+
+    # --- attachment ----------------------------------------------------------
+
+    def test_attach_block_command_end_to_end(self):
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: DeepSeek-V4-Pro\n"
+                  "hardware: RTX 4090 24GB\n"
+                  "backend: llama.cpp (custom build)\n"
+                  "setup_notes: [llama-server --model C:/hf/m.gguf "
+                  "-ngl 99 --port 8888]\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+        post = self._post(cooked)
+        built = self._built(post)
+        warnings = []
+        self.parse.attach_launch_commands(post, built, warnings)
+        lc = built[0][1].get("launch_command")
+        self.assertIsNotNone(lc)
+        self.assertEqual(lc["raw"],
+                         "llama-server --model C:/hf/m.gguf -ngl 99 "
+                         "--port 8888")
+        self.assertEqual(lc["backend"], "llama.cpp")
+        self.assertIn("setup notes", lc["notes"])
+        self.assertEqual(warnings, [])
+
+    def test_attach_config_from_body_block(self):
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: Qwen3.8-Flash-Next\n"
+                  "hardware: 2x RX 7900 XT\n"
+                  "engine: Strata v0.1.40.4\n"
+                  "[/COMMUNITY-SUBMISSION]\n"
+                  'Full config -\n<pre><code class="lang-auto">strata-cfg.json'
+                 '\n{\n  "exe": "/home/user/Strata/engine/strata",\n'
+                 '  "args": ["--pack", "/packs/x"],\n'
+                 '  "env": {"STRATA_PREFILL_RING": "384"},\n'
+                 '  "port": 8080\n}\n</code></pre>')
+        post = self._post(cooked, num=56, user="lambda")
+        built = self._built(post)
+        warnings = []
+        self.parse.attach_launch_commands(post, built, warnings)
+        lc = built[0][1].get("launch_command")
+        self.assertIsNotNone(lc)
+        self.assertIn("strata-cfg.json", lc["raw"])
+        self.assertIn('"exe"', lc["raw"])
+        self.assertEqual(lc["backend"], "Strata")
+        self.assertIn("config", lc["notes"])
+
+    def test_attach_primary_plus_alternates(self):
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: A\nhardware: H1\n"
+                  "setup_notes: llama-server -m a.gguf -ngl 99\n"
+                  "[/COMMUNITY-SUBMISSION]\n"
+                  "<pre><code>vllm serve test/model --max-model-len 8192"
+                  "</code></pre>")
+        post = self._post(cooked)
+        built = self._built(post)
+        warnings = []
+        self.parse.attach_launch_commands(post, built, warnings)
+        lc = built[0][1].get("launch_command")
+        self.assertIsNotNone(lc)
+        self.assertTrue(lc["raw"].startswith("llama-server"))
+        self.assertIn("Alternates:", lc["notes"])
+        self.assertIn("vllm serve", lc["notes"])
+
+    def test_attach_without_submissions_warns(self):
+        cooked = "<pre><code>llama-server -m a.gguf -ngl 99</code></pre>"
+        post = self._post(cooked)
+        warnings = []
+        self.parse.attach_launch_commands(post, [], warnings)
+        self.assertTrue(warnings)
+        self.assertIn("post 17", warnings[0])
+
+
 if __name__ == "__main__":
     unittest.main()

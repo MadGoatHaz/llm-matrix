@@ -18,6 +18,12 @@
 // anything unknown degrades gracefully to the model + a "check the guide" note
 // rather than a fabricated flag.
 //
+// Wave 2A (Enhancement I): when a submission carries a REAL launch command
+// captured verbatim from its community post (``launch_command`` — parsed by
+// tools/parse.py), that command is shown with the "community-verified"
+// badge and the template is NOT fabricated; the template is the fallback
+// for entries without a captured command.
+//
 // Access points: a "🚀" button on each Matrix row, on each Recommend result
 // card, and on each Compare column — all wired through ONE document-level
 // click handler (event delegation), so dynamically-created buttons work too.
@@ -284,6 +290,31 @@
     var tips = buildTips(sub, backend, m);
     var display = firstModel((sub.model || {}).name) || (sub.model || {}).name || 'Model';
 
+    // Wave 2A (Enhancement I): a REAL launch command captured verbatim
+    // from the community post (launch_command — parse.py) always wins
+    // over the fabricated template. The homepage promises "copy-paste":
+    // the submitter's own working command is the thing worth copying, so
+    // it is badged "community-verified" and the template is never built.
+    // The template remains the fallback for entries without a captured
+    // command.
+    var lc = sub.launch_command || {};
+    if (lc.raw) {
+      var expect = '';
+      var realFn = COMMAND_MAP[backend];
+      if (realFn) expect = realFn(m).expect || '';
+      return {
+        command: lc.raw,
+        backend: backend || lc.backend || '',
+        model: display,
+        vram: vram,
+        expect: expect,
+        note: lc.notes || '',
+        tips: tips,
+        isExample: false,
+        communityVerified: true
+      };
+    }
+
     var fn = COMMAND_MAP[backend];
     if (!fn) {
       // Graceful degradation: no fabricated flags.
@@ -413,6 +444,10 @@
     if (!el) return;
     if (result.isUnknown) {
       el.innerHTML = '<span class="cmd-flag cmd-flag--warn">⚠ ' + esc(result.note) + '</span>';
+    } else if (result.communityVerified) {
+      // Wave 2A (Enhancement I): the real, captured command.
+      var rcExtra = result.note ? ' ' + esc(result.note) : '';
+      el.innerHTML = '<span class="cmd-flag cmd-flag--verified">✓ Community-verified — captured verbatim from the community submission.' + rcExtra + '</span>';
     } else if (result.isGui) {
       el.innerHTML = '<span class="cmd-flag">GUI application — no command line needed</span>';
     } else {

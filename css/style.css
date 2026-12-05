@@ -1260,6 +1260,9 @@ body.cmd-open { overflow: hidden; }
     font-size: 0.8rem;
 }
 .cmd-flag--warn { background: rgba(245, 158, 11, 0.12); color: var(--warning); }
+/* Wave 2A (Enhancement I): the community-verified badge for a REAL
+   captured launch command — mirrors .rec-conf-verified. */
+.cmd-flag--verified { background: rgba(16, 185, 129, 0.15); color: var(--success); }
 .cmd-code-wrap {
     display: flex;
     flex-direction: column;

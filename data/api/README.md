@@ -34,7 +34,7 @@ Top level (all seven keys required):
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `version` | string | The API version (`major.minor`) — currently `1.6`. |
+| `version` | string | The API version (`major.minor`) — currently `1.7`. |
 | `generated_at` | string (ISO 8601) | When the pipeline last produced this dataset. |
 | `schema_version` | string | The `tools/schema.json` version the data was parsed against. |
 | `source_thread` | string (URL) | The forum thread the data came from. |
@@ -67,6 +67,7 @@ is [`v1/schema.json`](v1/schema.json)):
 | `quality_verdict` | object | *(optional, v1.5)* Structured community quality verdict: `{polarity, text, source_post}`. `polarity` is `positive` / `negative` / `comparative` / `mixed`; `text` is the verbatim verdict sentence(s) from the post's prose or the submission's own notes; `source_post` is the forum post number. Present only when a verdict is attributable to this submission — unattributable verdicts are flagged in `notes` with a `[VERDICT?]` marker for human review instead. |
 | `benchmarks` | array | *(optional, v1.6)* Structured measurements recovered from the post's `<table>` markup when a column-oriented table maps 1:1 onto this post's submissions in block order (post 8's 5-model matrix + NIAH ladder): `{model, metric, value, unit?, quant?, context?, source_post}`. `metric` is a normalized key (`decode_tps`, `prefill_tps`, `vram_peak`, `ttft_cold`, `power_peak`, `gpu_util`, `draft_accept`, `niah_retrieval`, …) or a deterministic slug of the column header; `value` is the verbatim cell (a figure+unit cell splits into `value`+`unit`); `context` carries a depth (`32k`) or a NIAH rung. Tables that don't map 1:1 land in the top-level `post_benchmarks`. Community-reported, not lab-measured. |
 | `confidence` | string | `op-verified` / `community-verified` / `community-reported` / `unverified`. |
+| `launch_command` | object | *(optional, v1.7)* The REAL launch command captured verbatim from the community post: `{raw, backend, notes}`. `raw` is the submitter's own working command (multi-line env blocks / engine-config JSON keep their line structure); `backend` is the engine it runs on; `notes` is provenance (+ alternates when several commands were found). The site's launch-command generator shows this with a **community-verified** badge and falls back to its template only when no real command exists. |
 | `lifecycle` | string | `current` / `watch` / `superseded` / `discontinued`. |
 | `highlight` | boolean | Curator flag. |
 | `tags` | string[] | Curator tags. |
@@ -184,6 +185,19 @@ conformance check of `data.json` against the schema on every CI run.
 
   ### Changelog
 
+  - **v1.7 — 2026-12-05** — Wave 2A capture enhancements (additive):
+    **real launch-command capture**. Submitters supply exact working
+    commands (#17 full llama-server argv, #56 complete Strata JSON
+    config, #55 GGML env block, #70 lemonade flags) that the site's
+    command generator ignored, fabricating template commands instead.
+    `tools/parse.py` now captures them as `launch_command`
+    `{raw, backend, notes}` — from the submission's own block lines
+    (command runs: tool/flag/env-assignment sequences with ≥2
+    command-like tokens; prose never starts a run) and from the post's
+    body `<pre>` code blocks (command runs or engine-config JSON).
+    `js/commands.js` prefers the captured command (badged
+    **community-verified**) over the template; the template remains the
+    fallback. `launch_command` is added to the client island.
   - **v1.6 — 2026-12-05** — Wave 2A capture enhancements (additive):
     **benchmark table extraction**. Discourse `<table>` markup in data
     threads was 100% lost by the HTML stripper (cells collapsed into an

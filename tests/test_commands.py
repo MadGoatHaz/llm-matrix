@@ -134,6 +134,51 @@ class TestCommands(unittest.TestCase):
         self.assertIn('role="dialog"', js)
         self.assertIn("aria-modal", js)
 
+    # --- Wave 2A (Enhancement I): real launch-command capture ----------
+    def test_island_carries_launch_command(self):
+        # Every real row carries launch_command in the island: the captured
+        # ones verbatim, the rest as {} (stable shape for commands.js).
+        data = load_json("data/submissions.json")
+        want = {s["id"]: s.get("launch_command")
+                for s in data["submissions"]}
+        for name in ("matrix.html", "recommend/index.html",
+                     "compare/index.html"):
+            config = self._island((self.tmp / name).read_text(encoding="utf-8"))
+            for row in config["submissions"]:
+                with self.subTest(page=name, id=row["id"]):
+                    lc = row.get("launch_command")
+                    expected = want[row["id"]]
+                    self.assertEqual(lc if lc else {},
+                                     expected if expected else {})
+                    if expected:
+                        self.assertEqual(lc["raw"], expected["raw"])
+                        self.assertEqual(lc["backend"], expected["backend"])
+
+    def test_audit_posts_carry_real_commands(self):
+        # The audit's four capture posts (#17 llama-server argv, #56 Strata
+        # config, #55 GGML env block, #70 lemonade flags) must all carry a
+        # real command in the parsed data.
+        data = load_json("data/submissions.json")
+        by_id = {s["id"]: s for s in data["submissions"]}
+        for pid in ("post_17_manoreken2_0", "post_55_lambda_0",
+                    "post_56_lambda_0", "post_70_pyro57_0"):
+            with self.subTest(id=pid):
+                self.assertIn("launch_command", by_id[pid])
+                self.assertTrue(
+                    by_id[pid]["launch_command"]["raw"].strip())
+
+    def test_commands_js_prefers_the_real_command(self):
+        js = (ROOT / "js" / "commands.js").read_text(encoding="utf-8")
+        # generate() consults sub.launch_command BEFORE the template map...
+        self.assertIn("sub.launch_command", js)
+        self.assertIn("lc.raw", js)
+        # ...the real path is badged community-verified and is not an
+        # example; the template path stays the badged fallback.
+        self.assertIn("cmd-flag--verified", js)
+        self.assertIn("Community-verified", js)
+        self.assertIn("isExample: false", js)
+        self.assertIn("Example command", js)
+
     def test_no_private_speed_context_parsers(self):
         # E7: parseSpeed / parseContext live ONCE in js/main.js (window.*) —
         # commands.js must consume the shared implementations, not its own

@@ -36,6 +36,11 @@ from pathlib import Path
 from . import utils
 
 #: The current data API version (major.minor).
+#: 1.7 (2026-12-05): Wave 2A capture enhancements (additive): real
+#: launch-command capture (parse.py Enhancement I) — submissions may carry
+#: ``launch_command`` {raw, backend, notes}: the submitter's own working
+#: command captured verbatim from the post. The site's command generator
+#: prefers it over its fabricated template ("community-verified" badge).
 #: 1.6 (2026-12-05): Wave 2A capture enhancements (additive): benchmark
 #: table extraction (parse.py Enhancement H) — submissions may carry a
 #: ``benchmarks`` list (a post's <table> markup mapped 1:1 onto its
@@ -54,7 +59,7 @@ from . import utils
 #: has_benchmark_data / has_hardware) were never part of the documented
 #: contract (the README specified only the envelope), so this publishes
 #: as additive under the same v1/ path.
-API_VERSION = "1.6"
+API_VERSION = "1.7"
 
 #: The published, versioned data directory (relative to the repo root).
 API_DIR = "data/api"

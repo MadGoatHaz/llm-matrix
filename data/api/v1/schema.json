@@ -286,6 +286,27 @@
             "$ref": "#/$defs/benchmark_entry"
           }
         },
+        "launch_command": {
+          "type": "object",
+          "description": "The REAL launch command captured verbatim from the community post (v1.7, Wave 2A Enhancement I): {raw, backend, notes}. 'raw' is the submitter's own working command (a multi-line env block or engine-config JSON keeps its line structure); 'backend' is the engine it runs on; 'notes' is provenance (where it was captured; alternates when several commands were found). Present only when a real command was captured — the site's launch-command generator shows this command with a 'community-verified' badge and falls back to its template only when no real command exists.",
+          "properties": {
+            "raw": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The command verbatim from the post (newlines preserved for multi-line captures)."
+            },
+            "backend": {
+              "type": "string",
+              "description": "The engine the command runs on (canonical backend when known, '' otherwise)."
+            },
+            "notes": {
+              "type": "string",
+              "description": "Provenance: where the command was captured, plus alternates when several were found."
+            }
+          },
+          "required": ["raw", "backend", "notes"],
+          "additionalProperties": false
+        },
         "confidence": {
           "type": "string",
           "enum": ["op-verified", "community-verified", "community-reported", "unverified"],
