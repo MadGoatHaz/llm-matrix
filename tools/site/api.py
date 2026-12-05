@@ -36,6 +36,12 @@ from pathlib import Path
 from . import utils
 
 #: The current data API version (major.minor).
+#: 1.8 (2026-12-05): Wave 4 ITEM W — the per-submission ``raw`` field
+#: (provenance-only template values, ~600 bytes/sub) is stripped from the
+#: public API payload (data.json + v1/submissions.json). No client JS, site
+#: page, or downstream consumer reads it; it remains in data/submissions.json
+#: (internal source). Saves ~40 KB at 68 submissions, tripling the budget
+#: runway. Effectively additive (no consumer loss).
 #: 1.7 (2026-12-05): Wave 2A capture enhancements (additive): real
 #: launch-command capture (parse.py Enhancement I) — submissions may carry
 #: ``launch_command`` {raw, backend, notes}: the submitter's own working
@@ -59,7 +65,7 @@ from . import utils
 #: has_benchmark_data / has_hardware) were never part of the documented
 #: contract (the README specified only the envelope), so this publishes
 #: as additive under the same v1/ path.
-API_VERSION = "1.7"
+API_VERSION = "1.8"
 
 #: The published, versioned data directory (relative to the repo root).
 API_DIR = "data/api"
@@ -76,6 +82,14 @@ def api_payload(data: dict, version: str = API_VERSION) -> dict:
     The dataset parsed by ``tools/parse.py`` plus the API ``version`` field,
     which is placed first so consumers see the contract generation up front.
 
+    The per-submission ``raw`` field (the original template values as parsed
+    from the forum post — ~600 bytes/sub, ~20% of the payload) is STRIPPED
+    from the public API output. It is provenance/debugging data: no client
+    JS, no site page, and no downstream consumer reads it. It remains in
+    ``data/submissions.json`` (the internal source) and ``data/raw/`` (the
+    forum mirrors). Stripping it from ``data.json`` saves ~40 KB at 68
+    submissions and triples the budget runway (Wave 4 ITEM W).
+
     Args:
         data: The parsed dataset (``data/submissions.json``: header fields +
             the ``submissions`` list).
@@ -85,7 +99,15 @@ def api_payload(data: dict, version: str = API_VERSION) -> dict:
         A new dict — ``data`` is not mutated.
     """
     out = {"version": version}
+    # Strip the provenance-only ``raw`` field from each submission (the
+    # client JS never reads it; the commands-config island already strips
+    # it via trim_for_client). This is a no-op when the field is absent.
+    subs = []
+    for s in data.get("submissions", []):
+        trimmed = {k: v for k, v in s.items() if k != "raw"}
+        subs.append(trimmed)
     out.update(data)
+    out["submissions"] = subs
     return out
 
 

@@ -121,12 +121,21 @@ class TestGeneratorOutput(unittest.TestCase):
     def test_data_json_round_trips_input(self):
         # P4-4: data.json is the dataset plus the API `version` field,
         # placed first (the contract generation is visible up front).
+        # Wave 4 ITEM W: the per-submission ``raw`` field (provenance-only
+        # template values) is stripped from the public API payload.
         from tools.site import api
         with open(self.tmp / "data.json", encoding="utf-8") as f:
             out = json.load(f)
         with open(self.tmp / "data" / "submissions.json", encoding="utf-8") as f:
             src = json.load(f)
-        self.assertEqual(out, {"version": api.API_VERSION, **src})
+        # Build the expected payload: source minus raw fields per submission
+        expected_subs = [
+            {k: v for k, v in s.items() if k != "raw"}
+            for s in src.get("submissions", [])
+        ]
+        expected = {"version": api.API_VERSION, **src}
+        expected["submissions"] = expected_subs
+        self.assertEqual(out, expected)
 
     def test_tags_balanced_on_every_page(self):
         for name in PAGES:

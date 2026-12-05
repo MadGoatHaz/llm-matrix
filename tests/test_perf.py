@@ -117,6 +117,17 @@ JS_BUDGET = 40 * 1024         # total JS per page
 # the anti-bloat bound; the pagination plan below remains the job for
 # per-SUBMISSION growth (matrix.html rows + island) when its runway runs
 # out. Raise-justification style mirrors the HTML_BUDGET note above.
+#
+# Wave 4 ITEM W (2026-12-05): data.json was at 209KB / 224KB budget —
+# runway ~6 submissions (projected breach at ~74). Investigation showed
+# the per-submission ``raw`` field (provenance-only template values,
+# ~600 bytes/sub, 41KB total) is not consumed by any client JS, site
+# page, or downstream tool — it remains in data/submissions.json (internal
+# source) and data/raw/ (forum mirrors). Stripping it from the public API
+# payload (api_payload in tools/site/api.py) saved 48KB: data.json is now
+# 161KB / 224KB — runway ~29 submissions (breach at ~96). The budget is
+# NOT raised; the mitigation is structural (remove dead weight, not
+# increase the cap). The tripwire projection now shows comfortable runway.
 DATA_JSON_BUDGET = 224 * 1024
 OG_IMAGE_BUDGET = 100 * 1024
 
@@ -359,9 +370,18 @@ class TestPerformanceBudget(unittest.TestCase):
                         f"(expected far under the half-budget on 4G)")
         parsed = json.loads(out)
         # P4-4: data.json is the dataset plus the API `version` field.
+        # Wave 4 ITEM W: the per-submission ``raw`` field is stripped from
+        # the public API payload (saves ~40 KB, triples the budget runway).
         from tools.site import api
-        self.assertEqual(parsed, {"version": api.API_VERSION, **src},
-                         "data.json must round-trip the dataset")
+        expected_subs = [
+            {k: v for k, v in s.items() if k != "raw"}
+            for s in src.get("submissions", [])
+        ]
+        expected = {"version": api.API_VERSION, **src}
+        expected["submissions"] = expected_subs
+        self.assertEqual(parsed, expected,
+                         "data.json must round-trip the dataset "
+                         "(minus the stripped raw field)")
 
     def test_og_image_within_budget_and_exact_dimensions(self):
         png = ROOT / "og-image.png"
