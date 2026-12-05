@@ -19,7 +19,6 @@ Output:
 """
 
 import argparse
-import html
 import json
 import re
 import shutil
@@ -96,23 +95,27 @@ def topic_id_from_url(url):
 def extract_preloaded_topic(page, topic_id):
     """Extract the topic payload Discourse embeds in a deep-link page.
 
-    Topic pages carry a hidden hydration div:
+    Topic pages carry the hydration payload in a JSON script tag:
 
-        <div class="hidden" id="data-preloaded"
-             data-preloaded="{&quot;topic_<id>&quot;:&quot;{...}&quot;...}">
+        <script type="application/json" id="data-preloaded">
+        {"topic_<id>":"{\\"post_stream\\":{...}}", ...}
+        </script>
 
-    whose value is HTML-escaped JSON mapping "topic_<id>" to a JSON-encoded
-    topic payload. That payload's ``post_stream.posts`` is a 20-post window
-    positioned around the deep-linked post — wider than the first-20 window
-    of the plain ``/t/{id}.json`` endpoint.
+    whose text content is valid JSON mapping "topic_<id>" to a JSON-encoded
+    topic payload string (no HTML escaping — the tag content parses directly).
+    That payload's ``post_stream.posts`` is a 20-post window positioned
+    around the deep-linked post — wider than the first-20 window of the plain
+    ``/t/{id}.json`` endpoint.
 
-    Returns the parsed topic dict, or None when the div is absent/unparseable.
+    Returns the parsed topic dict, or None when the tag is absent/unparseable.
     """
-    m = re.search(r'id="data-preloaded"\s+data-preloaded="([^"]*)"', page)
+    m = re.search(
+        r'<script type="application/json" id="data-preloaded">(.*?)</script>',
+        page, re.DOTALL)
     if not m:
         return None
     try:
-        outer = json.loads(html.unescape(m.group(1)))
+        outer = json.loads(m.group(1))
     except ValueError:
         return None
     key = f"topic_{topic_id}"
