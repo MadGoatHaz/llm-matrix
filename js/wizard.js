@@ -7,12 +7,20 @@
 // (#rec-tier / #rec-usecase / #rec-priority) and triggers the engine's
 // existing change handler — no second ranking path, no new data.
 //
-// Mapping is deliberately conservative (a tap never promises more VRAM than
-// the card describes): gaming → t2, high-end → t3, multi-GPU/server → t5.
-// The Mac card does NOT hardcode a tier (robustness FIX 5) — a Mac's
-// unified memory IS its VRAM, so the tap opens a follow-up ("How much
-// unified memory?": 16/32/48/64/96/128+ GB → t2/t4/t5/t5/t6/t6). "Not
-// sure" skips to manual entry; "Just exploring" applies no use-case filter.
+// Mapping (P0 FIX 3): step 1 carries ONE CARD PER SCHEMA TIER BAND
+// (generated server-side from tools/schema.json — Under-16-GB → t1,
+// 16-23 → t2, 24-31 → t3, 32-47 → t4, 48-95 → t5, 96+ → t6), so every
+// owner self-classifies into their OWN band: an 8/12 GB card owner gets
+// t1 (the old "Gaming GPU · 8-24 GB" card mapped to t2 only and told them
+// "In your 16-23 GB class"), a 32 GB card owner gets t4 (not t3). The fit
+// gate then respects the user's actual VRAM — js/recommend.js's
+// vramCeiling uses the tier's LOWER bound (the only amount a range user is
+// guaranteed to have), never a midpoint. The Mac card does NOT hardcode a
+// tier (robustness FIX 5) — a Mac's unified memory IS its VRAM, so the tap
+// opens a follow-up ("How much unified memory?": 16/32/48/64/96/128+ GB →
+// t2/t4/t5/t5/t6/t6, each size landing in its own band). "Not sure" skips
+// to manual entry; "Just exploring" applies no use-case filter. This file
+// is value-agnostic: it writes whatever data-value the server generated.
 //
 // Returning users: "Skip to advanced options" jumps straight to the form;
 // touching the form while the wizard is up dismisses it. After the wizard

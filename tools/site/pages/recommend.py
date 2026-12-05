@@ -117,18 +117,72 @@ def _wizard_card(icon: str, title: str, desc: str, value: str) -> str:
     )
 
 
-def _wizard_html() -> str:
+#: P0 FIX 3 — step 1's VRAM cards mirror the schema's tier bands EXACTLY:
+#: they are GENERATED from ``schema["tiers"]`` (label + id, schema order),
+#: so the wizard can never drift from the form's own tier select. The old
+#: hardcoded set had no Under-16-GB, 32-47 GB, or 96+ GB card — "Gaming GPU
+#: · 8-24 GB" mapped to t2 only, so an 8/12 GB card owner (the $300-GPU
+#: newcomer VISION.md puts first) was told "In your 16-23 GB VRAM class"
+#: and shown setups that do not fit, and a 32 GB RTX 5090 owner landed in
+#: t3. The descriptions carry well-known example cards so a newcomer can
+#: self-classify without specs; the icons keep the old hardware-type feel
+#: (gaming / high-end / workstation-server).
+_TIER_CARD_ICONS = {
+    "t1": "🎮", "t2": "🎮", "t3": "🚀", "t4": "🚀", "t5": "🖥️", "t6": "🖥️",
+}
+_TIER_CARD_HINTS = {
+    "t1": "Small cards · e.g. RTX 3060 12 GB, Steam Deck",
+    "t2": "Mainstream · e.g. RTX 4060 Ti 16 GB, RX 7800 XT",
+    "t3": "High-end · e.g. RTX 3090, RTX 4090",
+    "t4": "Dual-GPU / pro · e.g. RTX 5090, 2× RTX 5060 Ti",
+    "t5": "Workstation · e.g. RTX 6000 Ada, 2× R9700",
+    "t6": "Server-class · e.g. MI300X, 8-GPU rig",
+}
+
+
+def _wizard_tier_cards(schema: dict) -> list[str]:
+    """Step 1's hardware cards: one per schema tier band + Mac + "Not sure".
+
+    The tier cards are generated from the schema (P0 FIX 3); the Mac card
+    keeps the FIX 5 "mac" sentinel (``js/wizard.js`` opens the
+    unified-memory follow-up instead of writing a tier) and "Not sure"
+    carries ``""`` (manual entry). An unknown future tier id still renders
+    (generic hint + the tier's own label), so adding a band to the schema
+    never breaks the wizard.
+    """
+    cards = []
+    for t in schema.get("tiers", []):
+        tid = str(t.get("id", ""))
+        cards.append(_wizard_card(
+            _TIER_CARD_ICONS.get(tid, "🎮"),
+            t.get("label") or tid,
+            _TIER_CARD_HINTS.get(tid, "Your VRAM class"),
+            tid,
+        ))
+    cards.append(_wizard_card("🍎", "Mac",
+                              "Apple Silicon · unified memory", "mac"))
+    cards.append(_wizard_card("🤔", "Not sure",
+                              "I'll pick my VRAM manually", ""))
+    return cards
+
+
+def _wizard_html(schema: dict) -> str:
     """The "Start Here" 3-step wizard (C1), shown before the form.
 
     Three taps set the form's own controls (``js/wizard.js``):
 
-    * **Step 1 — "What do you have?"** maps plain hardware to a VRAM tier,
-      conservatively (a tap never promises more VRAM than the card
-      describes): gaming → t2, high-end → t3, multi-GPU/server → t5.
-      **Mac** (robustness FIX 5) does NOT hardcode a tier — a Mac's
-      unified memory IS its VRAM, so the tap opens a follow-up step
+    * **Step 1 — "What do you have?"** maps plain hardware to a VRAM tier.
+      P0 FIX 3: one card per schema tier band (generated from the schema —
+      Under-16-GB, 16-23, 24-31, 32-47, 48-95, 96+), each mapped to its
+      own tier, so an 8 GB card owner gets t1 (not t2) and a 32 GB owner
+      gets t4 (not t3). The fit gate then respects the user's actual VRAM:
+      ``js/recommend.js``'s ``vramCeiling`` uses the tier's LOWER bound
+      (the only amount a range user is guaranteed to have), never a
+      midpoint. **Mac** (robustness FIX 5) does NOT hardcode a tier — a
+      Mac's unified memory IS its VRAM, so the tap opens a follow-up step
       ("How much unified memory?": 16/32/48/64/96/128+ GB → t2/t4/t5/t5/
-      t6/t6). "Not sure" skips to manual entry.
+      t6/t6, each size landing in its own band). "Not sure" skips to
+      manual entry.
     * **Step 2 — "What do you want to do?"** maps goals to the schema's
       use-case categories: chat → General Chat, code/agents → Agentic
       Coding, documents → RAG. "Just exploring" applies no filter.
@@ -140,15 +194,7 @@ def _wizard_html() -> str:
     "Skip to advanced options" link serves returning users; the
     refine / start-over actions appear once the wizard is dismissed.
     """
-    step1_cards = "\n".join([
-        _wizard_card("🎮", "Gaming GPU", "NVIDIA or AMD · 8–24 GB", "t2"),
-        _wizard_card("🚀", "High-end GPU", "24–48 GB of video memory", "t3"),
-        _wizard_card("🖥️", "Multi-GPU / Server", "48 GB and up", "t5"),
-        # FIX 5: the "mac" sentinel — js/wizard.js opens the unified-memory
-        # follow-up instead of writing a tier.
-        _wizard_card("🍎", "Mac", "Apple Silicon · unified memory", "mac"),
-        _wizard_card("🤔", "Not sure", "I'll pick my VRAM manually", ""),
-    ])
+    step1_cards = "\n".join(_wizard_tier_cards(schema))
     mac_cards = "\n".join([
         _wizard_card("🧠", "16 GB", "16–23 GB class", "t2"),
         _wizard_card("🧠", "32 GB", "32–47 GB class", "t4"),
@@ -311,7 +357,7 @@ def render(subs: list[dict], schema: dict, content_dir: Path,
   </div>
 
 {intro_html}
-{_wizard_html()}
+{_wizard_html(schema)}
 {form_html}
 {how_html}
 {_config_island(schema)}

@@ -10,12 +10,13 @@ Runs the generator into a temp workspace and verifies the wizard layer on
   script can move focus to it on entry;
 * every card is a real ``<button type="button">`` (not a div), its emoji
   icon is ``aria-hidden`` (the visible title + description is the
-  accessible name), and its ``data-value`` is schema-legal: step 1 maps to
-  conservative VRAM tiers (t2/t3/t5 + "" for "Not sure" + the "mac"
-  sentinel), the Mac follow-up step (robustness FIX 5) maps the unified
-  memory sizes 16/32/48/64/96/128+ GB to t2/t4/t5/t5/t6/t6, step 2 to the
-  schema's use-case categories (+ "" for "Just exploring"), step 3 to the
-  four priority values;
+  accessible name), and its ``data-value`` is schema-legal: step 1 carries
+  ONE CARD PER SCHEMA TIER BAND (P0 FIX 3 — generated from the schema, in
+  band order, titles = the tier labels) plus the "" "Not sure" and "mac"
+  sentinel cards, the Mac follow-up step (robustness FIX 5) maps the
+  unified memory sizes 16/32/48/64/96/128+ GB to t2/t4/t5/t5/t6/t6, step 2
+  to the schema's use-case categories (+ "" for "Just exploring"), step 3
+  to the four priority values;
 * the skip / refine / reset controls exist (the wizard is skippable for
   returning users; "Refine your search" opens the advanced options;
   "Start over" resets), and the form's ``<details>`` carries
@@ -110,22 +111,32 @@ class TestWizardPage(unittest.TestCase):
         values = re.findall(
             r'<button type="button" class="wizard-card" '
             r'data-value="([^"]*)">', text)
-        self.assertEqual(len(values), 20,
-                         "expected 20 wizard cards (5 + 6 mac + 5 + 4)")
+        # P0 FIX 3: step 1 carries one card per schema tier band (6 today)
+        # + the Mac sentinel + "Not sure" = 8; the mac follow-up (6),
+        # step 2 (5), and step 3 (4) are unchanged -> 23 total.
+        n_step1 = len(schema["tiers"]) + 2
+        self.assertEqual(len(values), n_step1 + 15,
+                         f"expected {n_step1 + 15} wizard cards "
+                         f"({n_step1} step1 + 6 mac + 5 + 4)")
 
-        step1, mac, step2, step3 = (values[:5], values[5:11],
-                                    values[11:16], values[16:])
+        step1 = values[:n_step1]
+        mac = values[n_step1:n_step1 + 6]
+        step2 = values[n_step1 + 6:n_step1 + 11]
+        step3 = values[n_step1 + 11:]
 
-        # Step 1: conservative VRAM mapping — a tap never promises more
-        # than the card describes (gaming -> t2, high-end -> t3,
-        # multi-GPU/server -> t5) + "" for "Not sure" + the "mac"
-        # sentinel (FIX 5: the Mac tap opens the unified-memory
-        # follow-up instead of hardcoding a tier).
+        # Step 1 (P0 FIX 3): EVERY tier band gets a card, in schema order —
+        # the old set mapped "Gaming GPU · 8-24 GB" to t2 only, so an 8/12
+        # GB card owner (the $300-GPU newcomer) was told "In your 16-23 GB
+        # class" and shown setups that do not fit, and a 32 GB RTX 5090
+        # owner landed in t3. Under-16-GB (t1), 32-47 GB (t4) and 96+ GB
+        # (t6) had no card at all.
+        self.assertEqual(
+            [v for v in step1 if v not in ("", "mac")],
+            [t["id"] for t in schema["tiers"]],
+            "step 1 must carry one card per schema tier band, in schema order")
         self.assertIn("", step1, "'Not sure' card must carry the empty value")
         self.assertIn("mac", step1,
                       "'Mac' card must carry the mac sentinel (no tier)")
-        self.assertEqual(set(step1) - {"", "mac"}, {"t2", "t3", "t5"},
-                         "step 1 tiers must be the conservative mapping")
         self.assertTrue(set(step1) <= tiers | {"", "mac"})
 
         # The Mac follow-up (FIX 5): every value is a schema-legal tier —
@@ -146,6 +157,31 @@ class TestWizardPage(unittest.TestCase):
         # Step 3: exactly the four priority values the form offers.
         self.assertEqual(sorted(step3),
                          sorted(["speed", "quality", "context", "balanced"]))
+
+    def test_step1_card_titles_are_the_schema_tier_labels(self):
+        # P0 FIX 3: the step-1 cards are GENERATED from the schema
+        # (tools/site/pages/recommend.py::_wizard_tier_cards), so each
+        # title IS the tier's label and the card can never drift from the
+        # form's own tier select. An 8 GB owner taps "Under 16 GB" -> t1;
+        # a 32 GB owner taps "32-47 GB" -> t4.
+        text = self._page()
+        schema = load_json("tools/schema.json")
+        span = text[text.index('id="wizard-step-1"'):
+                    text.index('id="wizard-step-mac"')]
+        pairs = re.findall(
+            r'data-value="(t\d)"[^>]*>\s*<span class="icon"[^>]*>[^<]*</span>'
+            r'\s*<span class="wizard-card-title">([^<]+)</span>', span)
+        self.assertEqual(
+            {title: value for value, title in pairs},
+            {t["label"]: t["id"] for t in schema["tiers"]},
+            "step 1 titles must be the schema tier labels, one per band")
+        # The descriptions carry example cards so a newcomer can
+        # self-classify without specs (the titles alone are ranges).
+        descs = re.findall(
+            r'<span class="wizard-card-desc">([^<]+)</span>', span)
+        self.assertEqual(len(descs), len(schema["tiers"]) + 2)
+        for d in descs:
+            self.assertTrue(d.strip(), "every card needs a description")
 
     def test_mac_asks_for_unified_memory(self):
         # Robustness FIX 5: the wizard's Mac option maps to the user's
@@ -183,11 +219,13 @@ class TestWizardPage(unittest.TestCase):
 
     def test_every_card_icon_is_aria_hidden(self):
         text = self._page()
+        schema = load_json("tools/schema.json")
         icons = re.findall(
             r'<button type="button" class="wizard-card" data-value="[^"]*">\n'
             r'\s*<span class="icon" aria-hidden="true">[^<]+</span>', text)
-        self.assertEqual(len(icons), 20,
-                         "every card's emoji must be aria-hidden")
+        self.assertEqual(len(icons), len(schema["tiers"]) + 17,
+                         "every card's emoji must be aria-hidden "
+                         "(step1 bands + mac + not-sure + 6 mac step + 5 + 4)")
 
     # --- skip / refine / reset controls ----------------------------------
     def test_wizard_is_skippable(self):

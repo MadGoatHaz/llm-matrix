@@ -77,20 +77,35 @@
       <h2 id="wizard-step-1-title" tabindex="-1">What do you have?</h2>
       <p class="wizard-sub">Pick the hardware you'd run a model on — no specs needed.</p>
       <div class="wizard-cards" role="group" aria-label="Your hardware">
+        <button type="button" class="wizard-card" data-value="t1">
+          <span class="icon" aria-hidden="true">🎮</span>
+          <span class="wizard-card-title">Under 16 GB</span>
+          <span class="wizard-card-desc">Small cards · e.g. RTX 3060 12 GB, Steam Deck</span>
+        </button>
         <button type="button" class="wizard-card" data-value="t2">
           <span class="icon" aria-hidden="true">🎮</span>
-          <span class="wizard-card-title">Gaming GPU</span>
-          <span class="wizard-card-desc">NVIDIA or AMD · 8–24 GB</span>
+          <span class="wizard-card-title">16–23 GB</span>
+          <span class="wizard-card-desc">Mainstream · e.g. RTX 4060 Ti 16 GB, RX 7800 XT</span>
         </button>
         <button type="button" class="wizard-card" data-value="t3">
           <span class="icon" aria-hidden="true">🚀</span>
-          <span class="wizard-card-title">High-end GPU</span>
-          <span class="wizard-card-desc">24–48 GB of video memory</span>
+          <span class="wizard-card-title">24–31 GB</span>
+          <span class="wizard-card-desc">High-end · e.g. RTX 3090, RTX 4090</span>
+        </button>
+        <button type="button" class="wizard-card" data-value="t4">
+          <span class="icon" aria-hidden="true">🚀</span>
+          <span class="wizard-card-title">32–47 GB</span>
+          <span class="wizard-card-desc">Dual-GPU / pro · e.g. RTX 5090, 2× RTX 5060 Ti</span>
         </button>
         <button type="button" class="wizard-card" data-value="t5">
           <span class="icon" aria-hidden="true">🖥️</span>
-          <span class="wizard-card-title">Multi-GPU / Server</span>
-          <span class="wizard-card-desc">48 GB and up</span>
+          <span class="wizard-card-title">48–95 GB</span>
+          <span class="wizard-card-desc">Workstation · e.g. RTX 6000 Ada, 2× R9700</span>
+        </button>
+        <button type="button" class="wizard-card" data-value="t6">
+          <span class="icon" aria-hidden="true">🖥️</span>
+          <span class="wizard-card-title">96+ GB</span>
+          <span class="wizard-card-desc">Server-class · e.g. MI300X, 8-GPU rig</span>
         </button>
         <button type="button" class="wizard-card" data-value="mac">
           <span class="icon" aria-hidden="true">🍎</span>

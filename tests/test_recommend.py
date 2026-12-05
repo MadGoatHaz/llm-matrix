@@ -169,6 +169,26 @@ class TestRecommendPage(unittest.TestCase):
             text,
             r'<option value="" disabled selected>.*?</option>')
 
+    def test_fit_gate_uses_the_tier_floor_not_a_midpoint(self):
+        # P0 FIX 3 point 4: the wizard maps a card to a tier BAND, so the
+        # engine's fit gate must respect the user's ACTUAL VRAM — the
+        # band's LOWER bound (the only amount a range user is guaranteed
+        # to have), never a midpoint. A t4 user (32-47 GB) sitting at the
+        # bottom has 32 GB; a midpoint gate (40) would show them setups
+        # estimated at 40 GB that do not fit their card.
+        js = (ROOT / "js" / "recommend.js").read_text(encoding="utf-8")
+        self.assertIn("function vramCeiling", js)
+        idx = js.index("function vramCeiling")
+        end = js.index("\n    }", idx)
+        body = js[idx:end]
+        self.assertIn("tier.range[0]", body,
+                      "the gate must use the tier's LOWER bound")
+        self.assertNotIn("range[1]", body,
+                         "the gate must not use the band ceiling")
+        self.assertNotIn("/ 2", body,
+                         "the gate must not average the band (a midpoint "
+                         "promises VRAM the user may not have)")
+
     # --- script loading order -----------------------------------------
     def test_extra_script_loaded_after_main(self):
         text = self._page()
