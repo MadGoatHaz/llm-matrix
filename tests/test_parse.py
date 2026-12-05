@@ -893,6 +893,192 @@ class TestSpeedLabelDecomposition(unittest.TestCase):
         self.assertEqual(self.parse.speed_context_note(""), "")
 
 
+class TestEngineModeInference(unittest.TestCase):
+    """Wave 1A Enhancement B: 55/66 submissions left engine_mode empty;
+    several carry unambiguous mode context in their OWN text. Inference is
+    conservative by design — a signal must be stated, never inferred from a
+    bare GPU mention or a component-level drive listing, and anything
+    ambiguous stays empty (validate.py's data-gap note flags the empties)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def infer(self, hardware, notes, backend=""):
+        return self.parse.infer_engine_mode(hardware, notes, backend)
+
+    def test_unified_memory_is_hybrid(self):
+        self.assertEqual(
+            self.infer("MacBook Pro M4 Max, 128 GB unified memory, "
+                       "soldered NVMe", "Runs large-context agents"),
+            "Hybrid (VRAM+RAM)")
+
+    def test_apple_silicon_without_the_word_unified(self):
+        # M-series chip + "on the Mac": unified memory is a hardware fact
+        # of Apple Silicon, not a user claim (post 76's shape).
+        self.assertEqual(
+            self.infer("M5 Pro 15c CPU/16c GPU",
+                       "Splash engine 1.7.2 ... on the Mac", "Other"),
+            "Hybrid (VRAM+RAM)")
+
+    def test_macos_mention_alone_is_not_hardware(self):
+        # "macOS" is a platform mention — \bmac\b cannot match inside it,
+        # and no Apple-Silicon hardware marker is present.
+        self.assertEqual(self.infer("2x RTX 5060 Ti 16GB",
+                                    "built on macOS, runs local models"),
+                         "")
+
+    def test_ssd_serving_tier_is_plus_ssd(self):
+        # Post 26's shape: experts in VRAM, rest in RAM, lookup table on
+        # NVMe — three tiers.
+        self.assertEqual(
+            self.infer("1x RTX 4090 24GB, Samsung 990 Pro NVMe (PCIe 4.0)",
+                       "125B MoE hybrid: 6892 experts in VRAM, rest in RAM, "
+                       "lookup table on NVMe", "Strata"),
+            "Hybrid (VRAM+RAM+SSD)")
+        self.assertEqual(
+            self.infer("2x R9700 32GB",
+                       "experts host-backed in RAM; PLE table served "
+                       "from SSD", "vLLM"),
+            "Hybrid (VRAM+RAM+SSD)")
+
+    def test_hardware_drive_listing_is_not_a_serving_tier(self):
+        # An installed NVMe drive named in the hardware field, with no
+        # serving language anywhere, is not an SSD tier (posts 26/37's
+        # hardware lists "Samsung 990 Pro NVMe" as a component).
+        self.assertEqual(
+            self.infer("1x RTX 4090 24GB, Samsung 990 Pro NVMe",
+                       "chat profile, 1 slot, zero OOM across the log"),
+            "")
+
+    def test_no_disk_tier_negation_suppresses_ssd(self):
+        # Post 28: "Everything running in VRAM and system RAM, no disk
+        # tier" — the negation keeps it at the two-tier hybrid.
+        self.assertEqual(
+            self.infer("2 x R9700 32GB, Threadripper 3960X, 128GB DDR4",
+                       "Everything running in VRAM and system RAM, "
+                       "no disk tier", "Radiance"),
+            "Hybrid (VRAM+RAM)")
+
+    def test_cpu_only_declarations(self):
+        # Post 46's Epyc rig: "(no GPU)" + "run better on the CPU".
+        self.assertEqual(
+            self.infer("AMD Epyc 7543 (Milan, 32C/64T), LXC container "
+                       "with 128GB of RAM (no GPU)",
+                       "Needed to tweak some settings to make the model "
+                       "run better on the CPU", "Ollama"),
+            "CPU-only")
+        # Post 18 states the mode verbatim.
+        self.assertEqual(
+            self.infer("", "deepseek-v4.1-flash-colibri CPU-only inference "
+                       "using colibri", "Colibri"),
+            "CPU-only")
+
+    def test_pinned_ram_is_hybrid(self):
+        # Post 75's shape: "all 71.7 GiB of experts in pinned RAM".
+        self.assertEqual(
+            self.infer("2x RTX 5060 Ti 16GB + 96GB DDR5-6000",
+                       "all 71.7 GiB of experts in pinned RAM", "Strata"),
+            "Hybrid (VRAM+RAM)")
+
+    def test_hybrid_word_is_hybrid(self):
+        # Post 36: "figured this belongs in the hybrid bucket".
+        self.assertEqual(
+            self.infer("1x RTX 5080 16GB + 64GB DDR5-6400",
+                       "Running Flash-Next on a 16GB card with Strata, "
+                       "figured this belongs in the hybrid bucket",
+                       "Strata"),
+            "Hybrid (VRAM+RAM)")
+
+    def test_spilled_parameters_are_hybrid(self):
+        # Post 12_0: "Model parameters are spilled out to main memory
+        # (1024GB)" — explicit RAM offload, even though the GPU mention
+        # alone would say nothing.
+        self.assertEqual(
+            self.infer("RTX 5090 + IceLake Xeon",
+                       "Model parameters are spilled out to main memory "
+                       "(1024GB).", "llama.cpp"),
+            "Hybrid (VRAM+RAM)")
+
+    def test_vram_residency_is_vram_only(self):
+        for hw, notes in (
+            # Post 42_0: "all layers on GPU".
+            ("1x RX 6800 XT 16GB + Ryzen 7 7700X",
+             "llama-bench pp512 / tg128, 3 reps, all layers on GPU"),
+            # Post 42_1: "-ngl 99" = all layers to the GPU.
+            ("1x RX 6800 XT 16GB", "notes: -ngl 99 -fa 1 -ctk q8_0"),
+            # Post 8_1: "VRAM footprint".
+            ("Radeon VII 16GB HBM2 (gfx906)", "~5GB VRAM footprint"),
+            # Post 8_2: "weight residency".
+            ("Radeon VII 16GB HBM2 (gfx906)",
+             "13.8GB VRAM = nearly full weight residency on 16GB"),
+            # Post 8_4: "everything fits".
+            ("Radeon VII 16GB HBM2 (gfx906)",
+             "Fastest model tested; everything fits with massive KV "
+             "headroom"),
+            # Post 8_0: "fits 12.7GB" — the figure carries a decimal point
+            # and an unbroken digit-to-unit edge ("12.7GB").
+            ("Radeon VII 16GB HBM2 (gfx906), 32-core EPYC host, 67GB RAM",
+             "MoE A3B — fits 12.7GB incl. KV headroom"),
+        ):
+            with self.subTest(notes=notes[:40]):
+                self.assertEqual(self.infer(hw, notes), "VRAM-only")
+
+    def test_bare_memory_specs_are_not_offload_claims(self):
+        # "128Gb ram" / "67GB RAM" are capacity listings, not residency
+        # statements — the figure must sit in an in/into/pinned/host
+        # construction to count.
+        self.assertEqual(
+            self.infer("2 x w7900 + 128Gb ram",
+                       "used with the Qwen chat templates"),
+            "")
+        self.assertEqual(
+            self.infer("Radeon VII 16GB HBM2, 32-core EPYC host, 67GB RAM",
+                       "Thinking model — emits reasoning_content"),
+            "")
+
+    def test_system_memory_requirement_is_not_offload(self):
+        # Post 22: "~50GB of system memory required" — a requirement note,
+        # not a residency claim ("system RAM" is the offload term).
+        self.assertEqual(
+            self.infer("4x AMD v620",
+                       "~50GB of system memory required for it. Total KV "
+                       "capacity ~840k tokens", "vLLM"),
+            "")
+
+    def test_ambiguous_stays_empty(self):
+        # A 671B-class model on a 32 GB card with a SILENT notes field is
+        # doubt, not a signal (posts 12_1-17's shapes).
+        self.assertEqual(
+            self.infer("RTX 5090 + IceLake Xeon",
+                       "llama-server -m C:/work/hf/DeepSeek-R1.gguf "
+                       "-c 8192 -t 10 --parallel 1", "llama.cpp"),
+            "")
+        # The Steam Deck APU: "VRAM limbo" is the contributor's own doubt.
+        self.assertEqual(
+            self.infer("The original Steam Deck LCD 4GB VRAM , 16GB RAM in "
+                       "total (i.e. 4GB/12GB split)",
+                       "Am I doing VRAM limbo with this?", "Koboldcpp"),
+            "")
+        # Post 37's agentic profile: "all-VRAM" describes the ALTERNATIVE
+        # config in a comparison — not this entry's mode.
+        self.assertEqual(
+            self.infer("1x RTX 4090 24GB, Samsung 990 Pro NVMe",
+                       "6343 expert slots / 12.0 GB VRAM thanks to KV "
+                       "streaming (vs 1786 slots int8 all-VRAM)", "Strata"),
+            "")
+        # "Engine-picked placement" (posts 75_2/3) states no tier.
+        self.assertEqual(
+            self.infer("2x RTX 5060 Ti 16GB + 96GB DDR5-6000",
+                       "Engine-picked placement, int8 KV, 512K context "
+                       "(YaRN x2), no lossy flags", "Basalt"),
+            "")
+
+    def test_empty_input(self):
+        self.assertEqual(self.infer("", "", ""), "")
+        self.assertEqual(self.infer(None, None, None), "")
+
+
 class TestOsDriverEmission(unittest.TestCase):
     """os_driver is a schema canonical field (detail panel) — it must be
     extracted from the block and emitted on the entry (P0-3)."""

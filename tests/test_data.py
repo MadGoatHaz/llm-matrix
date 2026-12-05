@@ -137,6 +137,47 @@ class TestSubmissionsInvariants(unittest.TestCase):
                 self.assertIn(sub_id, by_id, f"{sub_id} missing from dataset")
                 self.assertEqual(by_id[sub_id]["backend"], want)
 
+    #: Wave 1A Enhancement B live guard: engine_mode inference. The audit
+    #: found the Strata/Basalt entries (and others) left empty although
+    #: their own text states the mode. These pins lock the inferred values
+    #: — including the entries that deliberately STAY empty (ambiguous by
+    #: design: a comparison mention, "Engine-picked placement", a bare
+    #: GPU mention, the Steam Deck APU). Historical posts, deterministic
+    #: re-parse — stable pins.
+    INFERRED_MODES = {
+        # Strata/Basalt (the audit's focus): stated tiers fill, ambiguous
+        # rows stay empty.
+        "post_26_kif_0": "Hybrid (VRAM+RAM+SSD)",  # "rest in RAM, lookup table on NVMe"
+        "post_36_yehya_karout_0": "Hybrid (VRAM+RAM)",  # "hybrid bucket"
+        "post_37_kif_0": "Hybrid (VRAM+RAM)",  # "Still hybrid ... pushed to RAM"
+        "post_37_kif_1": "",  # "all-VRAM" is a comparison, not this row's mode
+        "post_75_zandobob_0": "Hybrid (VRAM+RAM)",  # "experts in pinned RAM"
+        "post_75_zandobob_1": "Hybrid (VRAM+RAM)",  # "rest ... in pinned RAM"
+        "post_75_zandobob_2": "",  # "Engine-picked placement" states no tier
+        "post_75_zandobob_3": "",  # cross-reference only
+        # The other inference families (representatives):
+        "post_6_burhan_0": "Hybrid (VRAM+RAM)",  # explicit — normalize, not inference
+        "post_68_zandobob_0": "Hybrid (VRAM+RAM)",  # "48GB Unified Memory"
+        "post_76_zandobob_0": "Hybrid (VRAM+RAM)",  # M5 Pro / "on the Mac"
+        "post_18_manoreken2_0": "CPU-only",  # "CPU-only inference" verbatim
+        "post_46_mattlach_4": "CPU-only",  # "(no GPU)" + "on the CPU"
+        "post_8_s1ugh34d_0": "VRAM-only",  # "fits 12.7GB"
+        "post_42_f41n_0": "VRAM-only",  # "all layers on GPU"
+        "post_12_manoreken2_0": "Hybrid (VRAM+RAM)",  # "spilled out to main memory"
+        # Deliberately-empty representatives (ambiguous by design):
+        "post_5_digitalscream_0": "",  # silent notes + bare GPU mention
+        "post_22_sgtawesomesauce_0": "",  # "system memory" ≠ offload claim
+        "post_61_cse84_0": "",  # Steam Deck APU — "VRAM limbo" doubt
+    }
+
+    def test_engine_mode_inference_live(self):
+        by_id = {sub["id"]: sub for sub in self.subs}
+        for sub_id, want in self.INFERRED_MODES.items():
+            with self.subTest(id=sub_id):
+                self.assertIn(sub_id, by_id, f"{sub_id} missing from dataset")
+                self.assertEqual(
+                    (by_id[sub_id].get("engine_mode") or "").strip(), want)
+
     def test_no_template_rows_leaked(self):
         # The production detector (single source of truth): a row is a
         # leaked unfilled template only if ALL of its key fields are

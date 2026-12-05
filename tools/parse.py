@@ -1122,6 +1122,123 @@ def normalize_engine_mode(value):
     # 4. Fallback: no recognizable mode token — default to the GPU-backed mode.
     return "VRAM-only"
 
+
+# ---------------------------------------------------------------------------
+# Wave 1A (Enhancement B): engine_mode inference from hardware/backend context
+#
+# 55/66 submissions left engine_mode empty — the field is optional in the
+# template, and most contributors never fill it. Several entries nonetheless
+# carry UNAMBIGUOUS mode context in their own hardware/notes text: unified
+# memory ("48GB Unified Memory"), RAM-offload statements ("all 71.7 GiB of
+# experts in pinned RAM"), explicit VRAM residency ("all layers on GPU",
+# "-ngl 99"), or a declared CPU-only rig ("(no GPU)"). This module infers a
+# mode for those — and ONLY for those. The conservatism rule: when the text
+# gives no unambiguous signal (a bare GPU mention, a component-level NVMe
+# drive listing, a "~50GB of system memory required" note), the mode stays
+# empty rather than guessing. Entries with a non-empty engine_mode never
+# reach inference (normalize_engine_mode already owns those).
+# ---------------------------------------------------------------------------
+
+#: Apple-Silicon / unified-memory markers. On Apple Silicon there is no
+#: discrete VRAM — one unified pool serves CPU and GPU, i.e. the enum's
+#: "Hybrid (VRAM+RAM)" model (the same mapping normalize_engine_mode applies
+#: to an explicit "unified" mention). "macOS" alone is a platform mention,
+#: not a hardware marker, and deliberately does NOT match (\bmac\b cannot
+#: match inside "macOS").
+_APPLE_UNIFIED_RE = re.compile(
+    r"(?i)\bunified\b"
+    r"|\b(?:macbook|iMac|mac\s+mini|mac\s+pro|apple\s+silicon|mac)\b"
+    r"|\bm\d(?:\s?(?:pro|max|ultra))?\b"
+)
+#: A storage tier the MODEL COMPONENTS are served from ("lookup table on
+#: NVMe", "PLE table served from SSD"). A hardware listing that merely names
+#: an installed drive ("Samsung 990 Pro NVMe", "soldered NVMe") does NOT
+#: match — there is no serving preposition. An explicit negation ("no disk
+#: tier") suppresses the rule entirely.
+_SSD_SERVE_RE = re.compile(
+    r"(?i)(?:served|streamed|loaded|read|spilled|offloaded)\s+from\s+"
+    r"(?:an?\s+)?(?:ssd|nvme|disk)\b"
+    r"|\b(?:on|to)\s+(?:the\s+)?(?:ssd|nvme|disk)\b"
+)
+_SSD_NEGATED_RE = re.compile(
+    r"(?i)\bno\s+(?:disk|ssd|nvme)\s+(?:tier|layer)\b"
+    r"|\bwithout\s+(?:an?\s+)?(?:ssd|nvme|disk)\b"
+)
+#: RAM-residency / offload statements. Every form is an offload claim, never
+#: a bare memory spec: "67GB RAM", "128Gb ram", "128GB of RAM" (a capacity
+#: listing) do NOT match — the figure must sit in an "in/into/pinned/host"
+#: construction, or carry "system RAM"/"hybrid"/"offload".
+_RAM_OFFLOAD_RE = re.compile(
+    r"(?i)\bpinned\s+(?:host\s+)?ram\b"
+    r"|\bhost-backed\b"
+    r"|\bhost\s+ram\b"
+    r"|\bpushed\s+to\s+ram\b"
+    r"|\bsystem\s+ram\b"
+    r"|\brest(?:\s+of\s+the\s+[\w-]+\s+[\w-]+)?\s+in\s+(?:[\w-]+\s+){0,2}ram\b"
+    r"|\bin(?:to)?\s+(?:[\w-]+\s+){0,2}ram\b"
+    r"|\b(?:offload\w*|spill\w*)\b"
+    r"|\bhybrid\b"
+)
+#: An explicit CPU-only declaration ("(no GPU)", "run better on the CPU").
+_CPU_ONLY_RE = re.compile(
+    r"(?i)\bno\s+gpu\b|\bcpu-only\b|\bon\s+the\s+cpu\b"
+    r"|\bsystem\s+ram\s+only\b|\bpure\s+cpu\b"
+)
+#: Explicit VRAM-residency statements. "-ngl 99" is llama.cpp's "all layers
+#: to the GPU". The "fits" form takes a figure ("fits 12.7GB", "fits in
+#: 16GB of VRAM") — note there is deliberately NO \b before the unit: in
+#: "12.7GB" the digit and the "GB" share a word boundary-free edge, and a
+#: decimal point sits inside the figure. A puzzling observation ("VRAM used
+#: for both weights and context is smaller that weights file") is NOT a
+#: residency declaration and deliberately matches nothing.
+_VRAM_RESIDENCY_RE = re.compile(
+    r"(?i)\ball\s+layers\s+on\s+gpu\b"
+    r"|\b-?ngl\s*99\b"
+    r"|\bvram\s+footprint\b"
+    r"|\bweight\s+residency\b"
+    r"|\beverything\s+fits\b"
+    r"|\bfits\b\s+(?:in\s+|into\s+|around\s+|about\s+|~\s*)?[\d.,]+\s*"
+    r"(?:gb|gib|vram)\b"
+)
+
+
+def infer_engine_mode(hardware, notes, backend=""):
+    """Infer a schema-legal engine_mode for an EMPTY field, or "".
+
+    Signals, most specific first (first unambiguous match wins):
+
+    1. Apple Silicon / unified memory -> "Hybrid (VRAM+RAM)" (one pool,
+       no discrete VRAM — the enum's closest model);
+    2. model components served from an SSD/NVMe/disk tier (and no explicit
+       "no disk tier" negation) -> "Hybrid (VRAM+RAM+SSD)";
+    3. an explicit CPU-only declaration -> "CPU-only";
+    4. a RAM-residency / offload statement -> "Hybrid (VRAM+RAM)";
+    5. an explicit VRAM-residency statement -> "VRAM-only";
+    6. anything else -> "" (the field stays empty — guessing is worse than
+       missing data; validate.py's data-gap note already flags the empties).
+
+    The text scanned is the entry's OWN hardware + notes + backend: a
+    cross-reference ("Same rig as my Strata row") is not this entry's
+    signal, and a comparison ("vs 1786 slots int8 all-VRAM") is not a
+    residency claim either.
+    """
+    text = " ".join(filter(None, [str(hardware or ""), str(notes or ""),
+                                  str(backend or "")]))
+    if not text.strip():
+        return ""
+    if _APPLE_UNIFIED_RE.search(text):
+        return "Hybrid (VRAM+RAM)"
+    if _SSD_SERVE_RE.search(text) and not _SSD_NEGATED_RE.search(text):
+        return "Hybrid (VRAM+RAM+SSD)"
+    if _CPU_ONLY_RE.search(text):
+        return "CPU-only"
+    if _RAM_OFFLOAD_RE.search(text):
+        return "Hybrid (VRAM+RAM)"
+    if _VRAM_RESIDENCY_RE.search(text):
+        return "VRAM-only"
+    return ""
+
+
 def match_tag_key(tag_key, tag_id):
     """True when ``tag_id`` is the canonical curation key for this submission.
 
@@ -1405,6 +1522,28 @@ def main():
             else:
                 manual_count = len(manual_data)
                 submissions.extend(manual_data)
+
+    # Wave 1A (Enhancement B): engine_mode inference over the MERGED list
+    # (auto + manual entries alike). Only empty fields are touched — an
+    # explicit mode (however free-text) was already normalized by
+    # normalize_engine_mode in the entry builder. Conservative by design:
+    # infer_engine_mode returns "" unless the entry's own text carries an
+    # unambiguous signal, so a bare GPU mention or a component-level NVMe
+    # listing never invents a mode.
+    inferred_modes = 0
+    for entry in submissions:
+        if not (entry.get("engine_mode") or "").strip():
+            mode = infer_engine_mode(
+                (entry.get("hardware") or {}).get("description", ""),
+                entry.get("notes", ""),
+                entry.get("backend", ""),
+            )
+            if mode:
+                entry["engine_mode"] = mode
+                inferred_modes += 1
+    if inferred_modes:
+        print(f"✓ Inferred engine_mode for {inferred_modes} submission(s) "
+              f"from hardware/backend context")
 
     # Write output. `submissions` contains only real (non-template) entries,
     # so total_submissions and all stats below reflect real data only.
