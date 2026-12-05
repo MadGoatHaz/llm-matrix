@@ -36,6 +36,12 @@ from pathlib import Path
 from . import utils
 
 #: The current data API version (major.minor).
+#: 1.6 (2026-12-05): Wave 2A capture enhancements (additive): benchmark
+#: table extraction (parse.py Enhancement H) — submissions may carry a
+#: ``benchmarks`` list (a post's <table> markup mapped 1:1 onto its
+#: submissions), and the dataset gains a top-level ``post_benchmarks``
+#: list (tables that span submissions / have no submissions). Entries:
+#: {model, metric, value, unit?, quant?, context?, source_post}.
 #: 1.5 (2026-12-05): Wave 2A capture enhancements (additive): submissions
 #: may carry ``quality_verdict`` — a structured {polarity, text,
 #: source_post} community quality verdict extracted from the post's prose
@@ -48,7 +54,7 @@ from . import utils
 #: has_benchmark_data / has_hardware) were never part of the documented
 #: contract (the README specified only the envelope), so this publishes
 #: as additive under the same v1/ path.
-API_VERSION = "1.5"
+API_VERSION = "1.6"
 
 #: The published, versioned data directory (relative to the repo root).
 API_DIR = "data/api"

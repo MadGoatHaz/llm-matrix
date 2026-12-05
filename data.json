@@ -1,6 +1,6 @@
 {
-  "version": "1.5",
-  "generated_at": "2026-12-05T12:25:57.984108",
+  "version": "1.6",
+  "generated_at": "2026-12-05T12:29:32.198050",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_submissions": 67,
@@ -351,7 +351,97 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "benchmarks": [
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "decode_tps",
+          "value": "54.4",
+          "source_post": 8,
+          "quant": "I-Nano"
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "prefill_tps",
+          "value": "215",
+          "source_post": 8,
+          "quant": "I-Nano"
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "vram_peak",
+          "value": "12.7",
+          "source_post": 8,
+          "unit": "GB",
+          "quant": "I-Nano"
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "ttft_cold",
+          "value": "19.3",
+          "source_post": 8,
+          "unit": "s",
+          "quant": "I-Nano"
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "power_peak",
+          "value": "150",
+          "source_post": 8,
+          "unit": "W",
+          "quant": "I-Nano"
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "gpu_util",
+          "value": "99",
+          "source_post": 8,
+          "unit": "%",
+          "quant": "I-Nano"
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "niah_retrieval",
+          "value": "\u2013",
+          "context": "4k",
+          "source_post": 8
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "8k",
+          "source_post": 8
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "16k",
+          "source_post": 8
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "32k",
+          "source_post": 8
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "49k",
+          "source_post": 8
+        },
+        {
+          "model": "carnice-qwen3.6-moe-35b-a3b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "65k",
+          "source_post": 8
+        }
+      ]
     },
     {
       "id": "post_8_s1ugh34d_1",
@@ -407,7 +497,96 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "benchmarks": [
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "decode_tps",
+          "value": "86.7",
+          "source_post": 8,
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "prefill_tps",
+          "value": "408",
+          "source_post": 8,
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "vram_peak",
+          "value": "4.9",
+          "source_post": 8,
+          "unit": "GB",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "ttft_cold",
+          "value": "0.2 s (already loaded)",
+          "source_post": 8,
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "power_peak",
+          "value": "214",
+          "source_post": 8,
+          "unit": "W",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "gpu_util",
+          "value": "99",
+          "source_post": 8,
+          "unit": "%",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "4k",
+          "source_post": 8
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "8k",
+          "source_post": 8
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "16k",
+          "source_post": 8
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "32k",
+          "source_post": 8
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "49k",
+          "source_post": 8
+        },
+        {
+          "model": "gemma4-e4b-opus",
+          "metric": "niah_retrieval",
+          "value": "\u2013",
+          "context": "65k",
+          "source_post": 8
+        }
+      ]
     },
     {
       "id": "post_8_s1ugh34d_2",
@@ -463,7 +642,97 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "benchmarks": [
+        {
+          "model": "qwen3.8-27b",
+          "metric": "decode_tps",
+          "value": "13.9",
+          "source_post": 8,
+          "quant": "UD-Q2_K_XL"
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "prefill_tps",
+          "value": "79",
+          "source_post": 8,
+          "quant": "UD-Q2_K_XL"
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "vram_peak",
+          "value": "13.8",
+          "source_post": 8,
+          "unit": "GB",
+          "quant": "UD-Q2_K_XL"
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "ttft_cold",
+          "value": "4.4",
+          "source_post": 8,
+          "unit": "s",
+          "quant": "UD-Q2_K_XL"
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "power_peak",
+          "value": "233",
+          "source_post": 8,
+          "unit": "W",
+          "quant": "UD-Q2_K_XL"
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "gpu_util",
+          "value": "100",
+          "source_post": 8,
+          "unit": "%",
+          "quant": "UD-Q2_K_XL"
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "niah_retrieval",
+          "value": "\u2013",
+          "context": "4k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "8k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "16k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "32k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "49k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.8-27b",
+          "metric": "niah_retrieval",
+          "value": "\u2013 (server cap via RoPE not tested)",
+          "context": "65k",
+          "source_post": 8
+        }
+      ]
     },
     {
       "id": "post_8_s1ugh34d_3",
@@ -518,7 +787,97 @@
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
-      "tags": []
+      "tags": [],
+      "benchmarks": [
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "decode_tps",
+          "value": "84.4",
+          "source_post": 8,
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "prefill_tps",
+          "value": "490",
+          "source_post": 8,
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "vram_peak",
+          "value": "7.4",
+          "source_post": 8,
+          "unit": "GB",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "ttft_cold",
+          "value": "3.1",
+          "source_post": 8,
+          "unit": "s",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "power_peak",
+          "value": "268",
+          "source_post": 8,
+          "unit": "W",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "gpu_util",
+          "value": "93",
+          "source_post": 8,
+          "unit": "%",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "niah_retrieval",
+          "value": "\u2013",
+          "context": "4k",
+          "source_post": 8
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "8k",
+          "source_post": 8
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "niah_retrieval",
+          "value": "YES (native 16k cap)",
+          "context": "16k",
+          "source_post": 8
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "niah_retrieval",
+          "value": "\u2013",
+          "context": "32k",
+          "source_post": 8
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "niah_retrieval",
+          "value": "\u2013",
+          "context": "49k",
+          "source_post": 8
+        },
+        {
+          "model": "deepseek-r1-0528-qwen3-8b",
+          "metric": "niah_retrieval",
+          "value": "\u2013",
+          "context": "65k",
+          "source_post": 8
+        }
+      ]
     },
     {
       "id": "post_8_s1ugh34d_4",
@@ -578,7 +937,97 @@
         "polarity": "positive",
         "text": "Best \u201cleave always loaded\u201d generalist.",
         "source_post": 8
-      }
+      },
+      "benchmarks": [
+        {
+          "model": "qwen3.5-4b",
+          "metric": "decode_tps",
+          "value": "96.4",
+          "source_post": 8,
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "prefill_tps",
+          "value": "468",
+          "source_post": 8,
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "vram_peak",
+          "value": "5.4",
+          "source_post": 8,
+          "unit": "GB",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "ttft_cold",
+          "value": "5.0",
+          "source_post": 8,
+          "unit": "s",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "power_peak",
+          "value": "225",
+          "source_post": 8,
+          "unit": "W",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "gpu_util",
+          "value": "99",
+          "source_post": 8,
+          "unit": "%",
+          "quant": "Q4_K_M"
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "4k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "8k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "16k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "niah_retrieval",
+          "value": "YES",
+          "context": "32k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "niah_retrieval",
+          "value": "\u2013",
+          "context": "49k",
+          "source_post": 8
+        },
+        {
+          "model": "qwen3.5-4b",
+          "metric": "niah_retrieval",
+          "value": "YES (native 65k cap)",
+          "context": "65k",
+          "source_post": 8
+        }
+      ]
     },
     {
       "id": "post_12_manoreken2_0",
@@ -3686,6 +4135,1292 @@
       "tags": [
         "manual"
       ]
+    }
+  ],
+  "post_benchmarks": [
+    {
+      "model": "Strata",
+      "metric": "median_decode",
+      "value": "93.9",
+      "unit": "tok/s",
+      "source_post": 68
+    },
+    {
+      "model": "Basalt",
+      "metric": "median_decode",
+      "value": "124.2",
+      "unit": "tok/s",
+      "source_post": 68
+    },
+    {
+      "model": "Strata",
+      "metric": "prefill_tps",
+      "value": "2547",
+      "context": "32k",
+      "unit": "tok/s",
+      "source_post": 68
+    },
+    {
+      "model": "Basalt",
+      "metric": "prefill_tps",
+      "value": "3032",
+      "context": "32k",
+      "unit": "tok/s",
+      "source_post": 68
+    },
+    {
+      "model": "Strata",
+      "metric": "prefill_tps",
+      "value": "3078",
+      "context": "110k",
+      "unit": "tok/s",
+      "source_post": 68
+    },
+    {
+      "model": "Basalt",
+      "metric": "prefill_tps",
+      "value": "3468",
+      "context": "110k",
+      "unit": "tok/s",
+      "source_post": 68
+    },
+    {
+      "model": "Strata",
+      "metric": "draft_accept",
+      "value": "72.7",
+      "unit": "%",
+      "source_post": 68
+    },
+    {
+      "model": "Basalt",
+      "metric": "draft_accept",
+      "value": "75",
+      "unit": "%",
+      "source_post": 68
+    },
+    {
+      "model": "Strata",
+      "metric": "decode_tps",
+      "value": "93.9",
+      "source_post": 69
+    },
+    {
+      "model": "Strata",
+      "metric": "d1_d2_d3",
+      "value": "93.9 / 82.2 / 99.8",
+      "source_post": 69
+    },
+    {
+      "model": "Strata",
+      "metric": "draft_accept",
+      "value": "72.7",
+      "source_post": 69,
+      "unit": "%"
+    },
+    {
+      "model": "Strata",
+      "metric": "prefill_tps",
+      "value": "2,547",
+      "source_post": 69,
+      "context": "32k"
+    },
+    {
+      "model": "Strata",
+      "metric": "prefill_tps",
+      "value": "3,078",
+      "source_post": 69,
+      "context": "110k"
+    },
+    {
+      "model": "Strata",
+      "metric": "byte_identical_output_to_strata",
+      "value": "5/5, 10/10",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt",
+      "metric": "decode_tps",
+      "value": "124.2 (+32%)",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt",
+      "metric": "d1_d2_d3",
+      "value": "125.5 / 101.1 / 125.2",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt",
+      "metric": "draft_accept",
+      "value": "75.0",
+      "source_post": 69,
+      "unit": "%"
+    },
+    {
+      "model": "Basalt",
+      "metric": "prefill_tps",
+      "value": "3,032 (+19%)",
+      "source_post": 69,
+      "context": "32k"
+    },
+    {
+      "model": "Basalt",
+      "metric": "prefill_tps",
+      "value": "3,468 (+13%)",
+      "source_post": 69,
+      "context": "110k"
+    },
+    {
+      "model": "Basalt",
+      "metric": "byte_identical_output_to_strata",
+      "value": "4/5, 8/10",
+      "source_post": 69
+    },
+    {
+      "model": "NVFP4-Q8",
+      "metric": "decode_tps",
+      "value": "151.4 (+61%)",
+      "source_post": 69
+    },
+    {
+      "model": "NVFP4-Q8",
+      "metric": "d1_d2_d3",
+      "value": "151.4 / 116.6 / 155.1",
+      "source_post": 69
+    },
+    {
+      "model": "NVFP4-Q8",
+      "metric": "draft_accept",
+      "value": "79.3",
+      "source_post": 69,
+      "unit": "%"
+    },
+    {
+      "model": "NVFP4-Q8",
+      "metric": "prefill_tps",
+      "value": "3,489 (+37%)",
+      "source_post": 69,
+      "context": "32k"
+    },
+    {
+      "model": "NVFP4-Q8",
+      "metric": "prefill_tps",
+      "value": "4,285 (+39%)",
+      "source_post": 69,
+      "context": "110k"
+    },
+    {
+      "model": "NVFP4-Q8",
+      "metric": "byte_identical_output_to_strata",
+      "value": "2/5, 4/10",
+      "source_post": 69
+    },
+    {
+      "model": "NVFP4-DQ6_K",
+      "metric": "decode_tps",
+      "value": "156.8 (+67%)",
+      "source_post": 69
+    },
+    {
+      "model": "NVFP4-DQ6_K",
+      "metric": "d1_d2_d3",
+      "value": "156.9 / 131.7 / 159.1",
+      "source_post": 69
+    },
+    {
+      "model": "NVFP4-DQ6_K",
+      "metric": "draft_accept",
+      "value": "76.1",
+      "source_post": 69,
+      "unit": "%"
+    },
+    {
+      "model": "NVFP4-DQ6_K",
+      "metric": "prefill_tps",
+      "value": "3,496 (+37%)",
+      "source_post": 69,
+      "context": "32k"
+    },
+    {
+      "model": "NVFP4-DQ6_K",
+      "metric": "prefill_tps",
+      "value": "4,176 (+36%)",
+      "source_post": 69,
+      "context": "110k"
+    },
+    {
+      "model": "NVFP4-DQ6_K",
+      "metric": "byte_identical_output_to_strata",
+      "value": "1/5, 3/10",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "conformance",
+      "value": "pass",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "conformance",
+      "value": "fail tc-xml",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "conformance",
+      "value": "fail tc-xml",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "conformance",
+      "value": "pass",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "reasoning",
+      "value": "167/180",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "reasoning",
+      "value": "165/180",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "reasoning",
+      "value": "162/180",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "reasoning",
+      "value": "163/180",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "agentic_fix",
+      "value": "35/35",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "agentic_fix",
+      "value": "35/35",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "agentic_fix",
+      "value": "34/35",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "agentic_fix",
+      "value": "34/35",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "agentic_multitask",
+      "value": "3/3",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "agentic_multitask",
+      "value": "3/3",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "agentic_multitask",
+      "value": "3/3",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "agentic_multitask",
+      "value": "2/3",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "loop_battery",
+      "value": "38/40",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "loop_battery",
+      "value": "36/40",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "loop_battery",
+      "value": "29/40",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "loop_battery",
+      "value": "30/40",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "sleuth",
+      "value": "3/4",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "sleuth",
+      "value": "3/4",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "sleuth",
+      "value": "3/4",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "sleuth",
+      "value": "2/4",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "suite_wall_time",
+      "value": "133",
+      "unit": "min",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "suite_wall_time",
+      "value": "72",
+      "unit": "min",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "suite_wall_time",
+      "value": "209",
+      "unit": "min",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "suite_wall_time",
+      "value": "261 min (excluding a 17-min stall)",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "score",
+      "value": "167/180",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "score",
+      "value": "165/180",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "score",
+      "value": "162/180",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "score",
+      "value": "163/180",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "completion_tokens",
+      "value": "179K",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "completion_tokens",
+      "value": "178K",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "completion_tokens",
+      "value": "612K",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "completion_tokens",
+      "value": "599K",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "request_time",
+      "value": "31",
+      "unit": "min",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "request_time",
+      "value": "24",
+      "unit": "min",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "request_time",
+      "value": "124",
+      "unit": "min",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "request_time",
+      "value": "142",
+      "unit": "min",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "decode_tps",
+      "value": "99.0",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "decode_tps",
+      "value": "124.3",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "decode_tps",
+      "value": "88.7",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "decode_tps",
+      "value": "75.6",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "draft_accept",
+      "value": "72.9",
+      "unit": "%",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "draft_accept",
+      "value": "78.1",
+      "unit": "%",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "draft_accept",
+      "value": "73.3",
+      "unit": "%",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "draft_accept",
+      "value": "62.6",
+      "unit": "%",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "160k_200k_target",
+      "value": "found, 53 s",
+      "context": "160k",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "160k_200k_target",
+      "value": "found, 49 s",
+      "context": "160k",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "160k_200k_target",
+      "value": "found, 48 s",
+      "context": "160k",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "160k_200k_target",
+      "value": "found, 54 s",
+      "context": "160k",
+      "source_post": 69
+    },
+    {
+      "model": "Strata low",
+      "metric": "400k_500k_target",
+      "value": "found, 141 s (2,869 tok/s)",
+      "context": "400k",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt low",
+      "metric": "400k_500k_target",
+      "value": "found, 165 s (2,444 tok/s)",
+      "context": "400k",
+      "source_post": 69
+    },
+    {
+      "model": "Basalt xhigh",
+      "metric": "400k_500k_target",
+      "value": "found, 359 s (1,118 tok/s)",
+      "context": "400k",
+      "source_post": 69
+    },
+    {
+      "model": "Strata xhigh",
+      "metric": "400k_500k_target",
+      "value": "found, 141 s (2,867 tok/s)",
+      "context": "400k",
+      "source_post": 69
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "reasoning_180",
+      "value": "162",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "loop_40",
+      "value": "37",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "conflicting_opt",
+      "value": "7/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "pronoun_math",
+      "value": "6/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "160k_400k_read",
+      "value": "39 s / 128 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "decode_tps",
+      "value": "148.4",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "draft_accept",
+      "value": "78.0",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "DQ8 low t0.6",
+      "metric": "reasoning_tokens_time",
+      "value": "178K / 20 min",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "reasoning_180",
+      "value": "167",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "loop_40",
+      "value": "37",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "conflicting_opt",
+      "value": "6/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "pronoun_math",
+      "value": "7/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "160k_400k_read",
+      "value": "39 s / 131 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "decode_tps",
+      "value": "141.0",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "draft_accept",
+      "value": "76.0",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "DQ8 low t1.0",
+      "metric": "reasoning_tokens_time",
+      "value": "180K / 22 min",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "reasoning_180",
+      "value": "159",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "loop_40",
+      "value": "27",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "conflicting_opt",
+      "value": "0/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "pronoun_math",
+      "value": "3/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "160k_400k_read",
+      "value": "39 s / 131 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "decode_tps",
+      "value": "104.8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "draft_accept",
+      "value": "70.1",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "DQ8 xhigh",
+      "metric": "reasoning_tokens_time",
+      "value": "529K / 93 min",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "reasoning_180",
+      "value": "163",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "loop_40",
+      "value": "35",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "conflicting_opt",
+      "value": "6/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "pronoun_math",
+      "value": "5/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "160k_400k_read",
+      "value": "39 s / 121 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "decode_tps",
+      "value": "158.4",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "draft_accept",
+      "value": "77.9",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "DQ6_K low t0.6",
+      "metric": "reasoning_tokens_time",
+      "value": "213K / 23 min",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "reasoning_180",
+      "value": "166",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "loop_40",
+      "value": "32",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "conflicting_opt",
+      "value": "3/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "pronoun_math",
+      "value": "5/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "160k_400k_read",
+      "value": "39 s / 122 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "decode_tps",
+      "value": "149.6",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "draft_accept",
+      "value": "75.5",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "DQ6_K low t1.0",
+      "metric": "reasoning_tokens_time",
+      "value": "177K / 20 min",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "reasoning_180",
+      "value": "160",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "loop_40",
+      "value": "31",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "conflicting_opt",
+      "value": "1/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "pronoun_math",
+      "value": "6/8",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "160k_400k_read",
+      "value": "39 s / 122 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "decode_tps",
+      "value": "110.1",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "draft_accept",
+      "value": "69.7",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "DQ6_K xhigh",
+      "metric": "reasoning_tokens_time",
+      "value": "667K / 109 min",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "reasoning_180",
+      "value": "167",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "loop_40",
+      "value": "38",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "conflicting_opt",
+      "value": "7/8",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "pronoun_math",
+      "value": "7/8",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "160k_400k_read",
+      "value": "53 s / 141 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "decode_tps",
+      "value": "99.0",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "draft_accept",
+      "value": "72.9",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "Strata Q4 low t0.6",
+      "metric": "reasoning_tokens_time",
+      "value": "179K / 31 min",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t1.0",
+      "metric": "reasoning_180",
+      "value": "164",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t1.0",
+      "metric": "loop_40",
+      "value": "33",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t1.0",
+      "metric": "conflicting_opt",
+      "value": "6/8",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t1.0",
+      "metric": "pronoun_math",
+      "value": "3/8",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t1.0",
+      "metric": "decode_tps",
+      "value": "97.1",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low t1.0",
+      "metric": "draft_accept",
+      "value": "71.0",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "Strata Q4 low t1.0",
+      "metric": "reasoning_tokens_time",
+      "value": "184K / 33 min",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "reasoning_180",
+      "value": "165",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "loop_40",
+      "value": "36",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "conflicting_opt",
+      "value": "7/8",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "pronoun_math",
+      "value": "5/8",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "160k_400k_read",
+      "value": "49 s / 165 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "decode_tps",
+      "value": "124.3",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "draft_accept",
+      "value": "78.1",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "Basalt Q4 low t0.6",
+      "metric": "reasoning_tokens_time",
+      "value": "178K / 24 min",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "reasoning_180",
+      "value": "162",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "loop_40",
+      "value": "29",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "conflicting_opt",
+      "value": "0/8",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "pronoun_math",
+      "value": "5/8",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "160k_400k_read",
+      "value": "48 s / 359 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "decode_tps",
+      "value": "88.7",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "draft_accept",
+      "value": "73.3",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "Basalt Q4 xhigh",
+      "metric": "reasoning_tokens_time",
+      "value": "612K / 124 min",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "reasoning_180",
+      "value": "163",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "loop_40",
+      "value": "30",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "conflicting_opt",
+      "value": "0/8",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "pronoun_math",
+      "value": "6/8",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "needle",
+      "value": "2/2",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "160k_400k_read",
+      "value": "54 s / 141 s",
+      "source_post": 75,
+      "context": "160k"
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "decode_tps",
+      "value": "75.6",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "draft_accept",
+      "value": "62.6",
+      "source_post": 75,
+      "unit": "%"
+    },
+    {
+      "model": "Strata Q4 xhigh",
+      "metric": "reasoning_tokens_time",
+      "value": "599K / 142 min",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K",
+      "metric": "agentic_fix",
+      "value": "34/35 (easy 27/28, hard 7/7)",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8",
+      "metric": "agentic_fix",
+      "value": "35/35",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low",
+      "metric": "agentic_fix",
+      "value": "35/35",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low",
+      "metric": "agentic_fix",
+      "value": "35/35",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K",
+      "metric": "agentic_multitask",
+      "value": "3/3",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8",
+      "metric": "agentic_multitask",
+      "value": "3/3",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low",
+      "metric": "agentic_multitask",
+      "value": "3/3",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low",
+      "metric": "agentic_multitask",
+      "value": "3/3",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K",
+      "metric": "sleuth",
+      "value": "2/4",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8",
+      "metric": "sleuth",
+      "value": "3/4",
+      "source_post": 75
+    },
+    {
+      "model": "Basalt Q4 low",
+      "metric": "sleuth",
+      "value": "3/4",
+      "source_post": 75
+    },
+    {
+      "model": "Strata Q4 low",
+      "metric": "sleuth",
+      "value": "3/4",
+      "source_post": 75
+    },
+    {
+      "model": "DQ6_K",
+      "metric": "fix_multitask_wall_time",
+      "value": "7.0 + 4.0",
+      "unit": "min",
+      "source_post": 75
+    },
+    {
+      "model": "DQ8",
+      "metric": "fix_multitask_wall_time",
+      "value": "8.2 + 4.2",
+      "unit": "min",
+      "source_post": 75
     }
   ]
 }

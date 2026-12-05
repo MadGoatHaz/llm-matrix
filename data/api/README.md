@@ -34,13 +34,14 @@ Top level (all seven keys required):
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `version` | string | The API version (`major.minor`) — currently `1.5`. |
+| `version` | string | The API version (`major.minor`) — currently `1.6`. |
 | `generated_at` | string (ISO 8601) | When the pipeline last produced this dataset. |
 | `schema_version` | string | The `tools/schema.json` version the data was parsed against. |
 | `source_thread` | string (URL) | The forum thread the data came from. |
 | `total_submissions` | integer | Must equal `len(submissions)`. |
 | `skipped_templates` | integer | Unfilled template posts excluded from `submissions`. |
 | `submissions` | array | The records — see below. |
+| `post_benchmarks` | array | *(v1.6)* Benchmark entries recovered from the thread's `<table>` markup that do **not** map 1:1 onto submissions (row-oriented Strata-vs-Basalt suite tables, tables spanning several submissions, tables in posts with no submission block). Always present (empty when none); each entry carries its `source_post`. See `benchmarks` below for the entry shape. |
 
 Each submission record (21-key canonical shape; the full formal definition
 is [`v1/schema.json`](v1/schema.json)):
@@ -64,6 +65,7 @@ is [`v1/schema.json`](v1/schema.json)):
 | `engine_mode` | string | `""` (unreported) / `VRAM-only` / `Hybrid (VRAM+RAM)` / `Hybrid (VRAM+RAM+SSD)` / `CPU+GPU` / `CPU-only`. |
 | `notes` | string | The submitter's notes. |
 | `quality_verdict` | object | *(optional, v1.5)* Structured community quality verdict: `{polarity, text, source_post}`. `polarity` is `positive` / `negative` / `comparative` / `mixed`; `text` is the verbatim verdict sentence(s) from the post's prose or the submission's own notes; `source_post` is the forum post number. Present only when a verdict is attributable to this submission — unattributable verdicts are flagged in `notes` with a `[VERDICT?]` marker for human review instead. |
+| `benchmarks` | array | *(optional, v1.6)* Structured measurements recovered from the post's `<table>` markup when a column-oriented table maps 1:1 onto this post's submissions in block order (post 8's 5-model matrix + NIAH ladder): `{model, metric, value, unit?, quant?, context?, source_post}`. `metric` is a normalized key (`decode_tps`, `prefill_tps`, `vram_peak`, `ttft_cold`, `power_peak`, `gpu_util`, `draft_accept`, `niah_retrieval`, …) or a deterministic slug of the column header; `value` is the verbatim cell (a figure+unit cell splits into `value`+`unit`); `context` carries a depth (`32k`) or a NIAH rung. Tables that don't map 1:1 land in the top-level `post_benchmarks`. Community-reported, not lab-measured. |
 | `confidence` | string | `op-verified` / `community-verified` / `community-reported` / `unverified`. |
 | `lifecycle` | string | `current` / `watch` / `superseded` / `discontinued`. |
 | `highlight` | boolean | Curator flag. |
@@ -182,6 +184,21 @@ conformance check of `data.json` against the schema on every CI run.
 
   ### Changelog
 
+  - **v1.6 — 2026-12-05** — Wave 2A capture enhancements (additive):
+    **benchmark table extraction**. Discourse `<table>` markup in data
+    threads was 100% lost by the HTML stripper (cells collapsed into an
+    unpunctuated prose line). `tools/parse.py` now recovers benchmark
+    tables conservatively — a table is extracted only when it clearly
+    maps to measurable metrics (≥2 metric column headers, or ≥2 metric
+    row labels, or ≥50% metric cells, or the NIAH shape), and only with
+    a determinable orientation. Column-oriented tables that map 1:1 onto
+    a post's submissions (row count + per-row model match) attach a
+    `benchmarks` list to each submission; every other benchmark table
+    banks into the new top-level `post_benchmarks` list (row-oriented
+    suite comparisons, tables spanning submissions, tables in posts
+    without submissions). Changelog-style tables (Section|Change) and
+    server-version tables are refused by the gate. Entries are
+    `{model, metric, value, unit?, quant?, context?, source_post}`.
   - **v1.5 — 2026-12-05** — Wave 2A capture enhancements (additive):
     submissions may carry **`quality_verdict`** — a structured
     `{polarity, text, source_post}` community quality verdict extracted

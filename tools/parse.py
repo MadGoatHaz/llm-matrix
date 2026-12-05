@@ -1804,6 +1804,346 @@ def attach_quality_verdicts(built, post_num, schema):
             _mark_verdict_in_notes(entry, v["text"])
 
 
+# ---------------------------------------------------------------------------
+# Wave 2A (Enhancement H): Discourse benchmark table extraction
+#
+# Discourse <table> markup in data threads is 100% lost by strip_html (the
+# cells collapse into an unpunctuated prose line). Post 8 carries a 5-model
+# benchmark matrix + a NIAH (needle-in-a-haystack) context ladder; #68/
+# #69/#75 carry Strata-vs-Basalt suite tables. This module recovers them as
+# structured entries: ``{model, metric, value, unit?}`` (+ optional quant /
+# context / source_post).
+#
+# Conservatism (audit rule 4): a table is extracted only when it clearly
+# maps to measurable metrics —
+#   * a GATE: >=2 metric column headers, or >=2 metric row labels, or >=50%
+#     of data cells matching a metric pattern (figure+unit / N/M score /
+#     YES-NO / pass-fail), or the NIAH shape (a "model" header + >=3 depth
+#     columns + YES/- cells). Changelog tables (Section|Change — posts 19/
+#     29) and server-version tables (post 69's first table) fail the gate;
+#   * an ORIENTATION: column-oriented (rows = models/lanes, headers =
+#     metrics) needs >=2 metric headers; row-oriented (rows = metric
+#     labels, headers = arms/variants) needs >=2 metric row labels, or an
+#     empty corner header (the row-label-table signature). Anything else
+#     is refused rather than guessed (post 69's Task/Probe tables).
+#
+# Attachment: a column-oriented table whose row count equals the post's
+# submission count AND whose every row label matches its positional
+# submission (normalized substring or >=50% token overlap) attaches its
+# entries to each submission (``benchmarks``). Every other table — row-
+# oriented, spanning multiple submissions, or in a post with no
+# submissions — becomes a post-level entry in ``post_benchmarks`` (the
+# dataset's top-level list, keyed by source_post).
+# ---------------------------------------------------------------------------
+
+_TABLE_RE = re.compile(r"(?is)<table[^>]*>(.*?)</table>")
+_TABLE_ROW_RE = re.compile(r"(?is)<tr[^>]*>(.*?)</tr>")
+_TABLE_CELL_RE = re.compile(r"(?is)<t[hd][^>]*>(.*?)</t[hd]>")
+_TABLE_TAG_RE = re.compile(r"(?s)<[^>]+>")
+
+
+def _cell_text(raw):
+    """A table cell's text: inner tags stripped, entities decoded,
+    whitespace collapsed."""
+    text = _TABLE_TAG_RE.sub("", raw)
+    for ent, ch in (("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
+                    ("&quot;", '"'), ("&#39;", "'"), ("&nbsp;", " ")):
+        text = text.replace(ent, ch)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def extract_html_tables(cooked):
+    """Parse the ``<table>`` elements of a post's cooked HTML.
+
+    Returns ``[{"headers": [str, ...], "rows": [[str, ...], ...]}, ...]``.
+    A table without ``<thead>`` uses its first row as headers (Discourse
+    always writes thead for well-formed tables; the fallback keeps a
+    hand-written table parseable).
+    """
+    tables = []
+    for tm in _TABLE_RE.finditer(cooked or ""):
+        body = tm.group(1)
+        thead = re.search(r"(?is)<thead[^>]*>(.*?)</thead>", body)
+        tbody = re.search(r"(?is)<tbody[^>]*>(.*?)</tbody>", body)
+        header_rows, data_rows = [], []
+        if thead:
+            header_rows = _TABLE_ROW_RE.findall(thead.group(1))
+        if tbody:
+            data_rows = _TABLE_ROW_RE.findall(tbody.group(1))
+        else:
+            rest = body
+            if thead:
+                rest = rest.replace(thead.group(0), "")
+            data_rows = _TABLE_ROW_RE.findall(rest)
+        headers = []
+        if header_rows:
+            headers = [_cell_text(c) for c in
+                       _TABLE_CELL_RE.findall(header_rows[0])]
+            data_rows = data_rows  # tbody rows follow the thead rows
+        elif data_rows:
+            # No thead: the first row is the header row.
+            headers = [_cell_text(c) for c in
+                       _TABLE_CELL_RE.findall(data_rows[0])]
+            data_rows = data_rows[1:]
+        rows = [[_cell_text(c) for c in _TABLE_CELL_RE.findall(r)]
+                for r in data_rows]
+        if headers and rows:
+            tables.append({"headers": headers, "rows": rows})
+    return tables
+
+#: A header/row-label that names a measurable metric. Covers the task's
+#: column patterns (model name, decode tps, prefill tps, VRAM, TTFT,
+#: power, context) plus the suite-table shapes (scores, acceptance, needle
+#: depth columns, wall time).
+_METRIC_LABEL_RE = re.compile(
+    r"(?i)(?:tok/s|tps|\bgb\b|\bmb\b|%|ttft|power|util|accept|score|time"
+    r"|vram|prefill|decode|\bdec\b|context|\bctx\b|needle|niah|wall"
+    r"|\d\s*/\s*\d+|/\s*180|/\s*40|\d+\s*[km]\b)")
+
+#: A data cell that is a measurement: a figure+unit, an N/M score, a
+#: YES/NO / dash / pass / fail result.
+_METRIC_CELL_RE = re.compile(
+    r"(?i)(?:\d+\s*/\s*\d+"
+    r"|\d+(?:\.\d+)?\s*(?:tok/s|tps|GB|MB|%|W|s|min|ms|K|M)\b"
+    r"|^(?:yes|no|pass|fail|–|—)\b)")
+
+#: A NIAH depth column header ("4k", "65k", ...).
+_DEPTH_HEADER_RE = re.compile(r"(?i)^\d+\s*[km]$")
+#: A depth prefix inside a header/label ("32K prefill tok/s", "160K ...").
+_DEPTH_PREFIX_RE = re.compile(r"(?i)^(\d+\s*[km])\b")
+#: A row-label header that introduces models/lanes (column-oriented).
+_ROW_LABEL_HEADERS = ("model", "lane", "arm", "instrument", "server")
+
+#: The metric aliases for the task's named column patterns (first match
+#: wins); everything else slugs its header/label.
+def _metric_alias(label):
+    low = label.lower()
+    if ("dec" in re.split(r"[^a-z]+", low) or "decode" in low) and (
+            "tok/s" in low or "tps" in low or re.search(r"\btok\b", low)):
+        return "decode_tps"
+    if "prefill" in low:
+        return "prefill_tps"
+    if "vram" in low:
+        return "vram_peak" if "peak" in low else "vram"
+    if "ttft" in low:
+        return "ttft_cold" if ("cold" in low or "load" in low) else "ttft"
+    if "power" in low:
+        return "power_peak" if "peak" in low else "power_w"
+    if "util" in low:
+        return "gpu_util"
+    if "accept" in low:
+        return "draft_accept"
+    return None
+
+
+def _metric_slug(label):
+    """The metric key for a header/row label: an alias when one fires,
+    else a deterministic slug (lowercase, non-alphanumerics -> "_")."""
+    alias = _metric_alias(label)
+    if alias:
+        return alias
+    slug = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
+    return slug or "metric"
+
+
+#: A cell that is exactly a figure + unit ("93.9 tok/s", "12.7 GB", "99%")
+#: splits into value + unit; anything richer ("124.2 (+32%)",
+#: "0.2 s (already loaded)", "found, 53 s") stays verbatim.
+_VALUE_UNIT_RE = re.compile(
+    r"^([\d.,+\-–%()\s/]+?)\s*(tok/s|tps|GB|MB|%|W|s|min|ms)$")
+
+
+def _split_value_unit(cell):
+    m = _VALUE_UNIT_RE.match(cell or "")
+    if m:
+        return m.group(1).strip(), m.group(2)
+    return (cell or "").strip(), ""
+
+
+def classify_benchmark_table(table):
+    """``"niah"`` / ``"column"`` / ``"row"`` / ``None`` (refused).
+
+    The gate and the orientation rules are documented in the section
+    header above. Refusal is the conservative default: a table that does
+    not CLEARLY map to measurable metrics is ignored.
+    """
+    headers = table["headers"]
+    rows = table["rows"]
+    if not headers or not rows:
+        return None
+
+    # NIAH shape: a model-ish first header, >=3 depth columns, and at
+    # least one YES/- style cell.
+    depth_cols = sum(1 for h in headers[1:] if _DEPTH_HEADER_RE.match(h))
+    if (headers[0].lower().startswith("model") and depth_cols >= 3
+            and any(_METRIC_CELL_RE.search(c) for r in rows for c in r)):
+        return "niah"
+
+    metric_headers = sum(1 for h in headers[1:]
+                         if _METRIC_LABEL_RE.search(h))
+    metric_labels = sum(1 for r in rows
+                        if r and _METRIC_LABEL_RE.search(r[0]))
+    data_cells = [c for r in rows for c in r[1:] if c]
+    metric_cells = sum(1 for c in data_cells if _METRIC_CELL_RE.search(c))
+
+    gate = (metric_headers >= 2 or metric_labels >= 2
+            or (data_cells and metric_cells / len(data_cells) >= 0.5))
+    if not gate:
+        return None
+
+    # Orientation.
+    if metric_headers >= 2 and metric_labels < 2:
+        return "column"
+    if metric_labels >= 2 and metric_headers < 2:
+        return "row"
+    if (metric_headers < 2 and metric_labels < 2
+            and not headers[0].strip()):
+        # An empty corner header is the row-label-table signature
+        # (post 68's Strata-vs-Basalt table, post 75's agentic table).
+        return "row"
+    return None  # orientation not determinable — refuse
+
+
+def benchmark_entries(table, orientation, post_num):
+    """The structured entries for one classified table.
+
+    Column/NIAH orientation: one entry list PER ROW (the attachment needs
+    the per-row grouping). Row orientation: a single flat list (the table
+    spans arms, not submissions).
+    """
+    headers = table["headers"]
+    rows = table["rows"]
+    entries = []
+
+    if orientation == "niah":
+        depths = [h for h in headers[1:] if _DEPTH_HEADER_RE.match(h)]
+        for row in rows:
+            label = row[0] if row else ""
+            row_entries = []
+            for depth in depths:
+                di = headers.index(depth)
+                value = row[di] if di < len(row) else ""
+                if not value:
+                    continue
+                value, unit = _split_value_unit(value)
+                e = {"model": label, "metric": "niah_retrieval",
+                     "value": value, "context": depth.lower(),
+                     "source_post": post_num}
+                if unit:
+                    e["unit"] = unit
+                row_entries.append(e)
+            entries.append(row_entries)
+        return entries
+
+    if orientation == "column":
+        quant_idx = next((i for i, h in enumerate(headers)
+                          if h.lower() == "quant"), None)
+        for row in rows:
+            label = row[0] if row else ""
+            quant = row[quant_idx] if (
+                quant_idx is not None and quant_idx < len(row)) else ""
+            row_entries = []
+            for i, header in enumerate(headers[1:], start=1):
+                # The quant column is row IDENTITY (kept as the entry's
+                # ``quant`` field), not a metric — never a metric entry.
+                if quant_idx is not None and i == quant_idx:
+                    continue
+                value = row[i] if i < len(row) else ""
+                if not value:
+                    continue
+                value, unit = _split_value_unit(value)
+                e = {"model": label, "metric": _metric_slug(header),
+                     "value": value, "source_post": post_num}
+                dm = _DEPTH_PREFIX_RE.match(header)
+                if dm:
+                    e["context"] = dm.group(1).lower()
+                if unit:
+                    e["unit"] = unit
+                if quant:
+                    e["quant"] = quant
+                row_entries.append(e)
+            entries.append(row_entries)
+        return entries
+
+    # Row orientation: first column = metric labels, other columns = arms.
+    for row in rows:
+        if not row:
+            continue
+        label = row[0]
+        metric = _metric_slug(label)
+        dm = _DEPTH_PREFIX_RE.match(label)
+        for i, arm in enumerate(headers[1:], start=1):
+            value = row[i] if i < len(row) else ""
+            if not value or not arm:
+                continue
+            value, unit = _split_value_unit(value)
+            e = {"model": arm, "metric": metric, "value": value}
+            if dm:
+                e["context"] = dm.group(1).lower()
+            if unit:
+                e["unit"] = unit
+            e["source_post"] = post_num
+            entries.append(e)
+    return entries
+
+
+def _norm_match_text(s):
+    """Lowercase alphanumeric-only form for row-label matching."""
+    return re.sub(r"[^a-z0-9]+", "", (s or "").lower())
+
+
+def _row_matches_entry(row_label, entry):
+    """True when a column-oriented table's row label refers to the
+    submission: a normalized substring, or >=50% of the label's tokens
+    (length >=2) found in the submission's model/backend/quant text."""
+    label_n = _norm_match_text(row_label)
+    sub_n = _norm_match_text(" ".join(filter(None, [
+        (entry.get("model") or {}).get("name", ""),
+        entry.get("backend", ""),
+        entry.get("quant", ""),
+    ])))
+    if not label_n or not sub_n:
+        return False
+    if label_n in sub_n or sub_n in label_n:
+        return True
+    toks = {t for t in re.split(r"[^a-z0-9]+", row_label.lower())
+            if len(t) >= 2}
+    if not toks:
+        return False
+    hits = sum(1 for t in toks if t in sub_n)
+    return hits / len(toks) >= 0.5
+
+
+def attach_benchmark_tables(post, built, post_benchmarks):
+    """Extract a post's <table> benchmarks and attach or bank them.
+
+    ``built`` is the post's ``(sub, entry)`` pairs in block order;
+    ``post_benchmarks`` is the dataset-level list this function extends
+    with the tables that do not attach 1:1 to submissions.
+    """
+    post_num = post.get("post_number", 0)
+    for table in extract_html_tables(post.get("cooked", "")):
+        orientation = classify_benchmark_table(table)
+        if orientation is None:
+            continue
+        grouped = benchmark_entries(table, orientation, post_num)
+        if orientation == "row":
+            post_benchmarks.extend(grouped)
+            continue
+        # Column / NIAH: attach per row only on a confident 1:1 mapping.
+        if len(grouped) != len(built) or not built:
+            post_benchmarks.extend(e for row in grouped for e in row)
+            continue
+        matched = all(
+            _row_matches_entry(row[0] if row else "", entry)
+            for row, (_sub, entry) in zip(table["rows"], built))
+        if not matched:
+            post_benchmarks.extend(e for row in grouped for e in row)
+            continue
+        for row_entries, (_sub, entry) in zip(grouped, built):
+            entry.setdefault("benchmarks", []).extend(row_entries)
+
+
 def match_tag_key(tag_key, tag_id):
     """True when ``tag_id`` is the canonical curation key for this submission.
 
@@ -1875,6 +2215,10 @@ def main():
     warnings = []
     skipped_templates = 0
     valid_backends = set(schema.get("backends", []))
+    # Wave 2A (Enhancement H): post-level benchmark entries — tables that
+    # do not map 1:1 onto the post's submissions (row-oriented comparison
+    # tables, tables spanning submissions, tables in posts without any).
+    post_benchmarks = []
 
     for post in posts:
         post_num = post.get("post_number", 0)
@@ -2048,6 +2392,12 @@ def main():
         # (the [VERDICT?] marker is prefixed in place inside the notes).
         attach_quality_verdicts(built, post_num, schema)
 
+        # Wave 2A (Enhancement H): Discourse <table> benchmark extraction.
+        # Runs on the built entries (the row-label match reads each entry's
+        # model/backend/quant); attached entries gain a "benchmarks" list,
+        # everything else banks into post_benchmarks.
+        attach_benchmark_tables(post, built, post_benchmarks)
+
         # Warnings (computed AFTER inheritance, so a block whose backend was
         # inherited is not falsely flagged as missing one).
         for entry in post_entries:
@@ -2128,7 +2478,11 @@ def main():
         "source_thread": "https://forum.level1techs.com/t/256443",
         "total_submissions": len(submissions),
         "skipped_templates": skipped_templates,
-        "submissions": submissions
+        "submissions": submissions,
+        # Wave 2A (Enhancement H): post-level benchmark entries from the
+        # thread's <table> markup (always present; [] when no table maps
+        # to a measurable benchmark).
+        "post_benchmarks": post_benchmarks,
     }
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -2156,6 +2510,9 @@ def main():
               f"(total {len(submissions)})")
     print(f"✓ Skipped {skipped_templates} template/placeholder submission(s)")
     print(f"✓ Queued {len(candidates)} prose-only candidate(s) for review")
+    attached_bench = sum(len(s.get("benchmarks", [])) for s in submissions)
+    print(f"✓ Thread tables: {attached_bench} benchmark entr(ies) attached "
+          f"to submissions, {len(post_benchmarks)} post-level")
     print(f"✓ Output: {OUTPUT}")
     print(f"✓ Candidates: {CANDIDATES}")
 

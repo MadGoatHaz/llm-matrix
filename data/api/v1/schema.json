@@ -50,9 +50,53 @@
       "items": {
         "$ref": "#/$defs/submission"
       }
+    },
+    "post_benchmarks": {
+      "type": "array",
+      "description": "Benchmark entries extracted from the thread's Discourse <table> markup that do not map 1:1 onto a submission (v1.6, Wave 2A Enhancement H): row-oriented comparison tables (Strata-vs-Basalt suites), tables spanning several submissions, and tables in posts that carry no submission block. Always present (empty when no such table exists); each entry carries its source_post.",
+      "items": {
+        "$ref": "#/$defs/benchmark_entry"
+      }
     }
   },
   "$defs": {
+    "benchmark_entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "metric", "value", "source_post"],
+      "description": "One structured measurement recovered from a thread table (v1.6). 'model' is the table's row label (column-oriented: a model/lane/arm) or the arm column header (row-oriented: the variant being compared); 'metric' is the normalized metric key (decode_tps / prefill_tps / vram_peak / ttft_cold / power_peak / gpu_util / draft_accept / niah_retrieval, or a deterministic slug of the header/row label); 'value' is the verbatim cell text (a figure+unit cell splits into value+unit); 'unit'/'quant'/'context' are optional (context carries a depth such as '32k' or a NIAH ladder rung). Community-reported, not lab-measured.",
+      "properties": {
+        "model": {
+          "type": "string",
+          "description": "The row label (model/lane/arm) or, for row-oriented tables, the arm column header — verbatim from the table."
+        },
+        "metric": {
+          "type": "string",
+          "description": "Normalized metric key: an alias (decode_tps, prefill_tps, vram, vram_peak, ttft, ttft_cold, power, power_peak, power_w, gpu_util, draft_accept, niah_retrieval) or a deterministic slug of the header/row label."
+        },
+        "value": {
+          "type": "string",
+          "description": "The cell's verbatim text — the bare figure when the cell is exactly figure+unit, otherwise the whole cell ('124.2 (+32%)', 'YES (native 16k cap)', 'found, 53 s')."
+        },
+        "unit": {
+          "type": "string",
+          "description": "The unit when the cell is exactly figure+unit (tok/s, GB, %, W, s, min, ms); absent otherwise."
+        },
+        "quant": {
+          "type": "string",
+          "description": "The row's quant, when the table carries a quant column (row identity, kept alongside the metrics)."
+        },
+        "context": {
+          "type": "string",
+          "description": "A context depth carried by the metric ('32k', '110k') or a NIAH ladder rung ('4k' ... '65k')."
+        },
+        "source_post": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "The forum post number the table came from."
+        }
+      }
+    },
     "submission": {
       "type": "object",
       "additionalProperties": false,
@@ -234,6 +278,13 @@
           },
           "required": ["polarity", "text", "source_post"],
           "additionalProperties": false
+        },
+        "benchmarks": {
+          "type": "array",
+          "description": "Benchmark entries extracted from the post's Discourse <table> markup (v1.6, Wave 2A Enhancement H). Present only when a column-oriented table maps 1:1 onto this post's submissions in block order (post 8's 5-model matrix + NIAH ladder); tables that span submissions or have no submissions land in the top-level 'post_benchmarks' instead.",
+          "items": {
+            "$ref": "#/$defs/benchmark_entry"
+          }
         },
         "confidence": {
           "type": "string",

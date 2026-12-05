@@ -1958,5 +1958,330 @@ class TestQualityVerdicts(unittest.TestCase):
             self.assertNotIn("(+32%)", t)
 
 
+# ---------------------------------------------------------------------------
+# Wave 2A (Enhancement H): Discourse benchmark table extraction.
+# The table constants below are FROZEN COPIES of the real markup from
+# data/raw/main_latest.json (posts 8, 68, 69) — the parser runs on the
+# actual Discourse HTML, not synthetic tables.
+# ---------------------------------------------------------------------------
+
+TABLE8_MATRIX = '<table>\n<thead>\n<tr>\n<th>model</th>\n<th>quant</th>\n<th>dec tok/s</th>\n<th>prefill tok/s</th>\n<th>VRAM peak</th>\n<th>cold-load TTFT</th>\n<th>power peak</th>\n<th>GPU util</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>carnice-qwen3.6-moe-35b-a3b</td>\n<td>I-Nano</td>\n<td><strong>54.4</strong></td>\n<td>215</td>\n<td>12.7 GB</td>\n<td>19.3 s</td>\n<td>150 W</td>\n<td>99%</td>\n</tr>\n<tr>\n<td>gemma4-e4b-opus</td>\n<td>Q4_K_M</td>\n<td><strong>86.7</strong></td>\n<td>408</td>\n<td>4.9 GB</td>\n<td>0.2 s (already loaded)</td>\n<td>214 W</td>\n<td>99%</td>\n</tr>\n<tr>\n<td>qwen3.8-27b</td>\n<td>UD-Q2_K_XL</td>\n<td><strong>13.9</strong></td>\n<td>79</td>\n<td>13.8 GB</td>\n<td>4.4 s</td>\n<td>233 W</td>\n<td>100%</td>\n</tr>\n<tr>\n<td>deepseek-r1-0528-qwen3-8b</td>\n<td>Q4_K_M</td>\n<td><strong>84.4</strong></td>\n<td>490</td>\n<td>7.4 GB</td>\n<td>3.1 s</td>\n<td>268 W</td>\n<td>93%</td>\n</tr>\n<tr>\n<td>qwen3.5-4b</td>\n<td>Q4_K_M</td>\n<td><strong>96.4</strong></td>\n<td>468</td>\n<td>5.4 GB</td>\n<td>5.0 s</td>\n<td>225 W</td>\n<td>99%</td>\n</tr>\n</tbody>\n</table>'
+TABLE8_NIAH = '<table>\n<thead>\n<tr>\n<th>model</th>\n<th>4k</th>\n<th>8k</th>\n<th>16k</th>\n<th>32k</th>\n<th>49k</th>\n<th>65k</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>carnice-qwen3.6-moe-35b-a3b</td>\n<td>–</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n</tr>\n<tr>\n<td>gemma4-e4b-opus</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>–</td>\n</tr>\n<tr>\n<td>qwen3.8-27b</td>\n<td>–</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>– (server cap via RoPE not tested)</td>\n</tr>\n<tr>\n<td>deepseek-r1-0528-qwen3-8b</td>\n<td>–</td>\n<td>YES</td>\n<td>YES (native 16k cap)</td>\n<td>–</td>\n<td>–</td>\n<td>–</td>\n</tr>\n<tr>\n<td>qwen3.5-4b</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>YES</td>\n<td>–</td>\n<td>YES (native 65k cap)</td>\n</tr>\n</tbody>\n</table>'
+TABLE68_SUITE = '<table>\n<thead>\n<tr>\n<th></th>\n<th>Strata</th>\n<th>Basalt</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Median Decode</td>\n<td>93.9 tok/s</td>\n<td>124.2 tok/s</td>\n</tr>\n<tr>\n<td>32K Prompt Prefill</td>\n<td>2547 tok/s</td>\n<td>3032 tok/s</td>\n</tr>\n<tr>\n<td>110K Prompt Prefill</td>\n<td>3078 tok/s</td>\n<td>3468 tok/s</td>\n</tr>\n<tr>\n<td>Draft acceptance</td>\n<td>72.7%</td>\n<td>75%</td>\n</tr>\n</tbody>\n</table>'
+TABLE69_INSTRUMENTS = '<table>\n<thead>\n<tr>\n<th>Instrument</th>\n<th>Strata low</th>\n<th>Basalt low</th>\n<th>Basalt xhigh</th>\n<th>Strata xhigh</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>conformance</td>\n<td>pass</td>\n<td><strong>fail tc-xml</strong></td>\n<td><strong>fail tc-xml</strong></td>\n<td>pass</td>\n</tr>\n<tr>\n<td>reasoning</td>\n<td><strong>167/180</strong></td>\n<td>165/180</td>\n<td>162/180</td>\n<td>163/180</td>\n</tr>\n<tr>\n<td>agentic-fix</td>\n<td>35/35</td>\n<td>35/35</td>\n<td>34/35</td>\n<td>34/35</td>\n</tr>\n<tr>\n<td>agentic-multitask</td>\n<td>3/3</td>\n<td>3/3</td>\n<td>3/3</td>\n<td>2/3</td>\n</tr>\n<tr>\n<td>loop-battery</td>\n<td><strong>38/40</strong></td>\n<td>36/40</td>\n<td>29/40</td>\n<td>30/40</td>\n</tr>\n<tr>\n<td>needle</td>\n<td>2/2</td>\n<td>2/2</td>\n<td>2/2</td>\n<td>2/2</td>\n</tr>\n<tr>\n<td>sleuth</td>\n<td>3/4</td>\n<td>3/4</td>\n<td>3/4</td>\n<td>2/4</td>\n</tr>\n<tr>\n<td>Suite wall time</td>\n<td>133 min</td>\n<td>72 min</td>\n<td>209 min</td>\n<td>261 min (excluding a 17-min stall)</td>\n</tr>\n</tbody>\n</table>'
+TABLE19_CHANGELOG = '<table>\n<thead>\n<tr>\n<th>Section</th>\n<th>Change</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Tiers</td>\n<td>Added Tier 2 (16-24GB). Renumbered to 6 total tiers.</td>\n</tr>\n<tr>\n<td>Matrix columns</td>\n<td>Added “Weight Precision” and “Status” (confidence) and “Lifecycle” columns</td>\n</tr>\n<tr>\n<td>GPU Quick-Lookup</td>\n<td>NEW — 40+ specific GPUs mapped to tiers</td>\n</tr>\n<tr>\n<td>Use-Case Index</td>\n<td>NEW — 10 task types cross-referenced to best models</td>\n</tr>\n<tr>\n<td>Supporting Software</td>\n<td>NEW — All-in-one apps, chat frontends, coding agents, agent frameworks, orchestration</td>\n</tr>\n<tr>\n<td>Hardware Notes</td>\n<td>Expanded AMD section (Radeon VII, 7900 XT/XTX, MI210/MI250/MI300X). Added Apple unified memory notes.</td>\n</tr>\n<tr>\n<td>Non-GGUF Guide</td>\n<td>Added Unsloth Desktop as Option D. Clarified vLLM launch commands.</td>\n</tr>\n<tr>\n<td>Models</td>\n<td>Added ukisai/Swift-1.5-Qwen3.8-27b and ukisai/Swift-1.5-Qwen3.8-Flash-Next across Tiers 2-6</td>\n</tr>\n<tr>\n<td>Community Data</td>\n<td>Formalized s1ugh34d (Radeon VII), digitalscream (R9700), Patrick_M (96GB LiteLLM), manoreken2 (1TB hybrid) submissions</td>\n</tr>\n<tr>\n<td>KV Cache Rule</td>\n<td>Added “Batch/Unattended Workloads” as acceptable quantization case</td>\n</tr>\n<tr>\n<td>Real-World Constraints</td>\n<td>NEW — power, thermals, PCIe, RAM, storage, OS maturity</td>\n</tr>\n<tr>\n<td>Changelog</td>\n<td>NEW — version tracking for future updates</td>\n</tr>\n<tr>\n<td>Post <span class="hashtag-raw">#2</span></td>\n<td>Added “Start Here” decision flow, Quick Submit (30-sec template), Backend Selection Guide</td>\n</tr>\n</tbody>\n</table>'
+TABLE69_SERVERS = '<table>\n<thead>\n<tr>\n<th>Server</th>\n<th>Version</th>\n<th>Quant</th>\n<th>MTP</th>\n</tr>\n</thead>\n<tbody>\n<tr>\n<td>Strata</td>\n<td>0.2.13.1</td>\n<td>Unsloth UD-Q4_K_XL GGUF</td>\n<td>Built-in</td>\n</tr>\n<tr>\n<td>Basalt</td>\n<td>0.3.2+57</td>\n<td>UD-Q4_K_XL (the above gguf, converted</td>\n<td>stock MTP layer</td>\n</tr>\n</tbody>\n</table>'
+
+class TestBenchmarkTables(unittest.TestCase):
+    """Wave 2A Enhancement H: <table> markup in data threads was 100% lost
+    (cells collapsed into an unpunctuated prose line). The extractor
+    recovers benchmark tables conservatively: a GATE (metric headers /
+    metric row labels / >=50% metric cells / the NIAH shape) and a
+    determinable ORIENTATION (column / row). Changelog tables and
+    server-version tables are refused; ambiguous orientations are
+    refused. Column-oriented tables that map 1:1 onto a post's submissions
+    attach per-row; everything else banks into post_benchmarks."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def _table(self, html, idx=0):
+        tables = self.parse.extract_html_tables(html)
+        self.assertGreaterEqual(len(tables), idx + 1)
+        return tables[idx]
+
+    # --- HTML parsing ---------------------------------------------------
+
+    def test_extract_html_tables_real_markup(self):
+        tables = self.parse.extract_html_tables(
+            "<p>LLM prose surround the benchmark</p>" + TABLE8_MATRIX
+            + TABLE8_NIAH)
+        self.assertEqual(len(tables), 2)
+        self.assertEqual(tables[0]["headers"],
+                         ["model", "quant", "dec tok/s", "prefill tok/s",
+                          "VRAM peak", "cold-load TTFT", "power peak",
+                          "GPU util"])
+        self.assertEqual(len(tables[0]["rows"]), 5)
+        # <strong> inside a cell is stripped; the text stays verbatim.
+        self.assertEqual(tables[0]["rows"][0][0], "carnice-qwen3.6-moe-35b-a3b")
+        self.assertEqual(tables[0]["rows"][0][2], "54.4")
+        self.assertEqual(tables[0]["rows"][4][0], "qwen3.5-4b")
+        # The NIAH ladder: model header + depth columns.
+        self.assertEqual(tables[1]["headers"][0], "model")
+        for h in tables[1]["headers"][1:]:
+            self.assertRegex(h, r"^\d+k$")
+        self.assertEqual(len(tables[1]["rows"]), 5)
+
+    def test_no_tables_is_empty(self):
+        self.assertEqual(self.parse.extract_html_tables("<p>prose</p>"), [])
+        self.assertEqual(self.parse.extract_html_tables(""), [])
+
+    # --- classification gate ---------------------------------------------
+
+    def test_classify_real_tables(self):
+        c = self.parse.classify_benchmark_table
+        self.assertEqual(c(self._table(TABLE8_MATRIX)), "column")
+        self.assertEqual(c(self._table(TABLE8_NIAH)), "niah")
+        self.assertEqual(c(self._table(TABLE68_SUITE)), "row")
+        # The instrument/score table: metric ROW labels (needle, wall
+        # time) + arm columns -> row-oriented.
+        self.assertEqual(c(self._table(TABLE69_INSTRUMENTS)), "row")
+        # Refused: the changelog table (Section|Change — prose cells).
+        self.assertIsNone(c(self._table(TABLE19_CHANGELOG)))
+        # Refused: the server-version table (Server|Version|Quant|MTP).
+        self.assertIsNone(c(self._table(TABLE69_SERVERS)))
+
+    def test_ambiguous_orientation_refused(self):
+        # A Task|arm-name table (post 69's agentic shape): metric-ish
+        # cells but no determinable orientation -> refused, not guessed.
+        html = ("<table><thead><tr><th>Task</th><th>Strata low</th>"
+                "<th>Basalt low</th></tr></thead><tbody>"
+                "<tr><td>cpufreq-driver</td><td>solved (3.6 min)</td>"
+                "<td>solved (3.0 min)</td></tr>"
+                "<tr><td>ingest-disk</td><td>solved (3.1 min)</td>"
+                "<td>solved (3.0 min)</td></tr>"
+                "</tbody></table>")
+        self.assertIsNone(
+            self.parse.classify_benchmark_table(self._table(html)))
+
+    def test_empty_corner_row_table_classified(self):
+        # An empty corner header is the row-label-table signature: score
+        # cells + arm columns -> row-oriented (post 75's agentic table).
+        html = ("<table><thead><tr><th></th><th>DQ6_K</th><th>DQ8</th>"
+                "</tr></thead><tbody>"
+                "<tr><td>agentic-fix</td><td>34/35</td><td>35/35</td></tr>"
+                "<tr><td>sleuth</td><td>2/4</td><td>3/4</td></tr>"
+                "<tr><td>fix + multitask wall time</td><td>7.0 + 4.0 min</td>"
+                "<td>8.2 + 4.2 min</td></tr>"
+                "</tbody></table>")
+        self.assertEqual(
+            self.parse.classify_benchmark_table(self._table(html)), "row")
+
+    # --- metric naming ----------------------------------------------------
+
+    def test_metric_aliases_and_slugs(self):
+        slug = self.parse._metric_slug
+        self.assertEqual(slug("dec tok/s"), "decode_tps")
+        self.assertEqual(slug("Decode tok/s (median)"), "decode_tps")
+        self.assertEqual(slug("Reasoning decode tok/s"), "decode_tps")
+        self.assertEqual(slug("32K prefill tok/s"), "prefill_tps")
+        self.assertEqual(slug("VRAM peak"), "vram_peak")
+        self.assertEqual(slug("cold-load TTFT"), "ttft_cold")
+        self.assertEqual(slug("power peak"), "power_peak")
+        self.assertEqual(slug("GPU util"), "gpu_util")
+        self.assertEqual(slug("Draft accept"), "draft_accept")
+        # No alias -> deterministic slug.
+        self.assertEqual(slug("conflicting-opt"), "conflicting_opt")
+        self.assertEqual(slug("Reasoning /180"), "reasoning_180")
+        self.assertEqual(slug("Byte-Identical Output to Strata"),
+                         "byte_identical_output_to_strata")
+
+    def test_value_unit_splitting(self):
+        su = self.parse._split_value_unit
+        self.assertEqual(su("93.9 tok/s"), ("93.9", "tok/s"))
+        self.assertEqual(su("12.7 GB"), ("12.7", "GB"))
+        self.assertEqual(su("99%"), ("99", "%"))
+        self.assertEqual(su("19.3 s"), ("19.3", "s"))
+        self.assertEqual(su("133 min"), ("133", "min"))
+        # Richer cells stay verbatim (no unit split).
+        self.assertEqual(su("124.2 (+32%)"), ("124.2 (+32%)", ""))
+        self.assertEqual(su("0.2 s (already loaded)"),
+                         ("0.2 s (already loaded)", ""))
+        self.assertEqual(su("found, 53 s"), ("found, 53 s", ""))
+        self.assertEqual(su("167/180"), ("167/180", ""))
+        self.assertEqual(su("YES (native 16k cap)"),
+                         ("YES (native 16k cap)", ""))
+
+    # --- entry generation (real markup) -----------------------------------
+
+    def test_column_entries_real_matrix(self):
+        grouped = self.parse.benchmark_entries(
+            self._table(TABLE8_MATRIX), "column", 8)
+        self.assertEqual(len(grouped), 5)
+        row0 = {e["metric"]: e for e in grouped[0]}
+        self.assertEqual(row0["decode_tps"]["value"], "54.4")
+        self.assertEqual(row0["prefill_tps"]["value"], "215")
+        self.assertEqual(row0["vram_peak"]["value"], "12.7")
+        self.assertEqual(row0["vram_peak"]["unit"], "GB")
+        self.assertEqual(row0["ttft_cold"]["value"], "19.3")
+        self.assertEqual(row0["ttft_cold"]["unit"], "s")
+        self.assertEqual(row0["power_peak"]["value"], "150")
+        self.assertEqual(row0["power_peak"]["unit"], "W")
+        self.assertEqual(row0["gpu_util"]["value"], "99")
+        self.assertEqual(row0["gpu_util"]["unit"], "%")
+        # The quant column is row IDENTITY (a field), never a metric.
+        self.assertNotIn("quant", row0)
+        self.assertEqual(row0["decode_tps"]["quant"], "I-Nano")
+        self.assertEqual(row0["decode_tps"]["source_post"], 8)
+        self.assertEqual(row0["decode_tps"]["model"],
+                         "carnice-qwen3.6-moe-35b-a3b")
+
+    def test_niah_entries_real_ladder(self):
+        grouped = self.parse.benchmark_entries(
+            self._table(TABLE8_NIAH), "niah", 8)
+        self.assertEqual(len(grouped), 5)
+        row0 = grouped[0]
+        self.assertEqual(len(row0), 6)
+        self.assertEqual([e["context"] for e in row0],
+                         ["4k", "8k", "16k", "32k", "49k", "65k"])
+        self.assertTrue(all(e["metric"] == "niah_retrieval" for e in row0))
+        self.assertEqual(row0[0]["value"], "\u2013")   # untested rung
+        self.assertEqual(row0[1]["value"], "YES")
+        # Annotated cells stay verbatim.
+        q27 = grouped[2]
+        self.assertIn("server cap", q27[5]["value"])
+        deep = grouped[3]
+        self.assertIn("native 16k cap", deep[2]["value"])
+
+    def test_row_entries_real_suite_tables(self):
+        # Post 68: the Strata-vs-Basalt comparison (arms are columns).
+        entries = self.parse.benchmark_entries(
+            self._table(TABLE68_SUITE), "row", 68)
+        # Keyed with the context: the two prefill rows (32K / 110K) share
+        # the prefill_tps alias and differ only by their depth.
+        by = {(e["model"], e["metric"], e.get("context", "")): e
+              for e in entries}
+        self.assertEqual(by[("Strata", "median_decode", "")]["value"], "93.9")
+        self.assertEqual(by[("Strata", "median_decode", "")]["unit"], "tok/s")
+        self.assertEqual(by[("Basalt", "median_decode", "")]["value"], "124.2")
+        self.assertEqual(by[("Strata", "prefill_tps", "32k")]["value"], "2547")
+        self.assertEqual(by[("Basalt", "prefill_tps", "32k")]["value"], "3032")
+        self.assertEqual(by[("Basalt", "prefill_tps", "110k")]["value"], "3468")
+        self.assertEqual(by[("Basalt", "draft_accept", "")]["value"], "75")
+        self.assertEqual(by[("Basalt", "draft_accept", "")]["unit"], "%")
+        self.assertEqual(len(entries), 8)  # 4 rows x 2 arms, nothing lost
+        # Post 69: the instrument/suite-score table.
+        e69 = self.parse.benchmark_entries(
+            self._table(TABLE69_INSTRUMENTS), "row", 69)
+        by69 = {(e["model"], e["metric"]): e for e in e69}
+        self.assertEqual(by69[("Strata low", "reasoning")]["value"], "167/180")
+        self.assertEqual(by69[("Basalt low", "loop_battery")]["value"], "36/40")
+        self.assertEqual(by69[("Strata low", "conformance")]["value"], "pass")
+        self.assertEqual(by69[("Basalt low", "conformance")]["value"],
+                         "fail tc-xml")
+
+    # --- row-label matching -------------------------------------------------
+
+    def test_row_matches_entry(self):
+        m = self.parse._row_matches_entry
+        entry = {"model": {"name": "samuelcardillo/Carnice-Qwen3.6-MoE-35B-A3B (I-Nano)"},
+                 "backend": "llama-swap", "quant": "GGUF I-Nano"}
+        self.assertTrue(m("carnice-qwen3.6-moe-35b-a3b", entry))
+        self.assertFalse(m("gemma4-e4b-opus", entry))
+        # Substring in either direction counts.
+        self.assertTrue(
+            m("bartowski/Qwen_Qwen3.5-4B-GGUF",
+              {"model": {"name": "qwen3.5-4b"}, "backend": "", "quant": ""}))
+        # >=50% token overlap counts (gemma row vs the deadbydawn repo).
+        gemma_entry = {"model": {"name": "deadbydawn101/gemma-4-E4B-Agentic-Opus-Reasoning-GeminiCLI-GGUF"},
+                       "backend": "", "quant": ""}
+        self.assertTrue(m("gemma4-e4b-opus", gemma_entry))
+
+    # --- attachment integration ---------------------------------------------
+
+    def _post8_cooked(self):
+        blocks = []
+        for name in ("samuelcardillo/Carnice-Qwen3.6-MoE-35B-A3B (I-Nano)",
+                     "deadbydawn101/gemma-4-E4B-Agentic-Opus-Reasoning-GeminiCLI-GGUF",
+                     "unsloth/Qwen3.8-27B-GGUF (UD-Q2_K_XL)",
+                     "MaziyarPanahi/DeepSeek-R1-0528-Qwen3-8B-GGUF",
+                     "bartowski/Qwen_Qwen3.5-4B-GGUF"):
+            blocks.append("[COMMUNITY-SUBMISSION]\nmodel_name: " + name
+                          + "\nhardware: Radeon VII 16GB HBM2 (gfx906)"
+                          + "\n[/COMMUNITY-SUBMISSION]\n")
+        return ("<p>LLM prose surround the benchmark</p>" + TABLE8_MATRIX
+                + TABLE8_NIAH + "<p>submissions</p>" + "".join(blocks))
+
+    def _built_for(self, post):
+        subs = self.parse.extract_submissions_from_post(post)
+        built = []
+        for i, sub in enumerate(subs):
+            entry = {"id": f"post_{post['post_number']}_t_{i}",
+                     "model": {"name": sub["data"].get("model_name", "")},
+                     "backend": "llama-swap", "quant": "",
+                     "hardware": {"description": "Radeon VII"},
+                     "notes": ""}
+            built.append((sub, entry))
+        return built
+
+    def test_post8_matrix_and_niah_attach_per_submission(self):
+        post = {"post_number": 8, "username": "s1ugh34d", "id": 8,
+                "created_at": "2026-01-01T00:00:00Z",
+                "cooked": self._post8_cooked()}
+        built = self._built_for(post)
+        self.assertEqual(len(built), 5)
+        pb = []
+        self.parse.attach_benchmark_tables(post, built, pb)
+        self.assertEqual(pb, [])  # both tables attached, nothing banked
+        for _sub, entry in built:
+            benchmarks = entry.get("benchmarks", [])
+            self.assertEqual(len(benchmarks), 12)  # 6 metrics + 6 NIAH
+        first = built[0][1]["benchmarks"]
+        metrics = {e["metric"]: e for e in first
+                   if e["metric"] != "niah_retrieval"}
+        self.assertEqual(metrics["decode_tps"]["value"], "54.4")
+        self.assertEqual(metrics["vram_peak"]["unit"], "GB")
+        niah = [e for e in first if e["metric"] == "niah_retrieval"]
+        self.assertEqual(len(niah), 6)
+        self.assertEqual(niah[0]["context"], "4k")
+
+    def test_row_oriented_table_banks_to_post_benchmarks(self):
+        # Post 68's shape: a row-oriented suite table in a post whose
+        # submission is a different machine entirely -> post_benchmarks.
+        cooked = ("<p>While that testing runs, I can give you my Mac "
+                  "numbers:</p>[COMMUNITY-SUBMISSION]\nmodel_name: "
+                  "Qwen3.8-27B\nbackend: Splash\nhardware: MacBook Pro "
+                  "M5 Pro 48GB\n[/COMMUNITY-SUBMISSION]" + TABLE68_SUITE)
+        post = {"post_number": 68, "username": "zandobob", "id": 68,
+                "created_at": "2026-01-01T00:00:00Z", "cooked": cooked}
+        built = self._built_for(post)
+        pb = []
+        self.parse.attach_benchmark_tables(post, built, pb)
+        self.assertNotIn("benchmarks", built[0][1])
+        self.assertEqual(len(pb), 8)  # 4 metric rows x 2 arms
+        self.assertEqual(pb[0]["source_post"], 68)
+        self.assertEqual(pb[0]["model"], "Strata")
+
+    def test_tables_without_submissions_bank(self):
+        # Post 69's shape: benchmark tables in a post with no submission
+        # block -> everything banks.
+        cooked = "<p>Alright, got initial numbers.</p>" + TABLE69_INSTRUMENTS
+        post = {"post_number": 69, "username": "zandobob", "id": 69,
+                "created_at": "2026-01-01T00:00:00Z", "cooked": cooked}
+        pb = []
+        self.parse.attach_benchmark_tables(post, [], pb)
+        self.assertTrue(pb)
+        self.assertTrue(all(e["source_post"] == 69 for e in pb))
+        by = {(e["model"], e["metric"]): e for e in pb}
+        self.assertEqual(by[("Strata low", "reasoning")]["value"], "167/180")
+
+    def test_refused_table_attaches_nothing(self):
+        # The changelog table (Section|Change) fails the gate -> nothing.
+        cooked = ("[COMMUNITY-SUBMISSION]\nmodel_name: A\nhardware: H\n"
+                  "[/COMMUNITY-SUBMISSION]" + TABLE19_CHANGELOG)
+        post = {"post_number": 19, "username": "madgoat", "id": 19,
+                "created_at": "2026-01-01T00:00:00Z", "cooked": cooked}
+        built = self._built_for(post)
+        pb = []
+        self.parse.attach_benchmark_tables(post, built, pb)
+        self.assertEqual(pb, [])
+        self.assertNotIn("benchmarks", built[0][1])
+
+    def test_mismatched_rows_bank_instead_of_attaching(self):
+        # A column-oriented table whose row labels do NOT match the
+        # submissions banks (never force-fits a wrong row).
+        cooked = ("[COMMUNITY-SUBMISSION]\nmodel_name: SomeOtherModel\n"
+                  "hardware: H1\n[/COMMUNITY-SUBMISSION]" + TABLE8_MATRIX)
+        post = {"post_number": 99, "username": "tester", "id": 99,
+                "created_at": "2026-01-01T00:00:00Z", "cooked": cooked}
+        built = self._built_for(post)
+        pb = []
+        self.parse.attach_benchmark_tables(post, built, pb)
+        self.assertNotIn("benchmarks", built[0][1])
+        self.assertEqual(len(pb), 5 * 6)  # 5 rows x 6 metric columns
+        self.assertTrue(all(e["source_post"] == 99 for e in pb))
+
+
 if __name__ == "__main__":
     unittest.main()
