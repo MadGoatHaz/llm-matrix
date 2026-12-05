@@ -376,6 +376,13 @@
   // uses) — verdict quotes deep-link to their source post (#post-<id>).
   var FORUM_THREAD = 'https://forum.level1techs.com/t/256443';
 
+  // P1 FIX 5 (audit P1 #7): a use-case filter that leaves fewer than this
+  // many setups WARNS instead of silently collapsing — "Chat with AI"
+  // narrowed 29 fitting t2 setups to 2 with no message (the empty state
+  // fires at zero, never at "very few"). The results still render; the
+  // warning offers the way out.
+  var FEW_USE_CASE_RESULTS = 5;
+
   // ------------------------------------------------------------------
   // Boot
   // ------------------------------------------------------------------
@@ -492,6 +499,28 @@
     [tierSel, useSel, vendorSel, prioritySel].forEach(function (el) {
       if (el) el.addEventListener('change', render);
     });
+
+    // P1 FIX 5: the few-results warning's "removing the use-case filter"
+    // action. A real change event on the select (not a bare render() call)
+    // so the engine re-renders AND every other change listener — the
+    // wizard's user-driven dismissal among them — fires exactly as if the
+    // user had touched the control themselves. The guard degrades like the
+    // rest of the boot (a shim without listeners keeps the warning, loses
+    // the action — a real page always has both).
+    if (resultsEl.addEventListener) {
+      resultsEl.addEventListener('click', function (e) {
+        var btn = e && e.target && e.target.closest &&
+          e.target.closest('[data-rec-few="usecase"]');
+        if (!btn || !useSel) return;
+        useSel.value = '';
+        if (typeof useSel.dispatchEvent === 'function' &&
+            typeof Event === 'function') {
+          useSel.dispatchEvent(new Event('change', { bubbles: true }));
+        } else {
+          render(); // a shim without Event: re-render directly
+        }
+      });
+    }
 
     // ----------------------------------------------------------------
     // Ranking
@@ -928,17 +957,22 @@
 
       var pool = compatible;
       var emptyForUseCase = false;
+      var fewForUseCase = false;
       if (sel.useCase) {
         var matched = compatible.filter(function (s) {
           return s.useCases.indexOf(sel.useCase) !== -1;
         });
         if (matched.length) pool = matched;
         else emptyForUseCase = true;
+        // P1 FIX 5: 1-4 matches is "very few" — warn, don't silently
+        // collapse. Zero matches keeps the existing empty-state path
+        // (it already offers the closest fits + the submit CTA).
+        fewForUseCase = matched.length > 0 &&
+          matched.length < FEW_USE_CASE_RESULTS;
       }
 
       var ranked = scorePool(pool, sel);
-      // P1 FIX 4: one card per MODEL — the grouped pool, not the raw list.
-      var groups = groupByModel(ranked);
+      var groups = groupByModel(ranked);   // P1 FIX 4: one card per model
       var html = '';
 
       if (emptyForUseCase) {
@@ -950,6 +984,27 @@
             'fits ' + esc(label) + ' VRAM. Here are the closest fits in your tier ' +
             '(any use case) — and if you know one that would work, ' +
             '<a href="' + SUBMIT_URL + '">submit it to the thread →</a></p>' +
+          '</div>';
+      }
+
+      // P1 FIX 5: the few-results warning — results + the way out, never a
+      // silent collapse. The clear button dispatches a real change event
+      // on the use-case select (wired in boot), so the engine re-renders
+      // and the wizard's user-driven dismissal fires exactly as if the
+      // user had touched the control themselves.
+      if (fewForUseCase) {
+        var fewLabel = tierLabel[sel.tier] || sel.tier;
+        html +=
+          '<div class="rec-few">' +
+            '<p><strong>Only ' + pool.length +
+            (pool.length === 1 ? ' setup matches' : ' setups match') +
+            ' &ldquo;' + esc(sel.useCase) + '&rdquo; in your ' +
+            esc(fewLabel) + ' tier.</strong> ' +
+            'Consider: ' +
+            '<button type="button" class="btn rec-few-clear" data-rec-few="usecase">' +
+            'removing the use-case filter</button>' +
+            ', trying a <a href="#rec-tier">different tier</a>, or ' +
+            '<a href="../matrix.html">browsing all setups</a>.</p>' +
           '</div>';
       }
 

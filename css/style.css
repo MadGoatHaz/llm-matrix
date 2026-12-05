@@ -1080,6 +1080,18 @@ tr.highlighted { border-left: 3px solid var(--warning); }
 .rec-variant-verdict.rec-verdict--negative { border-left-color: var(--danger); }
 .rec-variant-verdict.rec-verdict--comparative,
 .rec-variant-verdict.rec-verdict--quantified { border-left-color: var(--accent); }
+/* P1 FIX 5: the few-results warning (audit P1 #7 — the empty state fires
+   at zero, never at "very few"). */
+.rec-few {
+    margin: 0 0 0.9rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--warning);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 0.9rem;
+}
+.rec-few p { margin: 0; }
 /* Wave 3B L: the curated "Best of Each Tier" panel (matrix page). */
 .best-of-tier {
     margin: 0 0 1.5rem;
