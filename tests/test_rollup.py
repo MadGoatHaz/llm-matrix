@@ -294,8 +294,8 @@ class TestRollupPermissionsAndConfig(unittest.TestCase):
         permissions = self.wf["jobs"]["pull"].get("permissions", {})
         self.assertEqual(permissions.get("contents"), "write")
 
-    def test_workflow_uses_checkout_v4(self):
-        """The workflow uses actions/checkout@v4."""
+    def test_workflow_uses_checkout_v5(self):
+        """The workflow uses actions/checkout@v5 (Node 24 compatible)."""
         steps = _get_steps(self.wf)
         checkout_step = None
         for step in steps:
@@ -304,10 +304,10 @@ class TestRollupPermissionsAndConfig(unittest.TestCase):
                 checkout_step = step
                 break
         self.assertIsNotNone(checkout_step, "Checkout step not found")
-        self.assertIn("actions/checkout@v4", checkout_step["uses"])
+        self.assertIn("actions/checkout@v5", checkout_step["uses"])
 
-    def test_workflow_uses_setup_python_v5(self):
-        """The workflow uses actions/setup-python@v5."""
+    def test_workflow_uses_setup_python_v6(self):
+        """The workflow uses actions/setup-python@v6 (Node 24 compatible)."""
         steps = _get_steps(self.wf)
         python_step = None
         for step in steps:
@@ -316,7 +316,7 @@ class TestRollupPermissionsAndConfig(unittest.TestCase):
                 python_step = step
                 break
         self.assertIsNotNone(python_step, "Setup-python step not found")
-        self.assertIn("actions/setup-python@v5", python_step["uses"])
+        self.assertIn("actions/setup-python@v6", python_step["uses"])
 
     def test_checkout_uses_full_history(self):
         """Checkout fetches full history (fetch-depth: 0) for diff/rebase."""
