@@ -244,8 +244,10 @@ class TestTokenLists(unittest.TestCase):
             with self.subTest(vendor=vendor):
                 if vendor == "Apple":
                     # M-series chips match word-bounded, not as substrings.
+                    # The chip-token shape rule (m1..m5) must stay in lockstep
+                    # with parse.py's _vendor_substrings / _M_CHIP_TOKENS.
                     expected = tuple(t for t in tokens
-                                     if not re.fullmatch(r"m[1-4]", t))
+                                     if not re.fullmatch(r"m[1-5]", t))
                 else:
                     expected = tuple(tokens)
                 self.assertEqual(self.parse._VENDOR_SUBSTRINGS.get(vendor), expected,

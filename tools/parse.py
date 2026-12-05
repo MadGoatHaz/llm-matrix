@@ -760,6 +760,40 @@ def is_template_submission(data_dict):
 # Normalization
 # ---------------------------------------------------------------------------
 
+# HuggingFace page-title artifacts: some contributors paste the browser page
+# title ("org/repo · Hugging Face") or the files-tab branch header
+# ("org/repo at main") instead of the link itself. Both are normalized to a
+# real ``https://huggingface.co/org/repo`` link. Only exact title shapes are
+# converted — real links (and the comma-separated multi-link form some posts
+# use) pass through untouched, so an existing link is never mangled.
+_HF_TITLE_RE = re.compile(
+    r"^(?P<repo>[\w.\-]+/[\w.\-]+)\s*·\s*Hugging Face\s*$", re.IGNORECASE)
+_HF_AT_BRANCH_RE = re.compile(
+    r"^(?P<repo>[\w.\-]+/[\w.\-]+)\s+at\s+(?:main|master)\s*$",
+    re.IGNORECASE)
+
+
+def normalize_hf_url(value):
+    """Turn a pasted HuggingFace page title into a real ``https://`` link.
+
+    ``samuelcardillo/Carnice-Qwen3.6-MoE-35B-A3B · Hugging Face``
+        -> ``https://huggingface.co/samuelcardillo/Carnice-Qwen3.6-MoE-35B-A3B``
+    ``unsloth/DeepSeek-R1-GGUF-UD at main``
+        -> ``https://huggingface.co/unsloth/DeepSeek-R1-GGUF-UD``
+
+    Values that are already ``http(s)`` links (including the comma-separated
+    multi-link form some posts use) are returned unchanged.
+    """
+    s = (value or "").strip()
+    if not s or s.startswith(("http://", "https://")):
+        return s
+    for rx in (_HF_TITLE_RE, _HF_AT_BRANCH_RE):
+        m = rx.match(s)
+        if m:
+            return "https://huggingface.co/" + m.group("repo")
+    return s
+
+
 # ---------------------------------------------------------------------------
 # Vendor inference (B5: multi-vendor aware)
 # ---------------------------------------------------------------------------
@@ -772,10 +806,10 @@ def _vendor_substrings():
     out = {}
     for vendor, toks in vk.items():
         if vendor == "Apple":
-            # M-series chip tokens (m1..m4) are NOT plain substrings — they
+            # M-series chip tokens (m1..m5) are NOT plain substrings — they
             # match via _APPLE_CHIP_RE with word boundaries (see below).
             out[vendor] = tuple(t for t in toks
-                                if not re.fullmatch(r"m[1-4]", t))
+                                if not re.fullmatch(r"m[1-5]", t))
         else:
             out[vendor] = tuple(toks)
     return out
@@ -786,7 +820,7 @@ _VENDOR_SUBSTRINGS = _vendor_substrings()
 # single-NVIDIA rig to Mixed. Schema tokens shaped "m<digit>" get the
 # word-boundary treatment.
 _M_CHIP_TOKENS = [t for t in _schema().get("vendor_keywords", {})
-                  .get("Apple", ()) if re.fullmatch(r"m[1-4]", t)]
+                  .get("Apple", ()) if re.fullmatch(r"m[1-5]", t)]
 _APPLE_CHIP_RE = (re.compile(r"\b(?:" + "|".join(_M_CHIP_TOKENS) + r")\b")
                   if _M_CHIP_TOKENS else None)
 
@@ -1131,7 +1165,11 @@ def main():
                 "os_driver": clean_field(sub["data"].get("os_driver", "")),
                 "model": {
                     "name": clean_field(sub["data"].get("model_name", "")),
-                    "url": clean_field(sub["data"].get("download_url", ""))
+                    # Pasted HuggingFace page titles ("org/repo · Hugging
+                    # Face", "org/repo at main") become real repo links;
+                    # existing http(s) links pass through untouched.
+                    "url": normalize_hf_url(
+                        clean_field(sub["data"].get("download_url", "")))
                 },
                 "quant": clean_field(sub["data"].get("quant_package", "")),
                 "weight_precision": clean_field(sub["data"].get("weight_precision", "")),

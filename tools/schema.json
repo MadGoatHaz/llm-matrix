@@ -57,7 +57,7 @@
   "backends": [
     "vLLM", "llama.cpp", "llama-swap", "Ollama", "LM Studio",
     "Unsloth Desktop", "Strata", "Radiance", "Colibri",
-    "TensorRT-LLM", "MLX", "Other"
+    "TensorRT-LLM", "MLX", "Basalt", "Koboldcpp", "Other"
   ],
   "os_drivers": [
     "Linux/CUDA", "Linux/ROCm", "Linux/Vulkan",
@@ -103,8 +103,8 @@
     "NVIDIA": ["nvidia", "rtx", "geforce", "a100", "h100", "h200", "quadro",
                "2080", "3080", "3090", "4080", "4090", "5080", "5090"],
     "AMD": ["amd", "r9700", "r9600", "mi210", "mi250", "mi300", "radeon",
-            "rx 7", "w7900", "v620"],
-    "Apple": ["apple", "mac", "mlx", "m1", "m2", "m3", "m4"],
+            "rx 6", "rx 7", "rx 9", "w7900", "v620"],
+    "Apple": ["apple", "mac", "mlx", "m1", "m2", "m3", "m4", "m5"],
     "Intel": ["intel"]
   },
   "model_author_prefixes": [

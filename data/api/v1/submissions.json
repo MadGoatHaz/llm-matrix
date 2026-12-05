@@ -1,6 +1,6 @@
 {
   "version": "1.4",
-  "generated_at": "2026-12-04T19:54:31.334142",
+  "generated_at": "2026-12-04T21:11:14.543991",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_submissions": 64,
@@ -326,7 +326,7 @@
       "os_driver": "",
       "model": {
         "name": "samuelcardillo/Carnice-Qwen3.6-MoE-35B-A3B (I-Nano)",
-        "url": "samuelcardillo/Carnice-Qwen3.6-MoE-35B-A3B \u00b7 Hugging Face"
+        "url": "https://huggingface.co/samuelcardillo/Carnice-Qwen3.6-MoE-35B-A3B"
       },
       "quant": "GGUF I-Nano",
       "weight_precision": "",
@@ -382,7 +382,7 @@
       "os_driver": "",
       "model": {
         "name": "deadbydawn101/gemma-4-E4B-Agentic-Opus-Reasoning-GeminiCLI-GGUF",
-        "url": "deadbydawn101/gemma-4-E4B-Agentic-Opus-Reasoning-GeminiCLI-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/deadbydawn101/gemma-4-E4B-Agentic-Opus-Reasoning-GeminiCLI-GGUF"
       },
       "quant": "GGUF Q4_K_M",
       "weight_precision": "",
@@ -438,7 +438,7 @@
       "os_driver": "",
       "model": {
         "name": "unsloth/Qwen3.8-27B-GGUF (UD-Q2_K_XL)",
-        "url": "unsloth/Qwen3.8-27B-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/unsloth/Qwen3.8-27B-GGUF"
       },
       "quant": "GGUF UD-Q2_K_XL",
       "weight_precision": "",
@@ -493,7 +493,7 @@
       "os_driver": "",
       "model": {
         "name": "MaziyarPanahi/DeepSeek-R1-0528-Qwen3-8B-GGUF",
-        "url": "MaziyarPanahi/DeepSeek-R1-0528-Qwen3-8B-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/MaziyarPanahi/DeepSeek-R1-0528-Qwen3-8B-GGUF"
       },
       "quant": "GGUF Q4_K_M",
       "weight_precision": "",
@@ -548,7 +548,7 @@
       "os_driver": "",
       "model": {
         "name": "bartowski/Qwen_Qwen3.5-4B-GGUF",
-        "url": "bartowski/Qwen_Qwen3.5-4B-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/bartowski/Qwen_Qwen3.5-4B-GGUF"
       },
       "quant": "GGUF Q4_K_M",
       "weight_precision": "",
@@ -601,7 +601,7 @@
       "os_driver": "",
       "model": {
         "name": "DeepSeek-R1:671b-0528_q8_0",
-        "url": "unsloth/DeepSeek-R1-GGUF-UD at main"
+        "url": "https://huggingface.co/unsloth/DeepSeek-R1-GGUF-UD"
       },
       "quant": "GGUF Q8_0",
       "weight_precision": "",
@@ -648,7 +648,7 @@
       "os_driver": "",
       "model": {
         "name": "DeepSeek-V3.1 Terminus:671b_q8_0",
-        "url": "unsloth/DeepSeek-V3.1-Terminus-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/unsloth/DeepSeek-V3.1-Terminus-GGUF"
       },
       "quant": "GGUF Q8_0",
       "weight_precision": "",
@@ -700,7 +700,7 @@
       "os_driver": "",
       "model": {
         "name": "DeepSeek-V3.2:671b_UD-Q8_K_XL",
-        "url": "unsloth/DeepSeek-V3.2-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/unsloth/DeepSeek-V3.2-GGUF"
       },
       "quant": "",
       "weight_precision": "",
@@ -751,7 +751,7 @@
       "os_driver": "",
       "model": {
         "name": "GLM-5.2-UD-Q6_K_XL",
-        "url": "unsloth/GLM-5.2-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/unsloth/GLM-5.2-GGUF"
       },
       "quant": "",
       "weight_precision": "",
@@ -802,7 +802,7 @@
       "os_driver": "",
       "model": {
         "name": "Kimi-K2.6-UD-Q8_K_XL",
-        "url": "unsloth/Kimi-K2.6 \u00b7 Hugging Face"
+        "url": "https://huggingface.co/unsloth/Kimi-K2.6"
       },
       "quant": "",
       "weight_precision": "",
@@ -852,7 +852,7 @@
       "os_driver": "",
       "model": {
         "name": "Qwen3:235b-a22b-thinking-2507-q4",
-        "url": "Qwen/Qwen3-235B-A22B-Thinking-2507 \u00b7 Hugging Face"
+        "url": "https://huggingface.co/Qwen/Qwen3-235B-A22B-Thinking-2507"
       },
       "quant": "",
       "weight_precision": "",
@@ -951,7 +951,7 @@
       "os_driver": "",
       "model": {
         "name": "GPT-OSS:120b",
-        "url": "unsloth/gpt-oss-120b-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/unsloth/gpt-oss-120b-GGUF"
       },
       "quant": "",
       "weight_precision": "",
@@ -1006,7 +1006,7 @@
       "os_driver": "",
       "model": {
         "name": "DeepSeek-V4-Pro-0813-UD_K_XL.gguf",
-        "url": "unsloth/DeepSeek-V4-Pro-0813-GGUF \u00b7 Hugging Face"
+        "url": "https://huggingface.co/unsloth/DeepSeek-V4-Pro-0813-GGUF"
       },
       "quant": "",
       "weight_precision": "",
@@ -1055,7 +1055,7 @@
       "os_driver": "",
       "model": {
         "name": "DeepSeek-V4.1-Flash",
-        "url": "deepseek-ai/DeepSeek-V4.1-Flash \u00b7 Hugging Face"
+        "url": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash"
       },
       "quant": "",
       "weight_precision": "",
@@ -1673,7 +1673,7 @@
       "tier": "t2",
       "hardware": {
         "description": "1xRX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
@@ -1724,7 +1724,7 @@
       "tier": "t2",
       "hardware": {
         "description": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
@@ -1775,7 +1775,7 @@
       "tier": "t2",
       "hardware": {
         "description": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
@@ -1826,7 +1826,7 @@
       "tier": "t2",
       "hardware": {
         "description": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
@@ -1877,7 +1877,7 @@
       "tier": "t2",
       "hardware": {
         "description": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
@@ -1928,7 +1928,7 @@
       "tier": "t2",
       "hardware": {
         "description": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
@@ -2590,7 +2590,7 @@
       "tier": "t2",
       "hardware": {
         "description": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
@@ -2641,7 +2641,7 @@
       "tier": "t2",
       "hardware": {
         "description": "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "",
@@ -2979,7 +2979,7 @@
         "description": "The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split)",
         "vendor": ""
       },
-      "backend": "Koboldcpp 1.123.1 with Vulkan backend",
+      "backend": "Koboldcpp",
       "os_driver": "",
       "model": {
         "name": "finetuning of Qwen-3.5 9B",
@@ -2999,7 +2999,7 @@
         "power_w": ""
       },
       "engine_mode": "",
-      "notes": "Am I doing VRAM limbo with this? And for good measure, here a more size-appropriate model: [COMMUNITY-SUBMISSION] hardware: The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split) vram: 4GB model: finetuning of Qwen-3.5 2B backend: Koboldcpp 1.123.1 with Vulkan backend quant: Q6_K speed: 29.6 tok/s (89 tok/s prompt processing) use_case: so far only testing how low I can go notes: [/SUBMISSION-COMMUNITY] You may think 2 billion parameters is already too small, but that thing can still tell me the correctly formatted and complete Einstein field equations and write functioning python code, so it\u2019s not completely useless. It did fail a complex financial maths question, but the 9B version aced that question.",
+      "notes": "1.123.1 with Vulkan backend Am I doing VRAM limbo with this? And for good measure, here a more size-appropriate model: [COMMUNITY-SUBMISSION] hardware: The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split) vram: 4GB model: finetuning of Qwen-3.5 2B backend: Koboldcpp 1.123.1 with Vulkan backend quant: Q6_K speed: 29.6 tok/s (89 tok/s prompt processing) use_case: so far only testing how low I can go notes: [/SUBMISSION-COMMUNITY] You may think 2 billion parameters is already too small, but that thing can still tell me the correctly formatted and complete Einstein field equations and write functioning python code, so it\u2019s not completely useless. It did fail a complex financial maths question, but the 9B version aced that question.",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -3146,7 +3146,7 @@
       "tier": "t1",
       "hardware": {
         "description": "RX 9070xt",
-        "vendor": ""
+        "vendor": "AMD"
       },
       "backend": "llama.cpp",
       "os_driver": "Linux/Vulkan",
@@ -3250,7 +3250,7 @@
         "description": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
         "vendor": "NVIDIA"
       },
-      "backend": "Basalt v0.3.2",
+      "backend": "Basalt",
       "os_driver": "",
       "model": {
         "name": "Qwen3.8-Flash-Next",
@@ -3270,7 +3270,7 @@
         "power_w": ""
       },
       "engine_mode": "",
-      "notes": "Same weights, rig and probes as my Strata row: +32% decode, +13\u201319% prompt reads, same quality (MMLU-Pro CS 165/180 vs 167, agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K, debugging tasks 3/4). Engine defaults (2nd card as expert tier, rest of the experts in pinned RAM), int8 KV, 512K context (YaRN x2), no lossy flags. Quirks: plain-text <tool_call> blocks with no tools declared get an HTTP 400; no server-side default effort, so a request without one runs at xhigh.",
+      "notes": "Same weights, rig and probes as my Strata row: +32% decode, +13\u201319% prompt reads, same quality (MMLU-Pro CS 165/180 vs 167, agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K, debugging tasks 3/4). Engine defaults (2nd card as expert tier, rest of the experts in pinned RAM), int8 KV, 512K context (YaRN x2), no lossy flags. Quirks: plain-text <tool_call> blocks with no tools declared get an HTTP 400; no server-side default effort, so a request without one runs at xhigh. | v0.3.2 source build at 52fc6e8c, CUDA 13.4",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -3301,7 +3301,7 @@
         "description": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
         "vendor": "NVIDIA"
       },
-      "backend": "Basalt v0.3.2",
+      "backend": "Basalt",
       "os_driver": "",
       "model": {
         "name": "Qwen3.8-Flash-Next",
@@ -3321,7 +3321,7 @@
         "power_w": ""
       },
       "engine_mode": "",
-      "notes": "Same rig as my Strata and Basalt Q4 rows: +22% decode over Basalt on Q4, +61% over Strata, and the same quality within noise (MMLU-Pro CS 162/180 at temp 0.6 and 167 at 1.0, vs 164\u2013167 on Q4; agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K in ~2 min, debugging tasks 3/4). One hard debugging task it solved 1 time in 4, where 3 of 4 single Q4 runs solved it. Engine-picked placement, int8 KV, 512K context (YaRN x2), the pack's self-distilled MTP drafter, no lossy flags. Same Basalt quirks as the Q4 row.",
+      "notes": "Same rig as my Strata and Basalt Q4 rows: +22% decode over Basalt on Q4, +61% over Strata, and the same quality within noise (MMLU-Pro CS 162/180 at temp 0.6 and 167 at 1.0, vs 164\u2013167 on Q4; agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K in ~2 min, debugging tasks 3/4). One hard debugging task it solved 1 time in 4, where 3 of 4 single Q4 runs solved it. Engine-picked placement, int8 KV, 512K context (YaRN x2), the pack's self-distilled MTP drafter, no lossy flags. Same Basalt quirks as the Q4 row. | v0.3.2 source build at 52fc6e8c, CUDA 13.4",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -3352,7 +3352,7 @@
         "description": "2x RTX 5060 Ti 16GB + 96GB DDR5-6000, Ryzen 9 7950X (bare-metal Linux)",
         "vendor": "NVIDIA"
       },
-      "backend": "Basalt v0.3.2",
+      "backend": "Basalt",
       "os_driver": "",
       "model": {
         "name": "Qwen3.8-Flash-Next",
@@ -3372,7 +3372,7 @@
         "power_w": ""
       },
       "engine_mode": "",
-      "notes": "Same rig as my other rows: +26% decode over Basalt on Q4, +67% over Strata. Same quality as Q4 within noise on reasoning (MMLU-Pro CS 163/180 at temp 0.6 and 166 at 1.0, vs 164\u2013167 on Q4) and long context (needle found at 400K in ~2 min); one task behind on agentic bug fixes (34/35) and debugging tasks (2/4), single samples. Engine-picked placement, int8 KV, 512K context (YaRN x2), the pack's self-distilled MTP drafter, no lossy flags. Same Basalt quirks as the Q4 row.",
+      "notes": "Same rig as my other rows: +26% decode over Basalt on Q4, +67% over Strata. Same quality as Q4 within noise on reasoning (MMLU-Pro CS 163/180 at temp 0.6 and 166 at 1.0, vs 164\u2013167 on Q4) and long context (needle found at 400K in ~2 min); one task behind on agentic bug fixes (34/35) and debugging tasks (2/4), single samples. Engine-picked placement, int8 KV, 512K context (YaRN x2), the pack's self-distilled MTP drafter, no lossy flags. Same Basalt quirks as the Q4 row. | v0.3.2 source build at 52fc6e8c, CUDA 13.4",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -3408,7 +3408,7 @@
       "tier": "t1",
       "hardware": {
         "description": "M5 Pro 15c CPU/16c GPU",
-        "vendor": ""
+        "vendor": "Apple"
       },
       "backend": "Other",
       "os_driver": "macOS/Metal",
