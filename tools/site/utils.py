@@ -791,6 +791,29 @@ def is_gguf_submission(sub: dict) -> bool:
     return bool(_GGUF_TOKEN_RE.search(text))
 
 
+def latest_submission_date(subs: list[dict],
+                           data: dict | None = None) -> str:
+    """The most recent ``source.submitted_at`` as a ``YYYY-MM-DD`` date.
+
+    P1 FIX 6 (audit P1 #9 — VISION: "nothing goes stale silently"): the
+    site's "updated" stamps used to split — three pages rendered
+    tools/schema.json's hardcoded ``last_updated`` (2026-10-13, never
+    rewritten) while the guides token and data.json told different
+    stories. The date is DATA, not a source-file constant: the newest
+    community submission (falling back to the dataset's ``generated_at``
+    stamp when no submission carries a date — the data_tokens chain,
+    kept as ONE computation). ``""`` when neither exists; the caller
+    omits the clause rather than printing a stale or fake date.
+    """
+    dates = [s.get("source", {}).get("submitted_at", "") for s in subs]
+    dates = [d for d in dates if d]
+    if not dates and data:
+        g = data.get("generated_at", "")
+        if g:
+            dates = [g]
+    return max(dates)[:10] if dates else ""
+
+
 def data_tokens(subs: list[dict], schema: dict,
                data: dict | None = None) -> dict[str, str]:
     """The build-time token values for authored content (C8).
@@ -812,11 +835,9 @@ def data_tokens(subs: list[dict], schema: dict,
       the first Apple entries landed, so the count is now data-driven)
     """
     stats = compute_stats(subs, schema)
-    dates = [s.get("source", {}).get("submitted_at", "") for s in subs]
-    dates = [d for d in dates if d]
-    if not dates and data:
-        dates = [data.get("generated_at", "")]
-    last = max(dates) if dates else ""
+    # P1 FIX 6: the date computation lives ONCE (latest_submission_date)
+    # — the page meta lines and this token cannot drift apart.
+    last = latest_submission_date(subs, data)
     return {
         "submission_count": str(stats["submissions"]),
         "backend_count": str(stats["backends"]),

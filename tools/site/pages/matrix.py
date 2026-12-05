@@ -309,12 +309,18 @@ def render(subs: list[dict], schema: dict, stats: dict,
     )
     header_cells += f'<th scope="col" data-nosort>{ACTIONS_LABEL}</th>'
 
-    updated = schema.get("last_updated", "")
+    # P1 FIX 6 (audit P1 #9): the date is DATA — the newest community
+    # submission — not tools/schema.json's hardcoded constant (which was
+    # never rewritten and silently went stale). The clause is omitted
+    # entirely when the dataset carries no dates.
+    updated = utils.latest_submission_date(subs)
+    updated_clause = (f' · updated {utils.html_escape(updated)}'
+                      if updated else '')
     body = f'''
   <div class="page-header">
     <h1>The Matrix</h1>
     <p class="subtitle">All community submissions, filterable and sortable</p>
-    <p class="meta">{stats["submissions"]} submissions · {stats["contributors"]} contributors · {stats["vendors"]} vendors · {stats["backends"]} backends · updated {utils.html_escape(updated)}</p>
+    <p class="meta">{stats["submissions"]} submissions · {stats["contributors"]} contributors · {stats["vendors"]} vendors · {stats["backends"]} backends{updated_clause}</p>
   </div>
 
   {best_of_tier_panel(subs, schema)}

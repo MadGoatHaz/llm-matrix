@@ -548,7 +548,12 @@ def render(rigs: list[dict] | None, subs: list[dict], schema: dict,
     previews = [i for i in items if not i.get("structured")]
     contributors = sorted({str(i.get("contributor") or "") for i in items} - {""},
                           key=str.lower)
-    updated = schema.get("last_updated", "")
+    # P1 FIX 6 (audit P1 #9): the date is DATA — the newest community
+    # submission — not tools/schema.json's hardcoded constant (which was
+    # never rewritten and silently went stale).
+    updated = utils.latest_submission_date(subs)
+    updated_clause = (f' · updated {utils.html_escape(updated)}'
+                      if updated else '')
 
     subs_by_user: dict[str, list[dict]] = {}
     for s in subs:
@@ -595,8 +600,7 @@ def render(rigs: list[dict] | None, subs: list[dict], schema: dict,
     <p class="subtitle">Real hardware, real setups — what the community
        is actually building on</p>
     <p class="meta">{len(items)} documented rigs and growing ·
-       {len(structured)} with structured specs · {len(contributors)} contributors ·
-       updated {utils.html_escape(updated)}</p>
+       {len(structured)} with structured specs · {len(contributors)} contributors{updated_clause}</p>
   </div>
 
   <div class="card rigs-intro">

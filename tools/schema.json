@@ -1,6 +1,5 @@
 {
   "version": "2.4",
-  "last_updated": "2026-10-13",
   "fields": {
     "description": "Canonical submission fields and recognized aliases — the single source of truth for what the forum template asks for, what parse.py extracts, and what the site displays. parse.py's FIELD_ALIASES must mirror the 'aliases' map (tests/test_schema.py enforces the sync). Every canonical field is rendered somewhere on the site; 'optional' fields may be left blank. The required minimum for a useful entry is tier + hardware + model_name (B10: the site's submit form enforces exactly these three); backend, quant_package, and primary_use_case are optional but encouraged.",
     "canonical": {

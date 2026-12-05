@@ -637,7 +637,12 @@ def render(subs: list[dict], schema: dict, stats: dict,
     bench_subs = [s for s in subs if s.get("benchmarks")]
     crucible_n = len((crucible or {}).get("items") or [])
 
-    updated = schema.get("last_updated", "")
+    # P1 FIX 6 (audit P1 #9): the date is DATA — the newest community
+    # submission — not tools/schema.json's hardcoded constant (which was
+    # never rewritten and silently went stale).
+    updated = utils.latest_submission_date(subs)
+    updated_clause = (f' · updated {utils.html_escape(updated)}'
+                      if updated else '')
     body = f'''
   <div class="page-header">
     <h1>Benchmarks</h1>
@@ -645,7 +650,7 @@ def render(subs: list[dict], schema: dict, stats: dict,
        number extracted from the thread's own tables</p>
     <p class="meta">{len(post_benchmarks) + sum(len(s.get("benchmarks", [])) for s in subs)}
        measured entries · {len(bench_subs)} submissions with attached tables ·
-       {crucible_n} Crucible posts · updated {utils.html_escape(updated)}</p>
+       {crucible_n} Crucible posts{updated_clause}</p>
   </div>
 
   <div class="card bench-intro">

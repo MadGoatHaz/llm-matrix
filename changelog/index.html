@@ -55,6 +55,116 @@
   </div>
 
   <section class="changelog" aria-label="Release history">
+<h2 id="current-december-2026-schema-v24-data-api-v18">Current — December 2026 (schema v2.4 · data API v1.8)</h2>
+<p>The trust-restoration cycle: two full audits of the built site (20 bugs and
+regressions found), then the P0 core-promise fixes and the P1 usability
+fixes — each tested, committed, and pushed separately. The test suite grew
+from 460 to 913 across the cycle.</p>
+<h3 id="p1-restore-trust-7-fixes">P1 — Restore trust (7 fixes)</h3>
+<ul>
+<li>The Under-16-GB tier is populated: the RTX 3060 12 GB row — the single
+  most relevant data point for a 12 GB card owner — is no longer hidden
+  behind an 8 GB clamp. Every sub-16-GB setup shows, with "needs ~12 GB"
+  disclosures so a smaller card can self-assess</li>
+<li>Recommendations group by model: one card per model with a "Show all N
+  variants · lo-hi t/s" disclosure — the t2 list went from 25 repeated
+  cards to 14 model cards, each variant keeping its own speed, rig, verdict
+  evidence, and copy button</li>
+<li>The use-case filter warns instead of silently collapsing: "Chat with AI"
+  in the 16–23 GB tier now says "Only 2 setups match … Consider: removing
+  the use-case filter, trying a different tier, or browsing all setups" —
+  with the results still rendered</li>
+<li>Community verdicts are visible in the Matrix detail panel — the
+  differentiator, at the moment of interest</li>
+<li>esc() escaping unified across every client serializer (quote-aware,
+  &amp;-first) — the data-copy XSS class is closed file-wide</li>
+<li>Real-JS CI coverage: the wizard and launch-command engine now run their
+  real code in CI (not just Python contracts), with a node-availability pin</li>
+<li>"Last updated" is data-driven everywhere (the newest community
+  submission), and this changelog caught up with schema v2.4 / API v1.8</li>
+</ul>
+<h3 id="p0-restore-the-core-promise-5-fixes">P0 — Restore the core promise (5 fixes)</h3>
+<ul>
+<li>Launch commands a stranger can run: 20 bare flag fragments composed into
+  full commands (badged "suggested", never "verified"), 3 hardcoded Windows
+  paths redacted, the Strata JSON config rendered as a config file, GUI
+  options-box flags kept out of the shell path</li>
+<li>Multi-GPU VRAM summation + system-RAM exclusion: "2x RTX 5060 Ti 16GB"
+  is 32 GB (not 16); "128GB of RAM (no GPU)" is no VRAM at all</li>
+<li>commands.js shares the VRAM estimator with the generator (23 of 68 rows
+  were estimated wrong before)</li>
+<li>Wizard tier cards cover all six schema bands: an 8 GB owner gets t1 (not
+  t2), a 32 GB owner gets t4 (not t3)</li>
+<li>The data-copy XSS residual is fixed (quote-aware escaping in
+  commands.js)</li>
+</ul>
+<h3 id="waves-1a4-phase-1-robustness-december-2026">Waves 1A–4 + Phase 1 robustness (December 2026)</h3>
+<ul>
+<li>Phase 1: tier-normalization guards (canonical tier IDs pass through,
+  non-GB units are flagged not guessed), the island XSS fix, backend
+  attribution (word boundaries, negation cues, earliest-mention wins),
+  pull.py exit codes, data-gap validation</li>
+<li>Waves 1A/1B: speed decomposition (decode vs prefill vs workload context),
+  MoE inference recovery, chart-palette headroom + safety guards</li>
+<li>Wave 2A: structured community quality verdicts (20 submissions),
+  Discourse benchmark-table extraction (post 8's five-model matrix + 203
+  post-level entries), real launch-command capture (24 captures), post-42
+  opener recovery (dataset 67 → 68)</li>
+<li>Wave 2B: candidate dispositions (the curation queue is decided), a
+  guide stale-claim sweep against the live data, submit-form verdict
+  intake, free-text use-case mapping (the "Helper Models" category)</li>
+<li>Wave 3A: the Benchmarks and Rigs pages (the secondary-thread datasets
+  became human-facing)</li>
+<li>Wave 3B: verdict-aware recommendation ranking, the Best-of-Each-Tier
+  panel, the By-Use-Case views</li>
+<li>Wave 3C: matrix tier-lazy render (310 KB → 154 KB, −50% raw)</li>
+<li>Wave 4: the data API slimmed (the provenance-only raw field stripped —
+  API v1.8)</li>
+</ul>
+<h2 id="data-api-v18-december-2026">Data API v1.8 — December 2026</h2>
+<ul>
+<li>The provenance-only <code>raw</code> field is stripped from the published payload —
+  the thread's raw JSON remains the auditability source; the API stays
+  submission-focused (the breaking-change documentation gap it exposed is
+  closed: this entry + the API README)</li>
+</ul>
+<h2 id="data-api-v17-december-2026">Data API v1.7 — December 2026</h2>
+<ul>
+<li><code>launch_command {raw, backend, notes}</code> — the community's real launch
+  commands (24 captures), displayed badged honestly: complete commands
+  "community-verified", composed fragments "suggested", configs as config
+  files</li>
+</ul>
+<h2 id="data-api-v16-december-2026">Data API v1.6 — December 2026</h2>
+<ul>
+<li><code>benchmarks</code> per submission + top-level <code>post_benchmarks</code> — the forum's
+  own benchmark tables extracted (post 8's five-model matrix + NIAH ladder
+  attach per submission; engine-level suites bank at the post level)</li>
+</ul>
+<h2 id="data-api-v15-december-2026">Data API v1.5 — December 2026</h2>
+<ul>
+<li><code>quality_verdict {polarity, text, source_post}</code> — structured community
+  quality assessments (20 submissions), the signal the recommendation
+  ranking and the Best-of-Each-Tier panel run on</li>
+</ul>
+<h2 id="v24-october-2026">v2.4 — October 2026</h2>
+<ul>
+<li>Quality ranking (model capability × quant precision) as the recommendation
+  quality signal</li>
+<li>N/A sentinel cleanup; the 3-field minimum submit form (tier + hardware +
+  model)</li>
+</ul>
+<h2 id="v23-october-2026">v2.3 — October 2026</h2>
+<ul>
+<li>Disjoint VRAM tiers: the 32–47 GB class (t4) added; every value has
+  exactly one tier home</li>
+<li>Honest recommendation copy; multi-vendor inference</li>
+</ul>
+<h2 id="v22-october-2026">v2.2 — October 2026</h2>
+<ul>
+<li>The speed (tok/s) field joins the full pipeline</li>
+<li>The submit template aligned with the site data</li>
+</ul>
 <h2 id="v21-october-2026">v2.1 — October 2026</h2>
 <ul>
 <li>"Start Here" 3-step wizard for first-time users</li>
