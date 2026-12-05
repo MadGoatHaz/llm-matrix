@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T22:43:30.861634",
+  "generated_at": "2026-12-04T23:21:48.450497",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_submissions": 66,
@@ -1519,8 +1519,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "~170 tok/s tg / ~3,000 pp at 4K, ~150 tg / ~3,950 pp at 180K, 152 tg / 3,800 pp at 250K. Real opencode agent session: ~165-170 tok/s avg",
-        "prefill_tps": "",
+        "decode_tps": "170",
+        "prefill_tps": "3000",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2693,7 +2693,7 @@
         "description": "2x AMD Radeon AI PRO R9700 32GB + 256GB DDR4 ECC RAM; Threadripper Pro 3975WX (32C/64T)",
         "vendor": "AMD"
       },
-      "backend": "vLLM",
+      "backend": "LiteLLM",
       "os_driver": "",
       "model": {
         "name": "Qwen3.8-Flash-Next",
@@ -2713,7 +2713,7 @@
         "power_w": ""
       },
       "engine_mode": "",
-      "notes": "Tensor parallelism across both GPUs, MTP-3 speculative decoding, 262K context, prefix caching. About 27GiB of experts host-backed in RAM; 38.7GiB PLE table served from NVMe. KV capacity supports roughly one full-length 262K conversation, not multiple concurrent full-context sessions. | on ROCm, running in Docker inside Proxmox LXC; LiteLLM API gateway",
+      "notes": "Tensor parallelism across both GPUs, MTP-3 speculative decoding, 262K context, prefix caching. About 27GiB of experts host-backed in RAM; 38.7GiB PLE table served from NVMe. KV capacity supports roughly one full-length 262K conversation, not multiple concurrent full-context sessions. | vLLM on ROCm, running in Docker inside Proxmox LXC; API gateway",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,

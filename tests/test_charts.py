@@ -30,8 +30,10 @@ from tests.util import ROOT, load_json
 from tests.test_generate import TagChecker
 
 SVG_RE = re.compile(r"<svg[^>]*>.*?</svg>", re.DOTALL)
-# The chart palette has 7 slots; a donut with more backends cycles it.
-MAX_SEGMENTS = 7
+# The chart palette has 14 slots (one per distinct backend in the current
+# dataset); the donut assigns each segment its own class, so no seg-N is
+# used twice.
+MAX_SEGMENTS = 14
 
 
 def _svgs(text: str) -> list[str]:
@@ -200,7 +202,10 @@ class TestChartDataDriven(unittest.TestCase):
                          for s in self.subs)
         counts.pop("", None)
         svg, legend = self.charts.backend_donut(self.subs, self.schema)
-        segments = len(re.findall(r"<path class=\"seg-\d\"|<circle class=\"seg-\d\"", svg))
+        # \d+ (not \d): the palette now spans 14 slots, so seg-10..14 are
+        # two-digit classes the single-digit pattern would miss.
+        segments = len(re.findall(r"<path class=\"seg-\d+\"|"
+                                  r"<circle class=\"seg-\d+\"", svg))
         self.assertEqual(segments, len(counts),
                          f"expected {len(counts)} segments, found {segments}")
         for b in counts:

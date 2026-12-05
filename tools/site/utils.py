@@ -749,6 +749,8 @@ def parse_speed(value: Any) -> float | None:
 #   "prefill: 120, decode: 2.5"        (label-first)
 #   "120 t/s prefill, 2.5 t/s decode"  (label-trailing)
 #   "54.4 tps decode / 215 tok/s prefill"
+#   "~170 tok/s tg / ~3,000 pp at 4K"  (trailing tg/pp abbreviations with
+#                                        comma-separated thousands — post 36)
 # ---------------------------------------------------------------------------
 
 _NUM = r"(\d+(?:\.\d+)?)"
@@ -764,6 +766,12 @@ _DECODE_RE = re.compile(r"\bdecode\b\s*[:=]?\s*" + _NUM, re.IGNORECASE)
 #: Label-trailing figures ("120 t/s prefill", "54.4 tps decode", "200t/s+ decode").
 _PREFILL_TAIL_RE = re.compile(_NUM + _SPEED_UNIT + r"\s+prefill\b", re.IGNORECASE)
 _DECODE_TAIL_RE = re.compile(_NUM + _SPEED_UNIT + r"\s+decode\b", re.IGNORECASE)
+#: Label-trailing ABBREVIATIONS (llama.cpp bench style — post 36's shape:
+#: "~170 tok/s tg / ~3,000 pp at 4K, ~150 tg / ..."). The pp figure may
+#: carry comma-separated thousands ("3,000"); the comma is stripped from
+#: the returned value so parse_speed reads it as a plain number.
+_PP_TAIL_RE = re.compile(r"(\d{1,3}(?:,\d{3})*)\s+pp\b", re.IGNORECASE)
+_TG_TAIL_RE = re.compile(_NUM + _SPEED_UNIT + r"\s+tg\b", re.IGNORECASE)
 
 
 def split_speed(raw: Any, existing_prefill: str = "") -> tuple[str, str]:
@@ -791,14 +799,20 @@ def split_speed(raw: Any, existing_prefill: str = "") -> tuple[str, str]:
         return pp.group(1), ""
     if tg:
         return prefill0, tg.group(1)
-    pre = _PREFILL_RE.search(s) or _PREFILL_TAIL_RE.search(s)
-    dec = _DECODE_RE.search(s) or _DECODE_TAIL_RE.search(s)
+    # Label-trailing figures — including the tg/pp abbreviations (post 36's
+    # shape). Comma-separated thousands ("3,000") are stripped so the value
+    # parses as a plain number downstream.
+    pre = (_PREFILL_RE.search(s) or _PP_TAIL_RE.search(s)
+           or _PREFILL_TAIL_RE.search(s))
+    dec = (_DECODE_RE.search(s) or _TG_TAIL_RE.search(s)
+           or _DECODE_TAIL_RE.search(s))
     if pre and dec:
-        return pre.group(1), dec.group(1)
+        return (pre.group(1).replace(",", ""),
+                dec.group(1).replace(",", ""))
     if pre:
-        return pre.group(1), ""
+        return pre.group(1).replace(",", ""), ""
     if dec:
-        return prefill0, dec.group(1)
+        return prefill0, dec.group(1).replace(",", "")
     return prefill0, s
 
 

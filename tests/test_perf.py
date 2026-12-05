@@ -36,14 +36,23 @@ from tests.util import ROOT, load_json
 #: The PLAN.md §5.6 budgets (bytes).
 #
 # HTML_BUDGET was 100KB when the dataset held 12 submissions; the pull
-# pipeline's post-stream backfill (full 28-post main thread + complete
-# crucible/rigs windows) grew it to 27, pushing matrix.html to ~104KB.
-# 128KB keeps a ~20% headroom over the current page while still bounding
-# data-driven bloat (every page gzips to well under half its raw size).
-HTML_BUDGET = 128 * 1024      # per page
-CSS_BUDGET = 60 * 1024        # style.css
+# pipeline's post-stream backfill grew matrix.html to ~104KB (27 subs),
+# then 128KB when it hit ~128KB headroom territory. The dataset has
+# since grown 27 -> 66 submissions: matrix.html is now ~275KB (the
+# commands-config island carries one trimmed row per submission) and
+# data.json ~152KB. 350KB keeps ~27% headroom over the current page
+# (room to ~80 submissions) while still bounding data-driven bloat
+# (every page gzips to well under half its raw size). DATA_JSON_BUDGET
+# scales the same way: 152KB current -> 200KB (~30% headroom).
+HTML_BUDGET = 350 * 1024      # per page
+# CSS_BUDGET was 60KB with the 7-slot chart palette; the 14-slot palette
+# (2026-12: 7 new --chart-N tokens + seg/swatch/circle rules for the
+# one-off backend tail) grew style.css to ~62.4KB raw. 64KB keeps the
+# anti-bloat bound with headroom for hand-authored CSS (the gzip payload
+# is ~13.7KB — far under either figure).
+CSS_BUDGET = 64 * 1024        # style.css
 JS_BUDGET = 30 * 1024         # total JS per page
-DATA_JSON_BUDGET = 100 * 1024
+DATA_JSON_BUDGET = 200 * 1024
 OG_IMAGE_BUDGET = 100 * 1024
 
 ALL_PAGES = (

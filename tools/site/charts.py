@@ -24,8 +24,10 @@ import math
 
 from . import utils
 
-#: Color-slot classes (resolved to --chart-1..6 in css/style.css).
-PALETTE_SIZE = 7
+#: Color-slot classes (resolved to --chart-1..14 in css/style.css). The
+#: dataset spans 14 distinct backends, so the donut assigns every segment
+#: its own class (no cycling) — see the palette comment in style.css.
+PALETTE_SIZE = 14
 
 
 def _esc(v) -> str:

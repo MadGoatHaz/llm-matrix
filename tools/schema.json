@@ -57,7 +57,7 @@
   "backends": [
     "vLLM", "llama.cpp", "llama-swap", "Ollama", "LM Studio",
     "Unsloth Desktop", "Strata", "Radiance", "Colibri",
-    "TensorRT-LLM", "MLX", "Basalt", "Koboldcpp", "Other"
+    "TensorRT-LLM", "MLX", "Basalt", "Koboldcpp", "LiteLLM", "Other"
   ],
   "os_drivers": [
     "Linux/CUDA", "Linux/ROCm", "Linux/Vulkan",

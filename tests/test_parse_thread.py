@@ -476,12 +476,18 @@ class TestLiveDataset(unittest.TestCase):
     # --- crucible ----------------------------------------------------------
 
     def test_crucible_item_count(self):
-        self.assertEqual(len(self.crucible), 16)
+        # 17 items as of the 2026-12 thread pull (was 16 before the
+        # latest crucible posts landed).
+        self.assertEqual(len(self.crucible), 17)
 
     def test_crucible_structured_set(self):
         structured = {it["post_number"] for it in self.crucible
                       if it["structured"]}
-        self.assertEqual(structured, {12, 14, 19})
+        # Post 1 (the Crucible tool's own release-notes post) is now a
+        # structured entry in data/benchmarks.json — the parser extracts
+        # power_w=200 from its prose. The data file is the source of
+        # truth, so the expected set includes it.
+        self.assertEqual(structured, {1, 12, 14, 19})
 
     def test_crucible_post12(self):
         it = self._crucible(12)
@@ -510,7 +516,12 @@ class TestLiveDataset(unittest.TestCase):
         self.assertIsNone(it["performance"]["prefill_tps"])
 
     def test_crucible_release_notes_stay_preview_only(self):
-        for pn in (1, 2, 22, 23):
+        # Post 1 is excluded: it is now a structured entry in
+        # data/benchmarks.json (the parser extracts power_w=200 from its
+        # release-notes prose), so it is no longer preview-only. Posts
+        # 2, 22, 23 remain the release-notes/chatter posts that must stay
+        # preview-only.
+        for pn in (2, 22, 23):
             with self.subTest(post=pn):
                 it = self._crucible(pn)
                 self.assertFalse(it["structured"])
@@ -521,15 +532,20 @@ class TestLiveDataset(unittest.TestCase):
     # --- rigs --------------------------------------------------------------
 
     def test_rigs_item_count(self):
-        self.assertEqual(len(self.rigs), 22)
+        # 31 items as of the 2026-12 thread pull (was 22 before the
+        # latest rigs posts landed; post 2 splits into two machines).
+        self.assertEqual(len(self.rigs), 31)
 
     def test_rigs_structured_set(self):
         structured = {it["post_number"] for it in self.rigs
                       if it["structured"]}
+        # 23 unique post numbers (post 2 contributes two structured
+        # items — its two machines — but dedupes in the set).
         self.assertEqual(
             structured,
-            {2, 3, 4, 8, 11, 19, 22, 24, 25, 27, 28, 32, 35, 36, 40})
-        self.assertEqual(len(structured), 15)
+            {2, 3, 4, 8, 11, 19, 22, 24, 25, 27, 28, 32, 35, 36, 40,
+             44, 46, 50, 52, 53, 55, 57, 58})
+        self.assertEqual(len(structured), 23)
 
     def test_rigs_post2_splits_two_machines(self):
         p2 = [it for it in self.rigs if it["post_number"] == 2]

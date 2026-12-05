@@ -233,9 +233,12 @@ class TestStateContract(unittest.TestCase):
             old = json.loads((ROOT / "data" / "last_seen.json")
                              .read_text(encoding="utf-8"))
             # Re-create the pre-E5 shape from the real (now migrated) file:
-            # the bare main mirror + top-level previous_count.
+            # the bare main mirror + top-level previous_count. The baseline
+            # value is read from the real file (not hardcoded) so the
+            # preservation contract is verified whatever the count is today.
             pre_e5 = dict(old["main"])
-            pre_e5["previous_count"] = old.get("previous_count", 26)
+            expected_pc = old.get("previous_count", 26)
+            pre_e5["previous_count"] = expected_pc
             (tmp / "data" / "last_seen.json").write_text(
                 json.dumps(pre_e5, indent=2), encoding="utf-8")
 
@@ -246,7 +249,7 @@ class TestStateContract(unittest.TestCase):
             state = _read_state(tmp)
             self.assertEqual(
                 {k for k in state if k != "previous_count"}, set(THREADS))
-            self.assertEqual(state["previous_count"], 26,
+            self.assertEqual(state["previous_count"], expected_pc,
                              "the baseline must be re-homed to the top level")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

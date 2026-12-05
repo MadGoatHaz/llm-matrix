@@ -20,7 +20,13 @@ Runs a battery of checks over the committed data files against
                             warning: a free-text engine that names no known
                             backend is a data-quality note, not a pipeline
                             blocker — one unusual community entry must not
-                            stall the weekly push.
+                            stall the weekly push. ``use_cases`` is
+                            INTENTIONALLY free-text and is not checked here:
+                            the schema's use_cases enum is a normalization
+                            target (``match_use_cases`` maps free-text to
+                            categories), not a hard constraint — off-schema
+                            strings (9 currently) surface only as an info
+                            line in data-gaps and are acceptable by design.
   4. duplicates            — no duplicate submission ids; repeated post+model
                             pairs are flagged (informational).
   5. vram-reasonable       — VRAM is sensible: a tier's ceiling is > 0 and
