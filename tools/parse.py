@@ -319,12 +319,121 @@ def split_inline_fields(block):
 # Marker patterns. Bracketed form is the standard template; bare form covers
 # user variants (e.g. markers wrapped in <div class="math">) where the marker
 # sits alone on a line without brackets.
+#
+# Wave 1A (Enhancement C): the bracketed content group REFUSES to cross
+# another opening tag. Without the guard, a block whose closer is malformed
+# (post 61's "[/SUBMISSION-COMMUNITY]") lets the non-greedy match run on to
+# the NEXT block's proper closer — consuming the orphaned opening before
+# the recovery pass below can see it, and merging two submissions into one
+# dirty block. Well-formed posts never contain an opening tag inside their
+# content, so their matches are unchanged (verified: the suite's extract
+# tests + a live re-parse diff showing only post 61 moving).
 SUBMISSION_PATTERNS = (
-    (r'\[COMMUNITY-SUBMISSION\](.*?)\[\/COMMUNITY-SUBMISSION\]', 'full'),
+    (r'\[COMMUNITY-SUBMISSION\]'
+     r'((?:(?!\[COMMUNITY-SUBMISSION\]).)*?)'
+     r'\[\/COMMUNITY-SUBMISSION\]', 'full'),
     (r'(?m)^\s*COMMUNITY-SUBMISSION\s*$(.*?)^\s*/?COMMUNITY-SUBMISSION\s*$', 'full'),
-    (r'\[QUICK-SUBMIT\](.*?)\[\/QUICK-SUBMIT\]', 'quick'),
+    (r'\[QUICK-SUBMIT\]'
+     r'((?:(?!\[QUICK-SUBMIT\]).)*?)'
+     r'\[\/QUICK-SUBMIT\]', 'quick'),
     (r'(?m)^\s*QUICK-SUBMIT\s*$(.*?)^\s*/?QUICK-SUBMIT\s*$', 'quick'),
 )
+
+# ---------------------------------------------------------------------------
+# Wave 1A (Enhancement C): malformed-closing-tag recovery
+#
+# The standard patterns need an EXACT closer. Post 61 closes its second
+# block with "[/SUBMISSION-COMMUNITY]" — a word swap — so the block and its
+# verdict prose are lost entirely: the opening matches, the closer never
+# does, and Pass 2 never fires (the first block consumed the post). For
+# every opening tag that NO standard match consumed, search forward for a
+# malformed-closer candidate (word swap, misplaced slash, case variant).
+# The recovery is conservative: the candidate must precede the next opening
+# tag or a consumed span, and the content between must parse as a
+# submission (>=2 canonical field keys). A truncated post (opening, no
+# closer of any kind) is left to Pass 2 — recovery needs a DETECTED
+# closer; it never invents one.
+# ---------------------------------------------------------------------------
+
+#: Marker -> (submission type, opening-tag regex, malformed-closer
+#: candidates). The candidates are the typo family around the standard
+#: closer "[/MARKER]" (all case-insensitive): swapped words
+#: ("[/SUBMISSION-COMMUNITY]"), a misplaced slash ("[COMMUNITY-SUBMISSION/]"),
+#: a swapped word without a slash, and a case variant of the standard form.
+_MARKER_RECOVERY = (
+    ("full",
+     re.compile(r"\[COMMUNITY-SUBMISSION\]"),
+     (re.compile(r"\[\s*/\s*SUBMISSION[-\s]COMMUNITY\s*\]", re.IGNORECASE),
+      re.compile(r"\[\s*COMMUNITY[-\s]SUBMISSION\s*/\s*\]", re.IGNORECASE),
+      re.compile(r"\[\s*SUBMISSION[-\s]COMMUNITY\s*\]", re.IGNORECASE),
+      re.compile(r"\[\s*/\s*COMMUNITY[-\s]SUBMISSION\s*\]", re.IGNORECASE))),
+    ("quick",
+     re.compile(r"\[QUICK-SUBMIT\]"),
+     (re.compile(r"\[\s*/\s*SUBMIT[-\s]QUICK\s*\]", re.IGNORECASE),
+      re.compile(r"\[\s*QUICK[-\s]SUBMIT\s*/\s*\]", re.IGNORECASE),
+      re.compile(r"\[\s*SUBMIT[-\s]QUICK\s*\]", re.IGNORECASE),
+      re.compile(r"\[\s*/\s*QUICK[-\s]SUBMIT\s*\]", re.IGNORECASE))),
+)
+
+#: A recovered block must carry at least this many canonical field keys
+#: (KNOWN_FIELDS — the unambiguous technical-token set) to count as a
+#: submission; prose-only spans never reach the count.
+_MIN_RECOVERY_KEYS = 2
+_RECOVERY_KEY_RE = re.compile(
+    r"(?im)^\s*\[?(?:" + "|".join(KNOWN_FIELDS) + r")\]?\s*:\s")
+
+
+def _recover_malformed_closers(text, spans, post):
+    """Recover blocks whose opening tag is intact but whose closer is
+    misspelled (Wave 1A Enhancement C — post 61's "[/SUBMISSION-COMMUNITY]").
+
+    ``spans`` holds the standard matches consumed so far — each
+    ``(start, end, type, block)``. Returns the same shape for the recovered
+    blocks. Each recovery prints a warning naming the post and the tag, so
+    a tag repair is never silent.
+    """
+    post_num = post.get("post_number", "?")
+    recovered = []
+    consumed = [(s[0], s[1]) for s in spans]
+    for sub_type, open_re, closer_res in _MARKER_RECOVERY:
+        for om in open_re.finditer(text):
+            start = om.start()
+            # Skip openings already consumed by a standard match.
+            if any(cs <= start < ce for cs, ce in consumed):
+                continue
+            body_start = om.end()
+            # Search boundary: the next opening tag (any marker) or the
+            # start of a consumed span — a recovery never reaches across
+            # another block.
+            boundary = len(text)
+            for _, other_open, _ in _MARKER_RECOVERY:
+                for m in other_open.finditer(text, body_start):
+                    boundary = min(boundary, m.start())
+            for cs, _ce in consumed:
+                if cs >= body_start:
+                    boundary = min(boundary, cs)
+            region = text[body_start:boundary]
+            closer = None
+            for cr in closer_res:
+                m = cr.search(region)
+                if m and (closer is None or m.start() < closer.start()):
+                    closer = m
+            if closer is None:
+                continue
+            block = region[:closer.start()].strip()
+            if not block:
+                continue
+            keys = len(_RECOVERY_KEY_RE.findall(block))
+            if keys < _MIN_RECOVERY_KEYS:
+                # Not submission-like — leave it alone (conservative).
+                continue
+            end = body_start + closer.end()
+            print(f"⚠ post {post_num}: malformed closing tag "
+                  f"{closer.group(0)!r} after {om.group(0)!r} — block "
+                  f"recovered ({keys} canonical field(s))")
+            recovered.append((start, end, sub_type, block))
+    return recovered
+
 
 def extract_submissions_from_post(post):
     """Extract all submission blocks from a post's cooked HTML.
@@ -351,6 +460,11 @@ def extract_submissions_from_post(post):
             if not block:
                 continue
             spans.append((match.start(), match.end(), sub_type, block))
+    # Wave 1A (Enhancement C): malformed-closer recovery. An intact opening
+    # tag whose closer is misspelled (post 61's "[/SUBMISSION-COMMUNITY]")
+    # loses the whole block to the patterns above — recover the intended
+    # closer's typos before the spans are sorted and consumed.
+    spans.extend(_recover_malformed_closers(text, spans, post))
     spans.sort(key=lambda s: s[0])
 
     for idx, (start, end, sub_type, block) in enumerate(spans):

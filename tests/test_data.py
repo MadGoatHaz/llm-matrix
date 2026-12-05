@@ -178,6 +178,26 @@ class TestSubmissionsInvariants(unittest.TestCase):
                 self.assertEqual(
                     (by_id[sub_id].get("engine_mode") or "").strip(), want)
 
+    def test_malformed_tag_recovery_post61_live(self):
+        # Wave 1A Enhancement C live guard: post 61's second block closes
+        # with "[/SUBMISSION-COMMUNITY]" (word swap) — the recovery must
+        # have captured it (the dataset grew 66 -> 67), with its verdict
+        # prose and its speed decomposition intact.
+        by_id = {sub["id"]: sub for sub in self.subs}
+        self.assertIn(
+            "post_61_cse84_1", by_id,
+            "post 61's recovered submission is missing from the dataset")
+        rec = by_id["post_61_cse84_1"]
+        self.assertIn("Qwen-3.5 2B", rec["model"]["name"])
+        self.assertEqual(rec["backend"], "Koboldcpp")
+        self.assertEqual(rec["tier"], "t1")  # vram: 4GB, like its sibling
+        # Enhancement A synergy: "29.6 tok/s (89 tok/s prompt processing)"
+        # decomposed into structured prefill/decode.
+        self.assertEqual(rec["performance"]["decode_tps"], "29.6")
+        self.assertEqual(rec["performance"]["prefill_tps"], "89")
+        # The verdict prose that used to be lost with the block.
+        self.assertIn("2 billion parameters", rec["notes"])
+
     def test_no_template_rows_leaked(self):
         # The production detector (single source of truth): a row is a
         # leaked unfilled template only if ALL of its key fields are

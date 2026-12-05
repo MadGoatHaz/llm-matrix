@@ -24,6 +24,8 @@ Every test is a pure function over string inputs — no network, no clock, no
 filesystem — so the suite stays deterministic and CI-ready.
 """
 
+import contextlib
+import io
 import unittest
 
 from tests.util import load_json, load_tool
@@ -1077,6 +1079,137 @@ class TestEngineModeInference(unittest.TestCase):
     def test_empty_input(self):
         self.assertEqual(self.infer("", "", ""), "")
         self.assertEqual(self.infer(None, None, None), "")
+
+
+class TestMalformedTagRecovery(unittest.TestCase):
+    """Wave 1A Enhancement C: post 61 closes its second block with
+    "[/SUBMISSION-COMMUNITY]" — a word swap — and the standard patterns
+    lose the whole submission plus its verdict prose (the opening matches,
+    the closer never does, and Pass 2 never fires because the first block
+    consumed the post). Recovery recognizes the typo family around the
+    standard closer, conservatively: the candidate must precede the next
+    block, and the content between must parse as a submission."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def _post(self, cooked, num=61):
+        return {"post_number": num, "username": "tester", "id": 1,
+                "created_at": "2026-01-01T00:00:00Z", "cooked": cooked}
+
+    def _extract(self, cooked, num=61):
+        """Extract, capturing stdout (recovery prints a warning)."""
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            subs = self.parse.extract_submissions_from_post(
+                self._post(cooked, num))
+        return subs, buf.getvalue()
+
+    POST61_SHAPE = (
+        "Am I doing VRAM limbo with this?\n"
+        "[COMMUNITY-SUBMISSION]\n"
+        "hardware: The original Steam Deck LCD 4GB VRAM\n"
+        "vram: 4GB\n"
+        "model: finetuning of Qwen-3.5 9B\n"
+        "backend: Koboldcpp\n"
+        "speed: 11 tok/s (32 tok/s prompt processing)\n"
+        "[/COMMUNITY-SUBMISSION]\n"
+        "\nAnd for good measure, here a more size-appropriate model:\n"
+        "[COMMUNITY-SUBMISSION]\n"
+        "hardware: The original Steam Deck LCD 4GB VRAM\n"
+        "vram: 4GB\n"
+        "model: finetuning of Qwen-3.5 2B\n"
+        "backend: Koboldcpp\n"
+        "speed: 29.6 tok/s (89 tok/s prompt processing)\n"
+        "[/SUBMISSION-COMMUNITY]\n"
+        "\nYou may think 2 billion parameters is already too small, but "
+        "that thing can still write functioning python code."
+    )
+
+    def test_word_swap_closer_is_recovered(self):
+        # The exact post-61 shape: both blocks come back, prose attribution
+        # stays correct (the inter-block line to block 1, the verdict to
+        # the recovered block 2).
+        subs, out = self._extract(self.POST61_SHAPE)
+        self.assertEqual(len(subs), 2)
+        self.assertEqual(subs[0]["data"]["model_name"], "finetuning of Qwen-3.5 9B")
+        self.assertEqual(subs[1]["data"]["model_name"], "finetuning of Qwen-3.5 2B")
+        self.assertTrue(subs[1]["marked"])
+        self.assertIn("And for good measure", subs[0]["prose"])
+        self.assertNotIn("2 billion", subs[0]["prose"])
+        self.assertIn("2 billion parameters", subs[1]["prose"])
+        # The recovery warning names the post and the malformed tag.
+        self.assertIn("⚠", out)
+        self.assertIn("post 61", out)
+        self.assertIn("[/SUBMISSION-COMMUNITY]", out)
+
+    def test_misplaced_slash_closer(self):
+        subs, out = self._extract(
+            "[COMMUNITY-SUBMISSION]\nhardware: Test GPU 8GB\nvram: 8GB\n"
+            "model: TestModel\n[COMMUNITY-SUBMISSION/]", num=7)
+        self.assertEqual(len(subs), 1)
+        self.assertEqual(subs[0]["data"]["model_name"], "TestModel")
+        self.assertIn("post 7", out)
+
+    def test_case_and_swap_variants(self):
+        # The whole typo family recovers: lowercase swap, lowercase slash
+        # variant, and the swapped-word-no-slash form.
+        for closer in ("[/submission-community]", "[community-submission/]",
+                       "[SUBMISSION-COMMUNITY]", "[submission-community]"):
+            with self.subTest(closer=closer):
+                subs, _ = self._extract(
+                    "[COMMUNITY-SUBMISSION]\nhardware: Test GPU 8GB\n"
+                    f"vram: 8GB\nmodel: TestModel\n{closer}")
+                self.assertEqual(len(subs), 1)
+                self.assertEqual(subs[0]["data"]["model_name"], "TestModel")
+
+    def test_quick_submit_variant(self):
+        subs, _ = self._extract(
+            "[QUICK-SUBMIT]\nhardware: Test GPU\nvram: 8GB\n[/SUBMIT-QUICK]",
+            num=9)
+        self.assertEqual(len(subs), 1)
+        self.assertEqual(subs[0]["type"], "quick")
+
+    def test_prose_only_span_is_not_recovered(self):
+        # Fewer than 2 canonical field keys — not submission-like, so the
+        # malformed tag is left alone (no silent prose absorption).
+        subs, out = self._extract(
+            "[COMMUNITY-SUBMISSION]\njust some prose, no fields here\n"
+            "[/SUBMISSION-COMMUNITY]", num=11)
+        self.assertEqual(subs, [])
+        self.assertNotIn("⚠", out)
+
+    def test_truncated_post_is_left_to_pass2(self):
+        # An opening with NO closer of any kind: recovery needs a detected
+        # closer — the existing Pass 2 (unmarked structure) is the safety
+        # net, and it still fires (marked=False transparency flag).
+        subs, out = self._extract(
+            "[COMMUNITY-SUBMISSION]\nhardware: Test GPU 8GB\nvram: 8GB\n"
+            "model: TestModel\n", num=13)
+        self.assertEqual(len(subs), 1)
+        self.assertFalse(subs[0]["marked"])
+        self.assertNotIn("⚠", out)
+
+    def test_recovery_does_not_cross_another_block(self):
+        # A well-formed block between two malformed ones stays intact: the
+        # recovery boundary is the next opening tag / consumed span.
+        subs, _ = self._extract(
+            "[COMMUNITY-SUBMISSION]\nhardware: A 8GB\nvram: 8GB\nmodel: MA\n"
+            "[/SUBMISSION-COMMUNITY]\n"
+            "[COMMUNITY-SUBMISSION]\nhardware: B 8GB\nvram: 8GB\nmodel: MB\n"
+            "[/COMMUNITY-SUBMISSION]", num=15)
+        self.assertEqual(len(subs), 2)
+        self.assertEqual(subs[0]["data"]["model_name"], "MA")
+        self.assertEqual(subs[1]["data"]["model_name"], "MB")
+
+    def test_clean_post_is_untouched(self):
+        # A well-formed post: standard extraction, no recovery, no warning.
+        subs, out = self._extract(
+            "[COMMUNITY-SUBMISSION]\nhardware: Test GPU 8GB\nvram: 8GB\n"
+            "[/COMMUNITY-SUBMISSION]", num=17)
+        self.assertEqual(len(subs), 1)
+        self.assertEqual(out, "")
 
 
 class TestOsDriverEmission(unittest.TestCase):

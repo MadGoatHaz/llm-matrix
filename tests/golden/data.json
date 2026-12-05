@@ -1,9 +1,9 @@
 {
   "version": "1.4",
-  "generated_at": "2026-12-05T11:59:15.327311",
+  "generated_at": "2026-12-05T12:01:56.346473",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
-  "total_submissions": 66,
+  "total_submissions": 67,
   "skipped_templates": 3,
   "submissions": [
     {
@@ -2999,7 +2999,58 @@
         "power_w": ""
       },
       "engine_mode": "",
-      "notes": "1.123.1 with Vulkan backend Am I doing VRAM limbo with this? And for good measure, here a more size-appropriate model: [COMMUNITY-SUBMISSION] hardware: The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split) vram: 4GB model: finetuning of Qwen-3.5 2B backend: Koboldcpp 1.123.1 with Vulkan backend quant: Q6_K speed: 29.6 tok/s (89 tok/s prompt processing) use_case: so far only testing how low I can go notes: [/SUBMISSION-COMMUNITY] You may think 2 billion parameters is already too small, but that thing can still tell me the correctly formatted and complete Einstein field equations and write functioning python code, so it\u2019s not completely useless. It did fail a complex financial maths question, but the 9B version aced that question.",
+      "notes": "1.123.1 with Vulkan backend Am I doing VRAM limbo with this? And for good measure, here a more size-appropriate model:",
+      "confidence": "community-reported",
+      "lifecycle": "current",
+      "highlight": false,
+      "tags": []
+    },
+    {
+      "id": "post_61_cse84_1",
+      "source": {
+        "post_number": 61,
+        "post_id": 4136010,
+        "username": "cse84",
+        "submitted_at": "2026-11-01T06:33:54.295Z",
+        "marked": true
+      },
+      "type": "full",
+      "raw": {
+        "hardware": "The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split)",
+        "backend": "Koboldcpp 1.123.1 with Vulkan backend",
+        "tier": "4GB",
+        "model_name": "finetuning of Qwen-3.5 2B",
+        "quant_package": "Q6_K",
+        "primary_use_case": "so far only testing how low I can go",
+        "setup_notes": "",
+        "throughput_tps": "29.6 tok/s (89 tok/s prompt processing)"
+      },
+      "tier": "t1",
+      "hardware": {
+        "description": "The original Steam Deck LCD 4GB VRAM , 16GB RAM in total (i.e. 4GB/12GB split)",
+        "vendor": ""
+      },
+      "backend": "Koboldcpp",
+      "os_driver": "",
+      "model": {
+        "name": "finetuning of Qwen-3.5 2B",
+        "url": ""
+      },
+      "quant": "Q6_K",
+      "weight_precision": "",
+      "use_cases": "so far only testing how low I can go",
+      "context": {
+        "stable": "",
+        "kv_cache": ""
+      },
+      "performance": {
+        "decode_tps": "29.6",
+        "prefill_tps": "89",
+        "ttft_cold": "",
+        "power_w": ""
+      },
+      "engine_mode": "",
+      "notes": "1.123.1 with Vulkan backend You may think 2 billion parameters is already too small, but that thing can still tell me the correctly formatted and complete Einstein field equations and write functioning python code, so it\u2019s not completely useless. It did fail a complex financial maths question, but the 9B version aced that question.",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
