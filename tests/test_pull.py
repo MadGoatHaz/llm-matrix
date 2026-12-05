@@ -1,10 +1,18 @@
-"""Robustness FIX 6: ``tools/pull.py`` exit-code contract.
+"""Robustness FIX 6 + audit Enhancement F: ``tools/pull.py`` exit-code
+contract.
 
 A thread fetch that fails — 404 deleted/moderated thread, WAF block, network
 error, or an empty response — must stop the pipeline with a non-zero exit.
 Previously only the wipe guard forced exit 1, so an outage produced a GREEN
 weekly rollup that republished the stale mirrors with a fresh timestamp
 (silent staleness, no signal).
+
+Enhancement F extends the contract to the backfill: the deep-link window
+loop is capped at ``BACKFILL_WINDOW_CAP`` (30) windows (~600 posts, up from
+the old 15/~300 that silently truncated). Hitting the cap with posts still
+unretrieved raises ``BackfillTruncationError`` — the mirror is refused and
+main() exits 1, so the rollup goes RED instead of publishing a truncated
+dataset.
 
 The tests monkeypatch the fetch layer (no network) and drive ``main()``
 through a throwaway workspace: the schema and raw mirrors live in a temp
@@ -47,6 +55,24 @@ def _topic_payload(n_posts=3):
 def _category_payload(n_topics=2):
     """A category payload with n_topics topics."""
     return {"topic_list": {"topics": [{"id": i} for i in range(1, n_topics + 1)]}}
+
+
+def _deep_page(topic_id, posts):
+    """A deep-link page whose data-preloaded payload carries a post window.
+
+    Mirrors Discourse's hydration tag: the tag text is a JSON object
+    mapping ``topic_<id>`` to a JSON-encoded topic payload string.
+    """
+    inner = json.dumps({"post_stream": {"posts": posts}})
+    outer = json.dumps({f"topic_{topic_id}": inner})
+    return ('<html><head><script type="application/json" '
+            'id="data-preloaded">' + outer + "</script></head><body></body></html>")
+
+
+def _window_posts(start, count):
+    """Posts with ids == post_numbers ``start`` .. ``start + count - 1``."""
+    return [{"id": i, "post_number": i, "cooked": ""}
+            for i in range(start, start + count)]
 
 
 def _http_error(url, code, msg):
@@ -162,6 +188,84 @@ class TestPullExitCodes(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("✓ main", out)
         self.assertIn("✓ category", out)
+
+    # --- audit Enhancement F: backfill cap + non-silent truncation ----------
+    #
+    # The old 15-window cap (~300 posts) silently truncated threads longer
+    # than that while exiting 0 — the weekly rollup stayed GREEN and
+    # published a truncated mirror. The cap is now 30 windows (~600 posts);
+    # hitting it with posts still missing raises BackfillTruncationError,
+    # the mirror is refused, and main() exits 1.
+
+    def _run_backfill(self, total_posts, fetch_html_impl):
+        """Drive main() with a topic of ``total_posts`` posts + a deep-link
+        mock serving 20-post windows. Returns (exit_code, stdout).
+
+        ``time.sleep`` is stubbed (the real loop sleeps 1s per window as a
+        courtesy to the forum — 30 windows would stall the suite).
+        """
+        stream = list(range(1, total_posts + 1))
+
+        def fetch(url):
+            if "/t/1" in url:
+                return {"post_stream": {"posts": _window_posts(1, 20),
+                                        "stream": stream}}
+            return _category_payload()
+
+        with mock.patch.object(self.pull, "fetch_html", fetch_html_impl), \
+                mock.patch.object(self.pull.time, "sleep", lambda _s: None):
+            return self._run(fetch)
+
+    def test_backfill_cap_hit_exits_nonzero_and_refuses_mirror(self):
+        # A 700-post thread exceeds the 30-window cap (~600 posts): the
+        # backfill must NOT silently truncate — exit 1 with a clear
+        # message, and the truncated mirror is never written.
+        def fetch_html(url):
+            n = int(url.rsplit("/", 1)[-1])
+            return _deep_page(1, _window_posts(n, min(20, 701 - n)))
+
+        code, out = self._run_backfill(700, fetch_html)
+        self.assertEqual(code, 1)
+        self.assertIn("truncat", out.lower())
+        self.assertIn("30-window cap", out)
+        # the mirror was refused — no truncated main_latest.json on disk
+        self.assertFalse((self.raw / "main_latest.json").exists())
+        self.assertFalse((self.raw / "latest.json").exists())
+
+    def test_backfill_completes_within_new_cap(self):
+        # 400 posts need 19 backfill windows (380 missing / 20 per window):
+        # beyond the OLD 15-window cap (~300 posts, which silently
+        # truncated) but inside the new 30-window cap. The thread must
+        # complete: exit 0 and the FULL mirror saved.
+        def fetch_html(url):
+            n = int(url.rsplit("/", 1)[-1])
+            return _deep_page(1, _window_posts(n, min(20, 401 - n)))
+
+        code, out = self._run_backfill(400, fetch_html)
+        self.assertEqual(code, 0)
+        self.assertIn("✓ main", out)
+        saved = json.loads((self.raw / "main_latest.json").read_text())
+        self.assertEqual(len(saved["post_stream"]["posts"]), 400)
+
+    def test_backfill_raises_truncation_error_directly(self):
+        # The function-level contract: backfill_missing_posts raises
+        # BackfillTruncationError (never returns a truncated result) when
+        # the window cap is exhausted with posts still missing.
+        data = {"post_stream": {
+            "posts": _window_posts(1, 1),
+            "stream": list(range(1, 1001)),
+        }}
+
+        def fetch_html(url):
+            n = int(url.rsplit("/", 1)[-1])
+            return _deep_page(1, _window_posts(n, 20))
+
+        with mock.patch.object(self.pull, "fetch_html", fetch_html), \
+                mock.patch.object(self.pull.time, "sleep", lambda _s: None):
+            with self.assertRaises(self.pull.BackfillTruncationError) as ctx:
+                self.pull.backfill_missing_posts(
+                    "https://forum.test/t/1.json", data)
+        self.assertIn("30-window cap", str(ctx.exception))
 
 
 if __name__ == "__main__":

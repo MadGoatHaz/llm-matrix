@@ -21,8 +21,10 @@ Exit codes:
     0  every monitored thread fetched. The category feed (type "general")
        is secondary: its failure warns but does not abort.
     1  a critical thread fetch failed (404/deleted, WAF block, network
-       error, or empty response), or the wipe guard tripped. The pipeline
-       must stop — never republish stale mirrors with a fresh timestamp.
+       error, or empty response), the wipe guard tripped, or the backfill
+       hit its window cap with posts still unretrieved (audit Enhancement
+       F — silent truncation is never acceptable). The pipeline must stop
+       — never republish stale mirrors with a fresh timestamp.
 """
 
 import argparse
@@ -44,6 +46,28 @@ class WipeGuardError(RuntimeError):
     thread, an API change returning empty, or a partial network response.
     The mirror is left untouched and the process must exit non-zero so the
     pipeline stops instead of pushing an empty site to production.
+    """
+
+
+#: Backfill window cap (audit Enhancement F): each deep-link page carries a
+#: 20-post window, so 30 windows reach ~600 posts — the old 15-window cap
+#: (~300 posts) silently truncated longer threads while exiting 0. Hitting
+#: the cap with post ids still unretrieved raises
+#: :class:`BackfillTruncationError`: the workflow must go RED, never
+#: publish a truncated mirror.
+BACKFILL_WINDOW_CAP = 30
+
+
+class BackfillTruncationError(RuntimeError):
+    """The backfill hit its window cap with posts still unretrieved.
+
+    Raised by :func:`backfill_missing_posts` when the deep-link window loop
+    exhausts :data:`BACKFILL_WINDOW_CAP` windows while post ids remain in
+    ``missing_set`` — saving the mirror would silently truncate the thread
+    (the old 15-window cap did exactly that at ~320+ posts, exiting 0). The
+    write is refused (the good mirror stays intact) and the process must
+    exit non-zero so the weekly rollup goes RED instead of publishing a
+    truncated dataset.
     """
 
 WORKSPACE = Path(__file__).parent.parent
@@ -143,10 +167,15 @@ def backfill_missing_posts(url, data):
     page through deep-link pages (``/t/{id}/{post_number}``) instead: each one
     embeds a 20-post window in its ``data-preloaded`` div. Posts we don't have
     yet are merged in, and the window slides forward until the stream is
-    complete (deleted post numbers are skipped; capped at 15 windows).
+    complete (deleted post numbers are skipped; capped at
+    :data:`BACKFILL_WINDOW_CAP` windows — 30 windows × 20 posts ≈ 600).
 
     Mutates ``data`` in place (posts sorted by post_number).
     Returns the number of posts added.
+
+    Raises :class:`BackfillTruncationError` when the window cap is
+    exhausted while post ids remain unretrieved — silent truncation is
+    never acceptable (audit Enhancement F); the caller must exit non-zero.
     """
     topic_id = topic_id_from_url(url)
     if topic_id is None:
@@ -169,7 +198,8 @@ def backfill_missing_posts(url, data):
     added = 0
     next_num = max((p.get("post_number", 0) for p in posts), default=0) + 1
     stalled = 0
-    for _ in range(15):
+    cap_hit = False
+    for _ in range(BACKFILL_WINDOW_CAP):
         if not missing_set:
             break
         # Fetch the deep-link page. On failure, retry up to 3 times with
@@ -212,10 +242,31 @@ def backfill_missing_posts(url, data):
             print(f"  (stalled 10 deep-link pages in a row; stopping)")
             break
         time.sleep(1)  # be polite to the forum
+    else:
+        # The window loop ran through every window without breaking: the
+        # cap was hit. (If the final window completed the stream, the
+        # missing-set check below stays quiet — that is completion at the
+        # cap, not truncation.)
+        cap_hit = True
 
     if missing_set:
-        print(f"  \u26a0\ufe0f {len(missing_set)} post id(s) still not retrieved "
+        print(f"  ⚠️ {len(missing_set)} post id(s) still not retrieved "
               f"(deleted or unreachable): {sorted(missing_set)}")
+    if cap_hit and missing_set:
+        # Audit Enhancement F guard: cap hit WITH posts still missing is
+        # truncation, not deletion. The old code printed the warning above
+        # and returned 0 — the weekly rollup stayed GREEN and published a
+        # silently truncated mirror. Refuse instead: raise so the caller
+        # exits non-zero and the mirror is never written.
+        print(f"  ⚠ WARNING: backfill reached the {BACKFILL_WINDOW_CAP}-window "
+              f"cap (~{BACKFILL_WINDOW_CAP * 20} posts) with "
+              f"{len(missing_set)} post id(s) still missing — refusing to "
+              f"save a truncated mirror.")
+        raise BackfillTruncationError(
+            f"backfill hit the {BACKFILL_WINDOW_CAP}-window cap "
+            f"(~{BACKFILL_WINDOW_CAP * 20} posts) with {len(missing_set)} "
+            f"post id(s) still unretrieved: {sorted(missing_set)} — the "
+            f"thread mirror would be silently truncated")
     if added:
         posts.sort(key=lambda p: p.get("post_number", 0))
         post_stream["posts"] = posts
@@ -320,15 +371,16 @@ def main():
     if args.file:
         try:
             _single_pull(args.file, import_file(args.file))
-        except WipeGuardError:
-            # A1: the warning was already printed in save_thread; stop the
-            # pipeline with a non-zero exit so nothing downstream runs.
+        except (WipeGuardError, BackfillTruncationError):
+            # A1 / audit F: the warning was already printed at the raise
+            # site; stop the pipeline with a non-zero exit so nothing
+            # downstream runs.
             sys.exit(1)
         return
     if args.url != DEFAULT_URL:
         try:
             _single_pull(args.url, fetch_url(args.url))
-        except WipeGuardError:
+        except (WipeGuardError, BackfillTruncationError):
             sys.exit(1)
         return
 
@@ -337,7 +389,10 @@ def main():
     threads = schema.get("monitored_threads", [])
     if not threads:
         print("No monitored_threads in schema.json. Falling back to default URL.")
-        _single_pull(DEFAULT_URL, fetch_url(DEFAULT_URL))
+        try:
+            _single_pull(DEFAULT_URL, fetch_url(DEFAULT_URL))
+        except (WipeGuardError, BackfillTruncationError):
+            sys.exit(1)
         return
 
     if args.thread != "all":
@@ -350,6 +405,7 @@ def main():
 
     results = []
     guard_tripped = False
+    truncated = []  # (tid, message) — audit F: backfill cap-hit truncations
     # Robustness FIX 6: every failed fetch is recorded with its criticality.
     # A critical thread (main/crucible/rigs — the data the site is built
     # from) failing MUST stop the pipeline: previously only the wipe guard
@@ -384,6 +440,14 @@ def main():
             guard_tripped = True
             failed.append((tid, str(e), critical))
             results.append((tid, thread["name"], None, 0, 0, None, str(e)))
+        except BackfillTruncationError as e:
+            # Audit F: the backfill hit its window cap with posts still
+            # missing — the write was refused (the raise happens before
+            # save_thread), so the good mirror stays intact. Truncation is
+            # data loss: RED regardless of thread criticality.
+            truncated.append((tid, str(e)))
+            failed.append((tid, str(e), critical))
+            results.append((tid, thread["name"], None, 0, 0, None, str(e)))
         except Exception as e:
             failed.append((tid, str(e), critical))
             results.append((tid, thread["name"], None, 0, 0, None, str(e)))
@@ -407,6 +471,20 @@ def main():
               "data loss event.")
         print("  The good mirror(s) were left untouched. Stopping the pipeline "
               "(non-zero exit) so nothing is parsed, validated, or pushed.")
+        sys.exit(1)
+
+    # Audit Enhancement F: a backfill that hits its window cap with posts
+    # still missing is truncation — the weekly rollup must go RED instead
+    # of silently publishing a truncated dataset (the old 15-window cap
+    # exited 0 here). The mirrors were left untouched.
+    if truncated:
+        print("\n✗ Backfill truncation — at least one thread could not be "
+              "fetched completely.")
+        for tid, err in truncated:
+            print(f"  ✗ {tid}: {err}")
+        print("  The mirrors were left untouched (a truncated mirror is "
+              "never saved). Stopping the pipeline (non-zero exit) so "
+              "nothing is parsed, validated, or pushed.")
         sys.exit(1)
 
     # Robustness FIX 6: a critical thread fetch failure is a hard stop. The
