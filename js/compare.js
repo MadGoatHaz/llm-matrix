@@ -33,10 +33,16 @@
   var MAX = 4;
   var KEYS = ['a', 'b', 'c', 'd'];
 
-  function esc(v) {
-    var d = document.createElement('div');
-    d.textContent = (v == null) ? '' : String(v);
-    return d.innerHTML;
+  // P1 FIX 2: the quote-aware serializer (js/commands.js's P0 FIX 5 form —
+  // & < > " ' , & FIRST; the old textContent->innerHTML copy escaped
+  // neither " nor ').
+  function esc(value) {
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#x27;');
   }
   function shortModel(s) {
     var name = (s.model && s.model.name) || '';

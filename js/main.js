@@ -397,10 +397,16 @@ function initFilters() {
     // Fixed param order, so shared URLs are stable and diff-friendly.
     const PARAM_ORDER = ['tier', 'vendor', 'backend', 'use_case', 'mode', 'q', 'sort', 'dir'];
 
-    function esc(v) {
-        const d = document.createElement('span');
-        d.textContent = (v == null) ? '' : String(v);
-        return d.innerHTML;
+    // P1 FIX 2: the quote-aware serializer (js/commands.js's P0 FIX 5 form —
+    // & < > " ' , & FIRST; the old textContent->innerHTML copy escaped
+    // neither " nor ').
+    function esc(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#x27;');
     }
 
     // --- Multi-select dropdowns (P4-2) ------------------------------------
@@ -933,10 +939,16 @@ function initDetailPanel() {
     let openId = null;
     let lastFocused = null;
 
-    function esc(v) {
-        const d = document.createElement('div');
-        d.textContent = (v == null) ? '' : String(v);
-        return d.innerHTML;
+    // P1 FIX 2: the quote-aware serializer (js/commands.js's P0 FIX 5 form —
+    // & < > " ' , & FIRST; the old textContent->innerHTML copy escaped
+    // neither " nor ').
+    function esc(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#x27;');
     }
 
     function shortModel(name) {

@@ -343,10 +343,17 @@
   // ------------------------------------------------------------------
   // Small helpers
   // ------------------------------------------------------------------
+  // P1 FIX 2: the quote-aware serializer (js/commands.js's P0 FIX 5 form —
+  // & < > " ' , & FIRST). The old textContent->innerHTML copy escaped
+  // neither " nor ', so a quote-bearing value could break out of a
+  // non-focused attribute (aria-label / href / data-*).
   function esc(value) {
-    var div = document.createElement('div');
-    div.textContent = (value == null) ? '' : String(value);
-    return div.innerHTML;
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#x27;');
   }
 
   function shortModel(name) {

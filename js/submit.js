@@ -61,10 +61,16 @@
   // ------------------------------------------------------------------
   // Small helpers
   // ------------------------------------------------------------------
+  // P1 FIX 2: the quote-aware serializer (js/commands.js's P0 FIX 5 form —
+  // & < > " ' , & FIRST; the old textContent->innerHTML copy escaped
+  // neither " nor ').
   function esc(value) {
-    var div = document.createElement('div');
-    div.textContent = (value == null) ? '' : String(value);
-    return div.innerHTML;
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#x27;');
   }
 
   function val(field) {
