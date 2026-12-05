@@ -11,7 +11,9 @@ Runs the generator into a temp workspace and verifies the wizard layer on
 * every card is a real ``<button type="button">`` (not a div), its emoji
   icon is ``aria-hidden`` (the visible title + description is the
   accessible name), and its ``data-value`` is schema-legal: step 1 maps to
-  conservative VRAM tiers (t2/t3/t5 + "" for "Not sure"), step 2 to the
+  conservative VRAM tiers (t2/t3/t5 + "" for "Not sure" + the "mac"
+  sentinel), the Mac follow-up step (robustness FIX 5) maps the unified
+  memory sizes 16/32/48/64/96/128+ GB to t2/t4/t5/t5/t6/t6, step 2 to the
   schema's use-case categories (+ "" for "Just exploring"), step 3 to the
   four priority values;
 * the skip / refine / reset controls exist (the wizard is skippable for
@@ -108,18 +110,30 @@ class TestWizardPage(unittest.TestCase):
         values = re.findall(
             r'<button type="button" class="wizard-card" '
             r'data-value="([^"]*)">', text)
-        self.assertEqual(len(values), 14,
-                         "expected 14 wizard cards (5 + 5 + 4)")
+        self.assertEqual(len(values), 20,
+                         "expected 20 wizard cards (5 + 6 mac + 5 + 4)")
 
-        step1, step2, step3 = values[:5], values[5:10], values[10:]
+        step1, mac, step2, step3 = (values[:5], values[5:11],
+                                    values[11:16], values[16:])
 
         # Step 1: conservative VRAM mapping — a tap never promises more
         # than the card describes (gaming -> t2, high-end -> t3,
-        # multi-GPU/server -> t5, mac -> t2) + "" for "Not sure".
+        # multi-GPU/server -> t5) + "" for "Not sure" + the "mac"
+        # sentinel (FIX 5: the Mac tap opens the unified-memory
+        # follow-up instead of hardcoding a tier).
         self.assertIn("", step1, "'Not sure' card must carry the empty value")
-        self.assertEqual(set(step1) - {""}, {"t2", "t3", "t5"},
+        self.assertIn("mac", step1,
+                      "'Mac' card must carry the mac sentinel (no tier)")
+        self.assertEqual(set(step1) - {"", "mac"}, {"t2", "t3", "t5"},
                          "step 1 tiers must be the conservative mapping")
-        self.assertTrue(set(step1) <= tiers | {""})
+        self.assertTrue(set(step1) <= tiers | {"", "mac"})
+
+        # The Mac follow-up (FIX 5): every value is a schema-legal tier —
+        # the unified-memory size decides the class, not a hardcoded one.
+        self.assertTrue(set(mac) <= tiers,
+                        "mac step values must all be schema tiers")
+        self.assertEqual(set(mac), {"t2", "t4", "t5", "t6"},
+                         "16/32/48/64/96/128+ GB must cover t2/t4/t5/t6")
 
         # Step 2: every non-empty value is a schema-legal use case;
         # "" = "Just exploring" (no filter).
@@ -133,12 +147,46 @@ class TestWizardPage(unittest.TestCase):
         self.assertEqual(sorted(step3),
                          sorted(["speed", "quality", "context", "balanced"]))
 
+    def test_mac_asks_for_unified_memory(self):
+        # Robustness FIX 5: the wizard's Mac option maps to the user's
+        # UNIFIED MEMORY SIZE, not a hardcoded t2 — a 128 GB M4 Max used
+        # to get 16-23 GB recommendations. The Mac card carries the "mac"
+        # sentinel and opens a follow-up step whose cards map the memory
+        # sizes to the VRAM classes (16->t2, 32->t4, 48/64->t5, 96/128+->t6).
+        text = self._page()
+        self.assertRegex(
+            text,
+            r'<button type="button" class="wizard-card" data-value="mac">',
+            "the Mac card must carry the mac sentinel, not a tier")
+        self.assertIn('id="wizard-step-mac" hidden', text,
+                      "the unified-memory follow-up step must start hidden")
+        self.assertRegex(
+            text,
+            r'<h2 id="wizard-step-mac-title" tabindex="-1">'
+            r'How much unified memory\?</h2>',
+            "the follow-up step needs a focusable plain-language heading")
+        # The six cards, in order: size title -> tier value.
+        span = text[text.index('id="wizard-step-mac"'):
+                    text.index('id="wizard-step-2"')]
+        pairs = re.findall(
+            r'data-value="(t\d)"[^>]*>\s*<span class="icon"[^>]*>[^<]*</span>'
+            r'\s*<span class="wizard-card-title">([^<]+)</span>', span)
+        self.assertEqual(
+            {title: value for value, title in pairs},
+            {"16 GB": "t2", "32 GB": "t4", "48 GB": "t5", "64 GB": "t5",
+             "96 GB": "t6", "128 GB+": "t6"},
+            "unified-memory sizes must map to the right VRAM classes")
+        # Back returns to step 1.
+        self.assertIn('<button type="button" class="wizard-back" '
+                      'data-back="1">', span,
+                      "the follow-up step needs a Back button")
+
     def test_every_card_icon_is_aria_hidden(self):
         text = self._page()
         icons = re.findall(
             r'<button type="button" class="wizard-card" data-value="[^"]*">\n'
             r'\s*<span class="icon" aria-hidden="true">[^<]+</span>', text)
-        self.assertEqual(len(icons), 14,
+        self.assertEqual(len(icons), 20,
                          "every card's emoji must be aria-hidden")
 
     # --- skip / refine / reset controls ----------------------------------
@@ -166,6 +214,12 @@ class TestWizardPage(unittest.TestCase):
         text = self._page()
         self.assertIn('<button type="button" class="wizard-back" data-back="1">', text)
         self.assertIn('<button type="button" class="wizard-back" data-back="2">', text)
+        # FIX 5: the Mac follow-up step carries its own Back (to step 1) —
+        # two data-back="1" buttons (step 2 + the mac step).
+        self.assertEqual(
+            text.count('<button type="button" class="wizard-back" '
+                       'data-back="1">'), 2,
+            "the mac follow-up step must also carry a Back-to-step-1 button")
 
     # --- page hygiene ------------------------------------------------------
     def test_tags_balanced_no_brace_leaks(self):
@@ -246,6 +300,22 @@ class TestWizardJsContract(unittest.TestCase):
             self.js,
             r"var wizard = document\.getElementById\('wizard'\);\s*"
             r"if \(!wizard\) return;")
+
+    def test_mac_sentinel_opens_the_memory_step(self):
+        # FIX 5: the "mac" sentinel routes to the unified-memory follow-up
+        # (no hardcoded tier), the follow-up's cards write the tier and
+        # continue to step 2, and showStep cleans the follow-up up.
+        self.assertIn("'mac'", self.js,
+                      "wizard.js must handle the mac sentinel")
+        self.assertIn("wizard-step-mac", self.js,
+                      "wizard.js must locate the unified-memory step")
+        self.assertIn("showMacStep", self.js,
+                      "a Mac tap must open the follow-up step")
+        self.assertRegex(
+            self.js,
+            r"state\.tier = card\.getAttribute\('data-value'\) \|\| '';\s*"
+            r"showStep\(2\);",
+            "the memory cards must write the tier and continue to step 2")
 
 
 if __name__ == "__main__":

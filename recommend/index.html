@@ -89,7 +89,7 @@
           <span class="wizard-card-title">Multi-GPU / Server</span>
           <span class="wizard-card-desc">48 GB and up</span>
         </button>
-        <button type="button" class="wizard-card" data-value="t2">
+        <button type="button" class="wizard-card" data-value="mac">
           <span class="icon" aria-hidden="true">🍎</span>
           <span class="wizard-card-title">Mac</span>
           <span class="wizard-card-desc">Apple Silicon · unified memory</span>
@@ -98,6 +98,45 @@
           <span class="icon" aria-hidden="true">🤔</span>
           <span class="wizard-card-title">Not sure</span>
           <span class="wizard-card-desc">I&#x27;ll pick my VRAM manually</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="wizard-step" id="wizard-step-mac" hidden>
+      <button type="button" class="wizard-back" data-back="1">← Back</button>
+      <p class="wizard-progress" aria-hidden="true">Step 1 of 3</p>
+      <h2 id="wizard-step-mac-title" tabindex="-1">How much unified memory?</h2>
+      <p class="wizard-sub">Apple Silicon shares one memory pool — how much you have sets your class.</p>
+      <div class="wizard-cards" role="group" aria-label="Your Mac's unified memory">
+        <button type="button" class="wizard-card" data-value="t2">
+          <span class="icon" aria-hidden="true">🧠</span>
+          <span class="wizard-card-title">16 GB</span>
+          <span class="wizard-card-desc">16–23 GB class</span>
+        </button>
+        <button type="button" class="wizard-card" data-value="t4">
+          <span class="icon" aria-hidden="true">🧠</span>
+          <span class="wizard-card-title">32 GB</span>
+          <span class="wizard-card-desc">32–47 GB class</span>
+        </button>
+        <button type="button" class="wizard-card" data-value="t5">
+          <span class="icon" aria-hidden="true">🧠</span>
+          <span class="wizard-card-title">48 GB</span>
+          <span class="wizard-card-desc">48–95 GB class</span>
+        </button>
+        <button type="button" class="wizard-card" data-value="t5">
+          <span class="icon" aria-hidden="true">🧠</span>
+          <span class="wizard-card-title">64 GB</span>
+          <span class="wizard-card-desc">48–95 GB class</span>
+        </button>
+        <button type="button" class="wizard-card" data-value="t6">
+          <span class="icon" aria-hidden="true">🧠</span>
+          <span class="wizard-card-title">96 GB</span>
+          <span class="wizard-card-desc">96+ GB class</span>
+        </button>
+        <button type="button" class="wizard-card" data-value="t6">
+          <span class="icon" aria-hidden="true">🧠</span>
+          <span class="wizard-card-title">128 GB+</span>
+          <span class="wizard-card-desc">96+ GB class</span>
         </button>
       </div>
     </div>

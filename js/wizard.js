@@ -8,9 +8,11 @@
 // existing change handler — no second ranking path, no new data.
 //
 // Mapping is deliberately conservative (a tap never promises more VRAM than
-// the card describes): gaming → t2, high-end → t3, multi-GPU/server → t5,
-// Mac → t2 (unified memory). "Not sure" skips to manual entry; "Just
-// exploring" applies no use-case filter.
+// the card describes): gaming → t2, high-end → t3, multi-GPU/server → t5.
+// The Mac card does NOT hardcode a tier (robustness FIX 5) — a Mac's
+// unified memory IS its VRAM, so the tap opens a follow-up ("How much
+// unified memory?": 16/32/48/64/96/128+ GB → t2/t4/t5/t5/t6/t6). "Not
+// sure" skips to manual entry; "Just exploring" applies no use-case filter.
 //
 // Returning users: "Skip to advanced options" jumps straight to the form;
 // touching the form while the wizard is up dismisses it. After the wizard
@@ -36,6 +38,11 @@
     ];
     if (!steps[0] || !steps[1] || !steps[2]) return;
 
+    // The Mac unified-memory follow-up step (robustness FIX 5): a Mac tap
+    // asks for the memory size instead of hardcoding a tier. It lives
+    // outside `steps` — showStep always hides it, showMacStep reveals it.
+    var macStep = document.getElementById('wizard-step-mac');
+
     var actions = document.getElementById('wizard-actions');
     var skipLink = document.getElementById('wizard-skip');
     var refineLink = document.getElementById('wizard-refine');
@@ -60,10 +67,22 @@
                                   block: 'start' });
     }
 
-    // Reveal step n (1-based) and move focus to its heading.
+    // Reveal step n (1-based) and move focus to its heading. The Mac
+    // follow-up step is always hidden here — it only shows via
+    // showMacStep (so Back / Start over clean it up automatically).
     function showStep(n) {
       for (var i = 0; i < steps.length; i++) steps[i].hidden = (i !== n - 1);
+      if (macStep) macStep.hidden = true;
       var h = steps[n - 1].querySelector('h2');
+      if (h) h.focus();
+    }
+
+    // Reveal the Mac unified-memory follow-up and focus its heading.
+    function showMacStep() {
+      if (!macStep) return;
+      for (var i = 0; i < steps.length; i++) steps[i].hidden = true;
+      macStep.hidden = false;
+      var h = macStep.querySelector('h2');
       if (h) h.focus();
     }
 
@@ -106,6 +125,12 @@
                 if (tierSel) tierSel.focus();
                 return;
               }
+              if (value === 'mac') {
+                // Mac → ask for the unified-memory size (FIX 5): a Mac's
+                // memory IS its VRAM, so no tier is hardcoded here.
+                showMacStep();
+                return;
+              }
               state.tier = value;
             } else if (idx === 1) {
               state.useCase = value; // '' = "Just exploring" → no filter
@@ -129,6 +154,28 @@
         });
       }
     });
+
+    // The Mac follow-up step (FIX 5): its cards ARE tier values — the
+    // unified-memory size maps to the VRAM class — and choosing one
+    // continues to step 2 like any other step-1 answer. Back returns to
+    // step 1.
+    if (macStep) {
+      var macCards = macStep.querySelectorAll('button.wizard-card');
+      for (var mc = 0; mc < macCards.length; mc++) {
+        (function (card) {
+          card.addEventListener('click', function () {
+            state.tier = card.getAttribute('data-value') || '';
+            showStep(2);
+          });
+        })(macCards[mc]);
+      }
+      var macBack = macStep.querySelector('button.wizard-back');
+      if (macBack) {
+        macBack.addEventListener('click', function () {
+          showStep(1);
+        });
+      }
+    }
 
     if (skipLink) {
       skipLink.addEventListener('click', function (e) {

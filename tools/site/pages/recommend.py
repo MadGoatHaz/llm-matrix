@@ -6,7 +6,9 @@ what I need?" — with a fully client-side tool. The page carries:
 * the explainer copy from ``content/recommend.md``;
 * a **"Start Here" 3-step wizard** (C1) — big tappable cards that ask
   "what do you have / want to do / matters most" and feed the form below —
-  skippable via "Skip to advanced options";
+  skippable via "Skip to advanced options"; the Mac card asks how much
+  unified memory the Mac has (robustness FIX 5) instead of hardcoding a
+  tier;
 * an interactive form (VRAM tier required; use case / vendor / priority
   optional) using progressive disclosure (the advanced options sit in a
   collapsible ``<details>``);
@@ -122,8 +124,11 @@ def _wizard_html() -> str:
 
     * **Step 1 — "What do you have?"** maps plain hardware to a VRAM tier,
       conservatively (a tap never promises more VRAM than the card
-      describes): gaming → t2, high-end → t3, multi-GPU/server → t5,
-      Mac → t2 (unified memory). "Not sure" skips to manual entry.
+      describes): gaming → t2, high-end → t3, multi-GPU/server → t5.
+      **Mac** (robustness FIX 5) does NOT hardcode a tier — a Mac's
+      unified memory IS its VRAM, so the tap opens a follow-up step
+      ("How much unified memory?": 16/32/48/64/96/128+ GB → t2/t4/t5/t5/
+      t6/t6). "Not sure" skips to manual entry.
     * **Step 2 — "What do you want to do?"** maps goals to the schema's
       use-case categories: chat → General Chat, code/agents → Agentic
       Coding, documents → RAG. "Just exploring" applies no filter.
@@ -139,8 +144,18 @@ def _wizard_html() -> str:
         _wizard_card("🎮", "Gaming GPU", "NVIDIA or AMD · 8–24 GB", "t2"),
         _wizard_card("🚀", "High-end GPU", "24–48 GB of video memory", "t3"),
         _wizard_card("🖥️", "Multi-GPU / Server", "48 GB and up", "t5"),
-        _wizard_card("🍎", "Mac", "Apple Silicon · unified memory", "t2"),
+        # FIX 5: the "mac" sentinel — js/wizard.js opens the unified-memory
+        # follow-up instead of writing a tier.
+        _wizard_card("🍎", "Mac", "Apple Silicon · unified memory", "mac"),
         _wizard_card("🤔", "Not sure", "I'll pick my VRAM manually", ""),
+    ])
+    mac_cards = "\n".join([
+        _wizard_card("🧠", "16 GB", "16–23 GB class", "t2"),
+        _wizard_card("🧠", "32 GB", "32–47 GB class", "t4"),
+        _wizard_card("🧠", "48 GB", "48–95 GB class", "t5"),
+        _wizard_card("🧠", "64 GB", "48–95 GB class", "t5"),
+        _wizard_card("🧠", "96 GB", "96+ GB class", "t6"),
+        _wizard_card("🧠", "128 GB+", "96+ GB class", "t6"),
     ])
     step2_cards = "\n".join([
         _wizard_card("💬", "Chat with AI", "Daily assistant, Q&A",
@@ -170,6 +185,16 @@ def _wizard_html() -> str:
       <p class="wizard-sub">Pick the hardware you'd run a model on — no specs needed.</p>
       <div class="wizard-cards" role="group" aria-label="Your hardware">
 {step1_cards}
+      </div>
+    </div>
+
+    <div class="wizard-step" id="wizard-step-mac" hidden>
+      <button type="button" class="wizard-back" data-back="1">← Back</button>
+      <p class="wizard-progress" aria-hidden="true">Step 1 of 3</p>
+      <h2 id="wizard-step-mac-title" tabindex="-1">How much unified memory?</h2>
+      <p class="wizard-sub">Apple Silicon shares one memory pool — how much you have sets your class.</p>
+      <div class="wizard-cards" role="group" aria-label="Your Mac's unified memory">
+{mac_cards}
       </div>
     </div>
 
