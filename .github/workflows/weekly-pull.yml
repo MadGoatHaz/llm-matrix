@@ -11,6 +11,7 @@
 #   parse_thread.py-> rebuild benchmarks / hardware / category data
 #   validate.py    -> the data-quality gate (blocks the push on hard failures)
 #   tools.site     -> regenerate the static site from the fresh data
+#   unittest       -> the test suite must pass before anything is published
 #
 # If the run produced new data, it commits the updated data files + the
 # regenerated site and pushes them to `main` (the GitHub Pages source). If
@@ -24,6 +25,10 @@
 #   * `validate.py` is the quality gate: a hard data failure (bad enum,
 #     missing field, duplicate, absurd VRAM) fails the run before anything is
 #     pushed.
+#   * The test suite runs after the site regeneration + golden re-capture and
+#     before the commit (robustness FIX 7): the rollup publishes to the
+#     GitHub Pages source, so a regression the suite would catch must stop
+#     the push, not go live first.
 #   * The push is idempotent: it only commits when `git diff --staged` is
 #     non-empty, and only to `main` (a manual run on another branch stages the
 #     changes and reports them without force-pushing).
@@ -117,6 +122,18 @@ jobs:
       # check below is what decides whether it actually reaches the repo.
       - name: "Re-capture golden baselines"
         run: python tests/capture_golden.py
+
+      # --- Test gate: the suite must pass before anything is published ------
+      # Robustness FIX 7: the rollup publishes first and never ran the tests —
+      # anything tests/ would catch (golden drift, dataset invariants, the
+      # 15th-backend donut collision) went live before anyone looked. Now the
+      # suite runs after the golden re-capture (so the baselines it compares
+      # against are the ones this run just wrote) and before the commit: a
+      # failing suite stops the workflow, nothing is pushed. The venv deps are
+      # already in place — `pip install -e .` above provides the `markdown`
+      # content dep the suite (and the capture step) need.
+      - name: "Run the test suite (blocks the push on failure)"
+        run: python -m unittest discover -s tests -v
 
       # --- Commit + push (only if something actually changed) ---------------
       - name: Commit + push updated data and site (only if changed)
