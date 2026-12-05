@@ -4,8 +4,8 @@
 # Automates the weekly cycle's first steps. Every Monday at 06:00 UTC (or on
 # demand via the "Run workflow" button) this workflow:
 #
-#   pull.py        -> re-fetch the 4 monitored forum threads (browser UA +
-#                     curl-fallback semantics; a 403 is reported, not fatal)
+#   pull.py        -> re-fetch the 4 monitored forum threads (browser UA; a
+#                     critical-thread fetch failure stops the run, FIX 6)
 #   diff.py        -> report what is new/changed since the last seen state
 #   parse.py       -> rebuild data/submissions.json from the main thread
 #   parse_thread.py-> rebuild benchmarks / hardware / category data
@@ -19,9 +19,10 @@
 # so a quiet week never spawns a bot commit or a re-trigger loop.
 #
 # Design notes (consistent with .github/workflows/ci.yml):
-#   * `pull.py` catches per-thread fetch errors and reports them in its
-#     summary, so a forum 403 degrades to "no new data" rather than a hard
-#     crash — the failure is visible in the run log, never silently dropped.
+#   * `pull.py` exits non-zero when a critical thread fails to fetch (404/
+#     deleted, WAF block, network error, empty response — robustness FIX 6);
+#     only the secondary category feed degrades to a warning. The failure is
+#     a RED run, never silently republished stale data.
 #   * `validate.py` is the quality gate: a hard data failure (bad enum,
 #     missing field, duplicate, absurd VRAM) fails the run before anything is
 #     pushed.
@@ -29,6 +30,9 @@
 #     before the commit (robustness FIX 7): the rollup publishes to the
 #     GitHub Pages source, so a regression the suite would catch must stop
 #     the push, not go live first.
+#   * The push rebases onto origin/main first (robustness FIX 8): a bot or
+#     human push in between must not silently lose the rollup; on conflict
+#     the rebase is aborted and the run fails — never force-pushed.
 #   * The push is idempotent: it only commits when `git diff --staged` is
 #     non-empty, and only to `main` (a manual run on another branch stages the
 #     changes and reports them without force-pushing).
@@ -84,8 +88,8 @@ jobs:
 
       # --- The pipeline (pull -> diff -> parse -> parse_thread) -------------
       # Each `run` is `bash -e`, so a hard failure (missing input, parse error)
-      # stops the workflow. `pull.py` itself swallows per-thread fetch errors
-      # and reports them, so a 403 is a "no new data" outcome, not a crash.
+      # stops the workflow. `pull.py` exits non-zero when a critical thread
+      # fetch fails (FIX 6); only the secondary category feed degrades.
 
       - name: "1/5 Pull the monitored forum threads"
         run: python tools/pull.py
@@ -153,6 +157,17 @@ jobs:
           # force-push across branches.
           if [ "$GITHUB_REF" = "refs/heads/main" ]; then
             git commit -m "chore(data): weekly rollup — updated data + regenerated site [skip ci]"
+
+            # Robustness FIX 8: rebase onto origin/main before pushing — a bot
+            # or human push in between must not silently lose the rollup (or
+            # be overwritten by it). On conflict: abort the rebase, report,
+            # and FAIL — never force-push over someone else's work.
+            if ! git pull --rebase origin main; then
+              git rebase --abort 2>/dev/null || true
+              echo "::error::Rebase onto origin/main failed (conflict) — the weekly rollup was NOT pushed. Resolve manually: git fetch origin && git rebase origin main, then push."
+              exit 1
+            fi
+
             git push origin main
             echo "Weekly rollup committed and pushed to main (GitHub Pages source)."
           else

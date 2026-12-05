@@ -120,8 +120,10 @@ ok "Environment ready."
 CURRENT_STEP="pull"
 step "STEP 2: Pull (fetch forum threads)"
 info "Fetching all monitored threads from forum.level1techs.com ..."
-# pull.py reports per-thread fetch errors in its summary rather than crashing,
-# so a forum 403 degrades to "no new data" instead of aborting the cycle.
+# pull.py exits non-zero when a critical thread fetch fails (404/deleted,
+# WAF block, network error, or empty response — robustness FIX 6); only the
+# secondary category feed degrades to a warning. The ERR trap aborts the
+# cycle on the non-zero exit, so stale mirrors are never republished.
 "$PY" tools/pull.py
 
 # ============================================================================
@@ -239,8 +241,21 @@ ok "Committed: ${commit_msg}"
 
 if [ "$NO_PUSH" -eq 1 ]; then
   warn "NO PUSH — committed locally but NOT pushed (per --no-push)."
-  info "Push with: git push origin main"
+  info "Push with: git pull --rebase origin main && git push origin main"
 else
+  # Robustness FIX 8: rebase onto origin/main before pushing. Without it a
+  # bot or human push in between is silently lost (or the push is rejected
+  # and the rollup never lands). On conflict: abort the rebase, report, and
+  # STOP — never force-push over someone else's work.
+  info "Syncing with origin/main (rebase) before pushing ..."
+  if ! git pull --rebase origin main; then
+    git rebase --abort 2>/dev/null || true
+    err "Rebase onto origin/main failed (conflict or network) — NOT pushed."
+    err "origin/main moved since this pull started. Resolve manually:"
+    err "  git fetch origin && git rebase origin main   # resolve, then:"
+    err "  git push origin main"
+    exit 1
+  fi
   info "Pushing to origin/main ..."
   git push origin main
   ok "Pushed to origin/main."
