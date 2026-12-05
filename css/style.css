@@ -1040,6 +1040,26 @@ tr.highlighted { border-left: 3px solid var(--warning); }
     margin-bottom: 0.75rem;
 }
 .rec-why strong { color: var(--text); }
+/* Wave 3B K: the community verdict quote on a recommend card — the
+   community's own words, polarity-colored, deep-linked to the source post. */
+.rec-verdict {
+    margin: 0 0 0.75rem;
+    padding: 0.4rem 0.7rem;
+    border-left: 3px solid var(--border-light);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-style: italic;
+}
+.rec-verdict--positive { border-left-color: var(--success); }
+.rec-verdict--negative { border-left-color: var(--danger); }
+.rec-verdict--comparative, .rec-verdict--quantified { border-left-color: var(--accent); }
+.rec-verdict cite {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-style: normal;
+}
 .rec-actions {
     display: flex;
     gap: 1rem;

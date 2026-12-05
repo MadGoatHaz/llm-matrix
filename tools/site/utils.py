@@ -279,6 +279,11 @@ CLIENT_SUBMISSION_FIELDS = (
     # from the community post — js/commands.js prefers it over its
     # fabricated template ({} default keeps the island shape stable).
     "launch_command",
+    # Wave 3B (Enhancement K): the structured community verdict
+    # {polarity, text, source_post} (Wave 2A / Enhancement G) — the
+    # recommend engine ranks on it instead of the size×quant heuristic
+    # when a verdict exists ({} default keeps the island shape stable).
+    "quality_verdict",
 )
 
 
@@ -288,20 +293,23 @@ def trim_for_client(s: dict) -> dict:
     ``hardware`` / ``model`` / ``context`` / ``performance`` are kept whole
     (they are small structured objects); so is ``launch_command`` (the real
     captured command, v1.7 / Wave 2A Enhancement I — js/commands.js prefers
-    it over its fabricated template); the flat scalar fields are copied
-    verbatim. ``source`` is kept (post id + username + date) so the row
-    detail panel can build the original forum deep link (``#post-N``). The
-    curation metadata ``confidence`` / ``lifecycle`` / ``highlight`` is kept
-    so the recommend engine can weight its ranking and the detail panel can
-    show the highlight badge. Missing keys default to empty (``highlight``
-    defaults to ``False``) so the JSON shape is stable.
+    it over its fabricated template); so is ``quality_verdict`` (the
+    structured community verdict, Wave 2A Enhancement G — Wave 3B
+    Enhancement K: the recommend engine ranks on it). The flat scalar
+    fields are copied verbatim. ``source`` is kept (post id + username +
+    date) so the row detail panel can build the original forum deep link
+    (``#post-N``). The curation metadata ``confidence`` / ``lifecycle`` /
+    ``highlight`` is kept so the recommend engine can weight its ranking
+    and the detail panel can show the highlight badge. Missing keys default
+    to empty (``highlight`` defaults to ``False``) so the JSON shape is
+    stable.
     """
     out: dict[str, Any] = {}
     for key in CLIENT_SUBMISSION_FIELDS:
         val = s.get(key)
         out[key] = val if val is not None else (
             {} if key in ("hardware", "model", "context", "performance",
-                          "launch_command") else "")
+                          "launch_command", "quality_verdict") else "")
     src = s.get("source") or {}
     out["source"] = {
         "post_number": src.get("post_number"),

@@ -299,6 +299,7 @@ def render(subs: list[dict], schema: dict, content_dir: Path,
     <div class="card">
       <p><strong>Fit first.</strong> Results are filtered to your VRAM class — a setup only appears if its estimated VRAM fits within your card. A setup in your class may still need tuning to fit your exact card, so check the VRAM estimate in the details.</p>
       <p><strong>Then your needs.</strong> Pick a use case and we match it against what each setup was actually used for. Pick a vendor and matching hardware ranks higher. Your priority (speed / quality / context) sets the main sort order.</p>
+      <p><strong>Community verdicts lead.</strong> When the forum thread judged a setup — praise ("this thing is nuts"), warnings ("unusable for translation"), or measured suite scores (165/180) — that verdict ranks the setup, and its card quotes the verdict with a link to the source post. Setups nobody has judged yet fall back to a model-size × quant heuristic, so they are never penalized for lacking a verdict.</p>
       <p><strong>Always honest.</strong> Every card is a real community submission with a plain-English "why this matched." The numbers are community-reported, not lab-tested — a starting point, not a guarantee.</p>
     </div>
   </section>'''

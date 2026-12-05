@@ -30,6 +30,14 @@
 // own quantization guide, where the model you pick matters more than the
 // quant you pick. Every result carries a plain-English "why this matched"
 // and a deep link to its row in the Matrix.
+//
+// Wave 3B (Enhancement K): when a submission carries a structured community
+// verdict (Wave 2A's `quality_verdict {polarity, text, source_post}`), the
+// verdict REPLACES the B1 size×quant heuristic as the quality signal —
+// positive/negative/comparative/quantified bands (below), the verdict quoted
+// on the card, and the "why this matched" line leading with the verdict
+// evidence. Unjudged setups keep the B1 heuristic (never penalized for
+// lacking a verdict).
 
 (function () {
   'use strict';
@@ -154,6 +162,179 @@
     return m ? m[0].replace(/\s+/g, '') : '';
   }
 
+  // ------------------------------------------------------------------
+  // Wave 3B (Enhancement K): verdict-aware quality.
+  //
+  // The B1 quality signal is a model-size × quant HEURISTIC. The community
+  // verdicts (Wave 2A's structured `quality_verdict {polarity, text,
+  // source_post}`) are stronger evidence — when one exists it REPLACES
+  // the heuristic as the quality score. Unjudged setups keep the heuristic
+  // (never penalized for lacking a verdict). The bands below are mirrored
+  // by the build-time curation in tools/site/curation.py (the Matrix
+  // "Best of Tier" panel) — one semantics, two surfaces.
+  //
+  //   quantified  — the verdict text carries suite scores ("165/180",
+  //                 "35/35"): every N/M normalized to 0-100, averaged,
+  //                 used DIRECTLY (measured evidence outranks opinion).
+  //   positive    — 78 base + intensity (strong +12 / mild +6) + recency
+  //                 (fresh +5 / mid +2)                          → [78, 95]
+  //   negative    — 30 base − intensity (severe −20 / mild −10) → [10, 30]
+  //                 ("unusable" is more decisive than "great": the severe
+  //                 penalty of 20 outweighs the strongest positive boost
+  //                 of 12+5=17, and the band sits below nearly every
+  //                 heuristic score while the positive band only clears
+  //                 the smaller ones)
+  //   comparative — 68 base + direction (better +10 / worse −10) → [58, 78],
+  //                 then a relative pass: when the verdict names a model
+  //                 that is ALSO in the results ("same agentic work
+  //                 quality as X"), the score aligns to X's in-pool score.
+  // ------------------------------------------------------------------
+
+  var VERDICT_POSITIVE_BASE = 78;
+  var VERDICT_NEGATIVE_BASE = 30;
+  var VERDICT_COMPARATIVE_BASE = 68;
+
+  // Intensity vocabulary (lowercased substring match on the verdict text).
+  // Strong tokens outrank mild ones; neither outranks the structured
+  // polarity — the lists only refine WITHIN a polarity.
+  var VERDICT_STRONG_POSITIVE = ['nuts', 'best', 'incredible', 'great',
+    'excellent', 'amazing', 'superb', 'outstanding', 'most suitable',
+    'love', 'perfect'];
+  var VERDICT_MILD_POSITIVE = ['good', 'fine', 'solid', 'reliable',
+    'suitable', 'helpful', 'useful', 'well'];
+  var VERDICT_SEVERE_NEGATIVE = ['unusable', 'cannot', 'can\'t', 'refuse',
+    'does not know', 'don\'t know', 'sloppy', 'incorrect', 'nonsense',
+    'fail', 'worse', 'garbage', 'terrible', 'useless',
+    'difficult to understand'];
+  var VERDICT_MILD_NEGATIVE = ['not suitable', 'unsuitable', 'not as good',
+    'poor', 'limited', 'weak', 'struggles', 'bad'];
+
+  function _verdictHas(text, tokens) {
+    for (var i = 0; i < tokens.length; i++) {
+      if (text.indexOf(tokens[i]) !== -1) return true;
+    }
+    return false;
+  }
+
+  // Suite scores in a verdict text ("MMLU-Pro CS 165/180", "35/35"):
+  // every N/M with 2 <= M <= 1000 and N <= M normalizes to N/M * 100.
+  // The guards reject prose ratios that are not scores ("5781 expert
+  // slots / 11 GB" — N > M) and keep small suite counts ("3/4").
+  function verdictFractions(text) {
+    var out = [], re = /(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/g, m;
+    while ((m = re.exec(text)) !== null) {
+      var n = parseFloat(m[1]), d = parseFloat(m[2]);
+      if (d >= 2 && d <= 1000 && n <= d) out.push(n / d);
+    }
+    return out;
+  }
+
+  // The verdict's first sentence, capped at 60 characters (word-boundary
+  // trim + ellipsis) — the verbatim quote shown on the card and in the
+  // "why this matched" line.
+  function verdictSnippet(text) {
+    var s = String(text || '').replace(/\s+/g, ' ').trim();
+    var m = s.match(/^[^.!?]{5,140}[.!?]/);
+    var sn = m ? m[0] : s.slice(0, 140);
+    if (sn.length > 60) sn = sn.slice(0, 60).replace(/\s+\S*$/, '') + '…';
+    return sn;
+  }
+
+  // The first explicit quality-comparison direction in a comparative
+  // verdict: 0 parity ("same ... quality", "within noise"), +10 better,
+  // -10 worse, null when the text makes no quality comparison (the band
+  // score stands). The FIRST phrase wins — a verdict can compare against
+  // several models and its headline claim comes first.
+  function _comparativeDirection(lower) {
+    if (/\bsame\b[^.!?]{0,40}\bquality\b/.test(lower) ||
+        lower.indexOf('within noise') !== -1) return 0;
+    if (/\bbetter (than|at)\b/.test(lower) ||
+        lower.indexOf('slightly better') !== -1) return 10;
+    if (/\bworse\b/.test(lower) || lower.indexOf('not as good') !== -1 ||
+        /\bbehind\b/.test(lower)) return -10;
+    return null;
+  }
+
+  // The verdict → quality signal. Returns {kind, score, snippet, explain,
+  // sourcePost, relative} or null when there is no verdict (the caller
+  // then falls back to the B1 heuristic). `recency` is the recencyBonus()
+  // of the verdict's report (positive verdicts only — a measured suite
+  // score or a negative verdict does not age like opinion).
+  function verdictQuality(v, recency) {
+    if (!v || !v.polarity) return null;
+    var text = String(v.text || '');
+    var lower = text.toLowerCase();
+    var post = (v.source_post != null && v.source_post !== '')
+      ? ' (#' + v.source_post + ')' : '';
+    var snippet = verdictSnippet(text);
+
+    // Quantified first: suite scores in the text are measurements —
+    // normalized and used directly, whatever the polarity says.
+    var fr = verdictFractions(text);
+    if (fr.length) {
+      var sum = 0;
+      for (var i = 0; i < fr.length; i++) sum += fr[i];
+      var qScore = Math.max(0, Math.min(100,
+        Math.round((sum / fr.length) * 100)));
+      return {
+        kind: 'quantified', score: qScore, snippet: snippet, text: text,
+        sourcePost: v.source_post != null ? v.source_post : '',
+        relative: false,
+        explain: 'Community-measured: ' + qScore + '/100 suite score' + post
+      };
+    }
+
+    if (v.polarity === 'positive') {
+      var boost = _verdictHas(lower, VERDICT_STRONG_POSITIVE) ? 12
+        : (_verdictHas(lower, VERDICT_MILD_POSITIVE) ? 6 : 0);
+      return {
+        kind: 'positive',
+        score: VERDICT_POSITIVE_BASE + boost + (recency || 0),
+        snippet: snippet, text: text,
+        sourcePost: v.source_post != null ? v.source_post : '',
+        relative: false,
+        explain: 'Community-rated: "' + snippet + '"' + post
+      };
+    }
+
+    if (v.polarity === 'negative') {
+      var pen = _verdictHas(lower, VERDICT_SEVERE_NEGATIVE) ? 20
+        : (_verdictHas(lower, VERDICT_MILD_NEGATIVE) ? 10 : 0);
+      return {
+        kind: 'negative',
+        score: Math.max(0, VERDICT_NEGATIVE_BASE - pen),
+        snippet: snippet, text: text,
+        sourcePost: v.source_post != null ? v.source_post : '',
+        relative: false,
+        explain: 'Negative verdict: "' + snippet + '"' + post
+      };
+    }
+
+    // Comparative — band + direction; alignComparativeVerdicts() refines
+    // the score when the compared model is in the same results.
+    var dir = _comparativeDirection(lower);
+    return {
+      kind: 'comparative', score: VERDICT_COMPARATIVE_BASE + (dir || 0),
+      snippet: snippet, text: text,
+      sourcePost: v.source_post != null ? v.source_post : '',
+      relative: false,
+      explain: 'Community comparison' + post +
+        (dir === 10 ? ' (rated better)' : dir === -10 ? ' (rated worse)' : '')
+    };
+  }
+
+  // Recency of a report against the dataset's newest submission date:
+  // fresh (<=45 days) +5, mid (<=120 days) +2, older 0.
+  function recencyBonus(source, newestTs) {
+    if (!newestTs || !source || !source.submitted_at) return 0;
+    var t = Date.parse(source.submitted_at);
+    if (isNaN(t)) return 0;
+    var days = (newestTs - t) / 86400000;
+    if (days <= 45) return 5;
+    if (days <= 120) return 2;
+    return 0;
+  }
+
   // E7: speed / context parsing lives ONCE in js/main.js (window.parseSpeed /
   // window.parseContext, the client port of the Python parse_speed
   // convention). This file has no private copies — main.js always loads
@@ -183,6 +364,10 @@
   // The submission path: the static /submit/ form (P3-4). The recommend page
   // lives at depth 1, so the form is reached at ../submit/.
   var SUBMIT_URL = '../submit/';
+
+  // Wave 3B K: the forum thread (the same URL js/main.js's detail panel
+  // uses) — verdict quotes deep-link to their source post (#post-<id>).
+  var FORUM_THREAD = 'https://forum.level1techs.com/t/256443';
 
   // ------------------------------------------------------------------
   // Boot
@@ -224,7 +409,16 @@
 
     // Precompute the derived fields once, up front.
     function preload(data) {
+      // Wave 3B K: the recency reference — the newest submission date in
+      // the dataset (a positive verdict ages with its report).
+      var newestTs = 0;
+      (data.submissions || []).forEach(function (s) {
+        var t = s.source && s.source.submitted_at
+          ? Date.parse(s.source.submitted_at) : NaN;
+        if (!isNaN(t) && t > newestTs) newestTs = t;
+      });
       subs = (data.submissions || []).map(function (s) {
+        var src = s.source || {};
         return {
           id: s.id,
           tier: s.tier,
@@ -235,13 +429,19 @@
           backend: s.backend || '',
           model: (s.model && s.model.name) ? s.model.name : '',
           modelUrl: (s.model && s.model.url) ? s.model.url : '',
-          username: (s.source && s.source.username) ? s.source.username : '',
+          username: src.username ? src.username : '',
+          postNumber: src.post_number != null ? src.post_number : '',
+          postId: src.post_id != null ? src.post_id : '',
           useCases: matchUseCases(s.use_cases),
           speed: window.parseSpeed(s.performance && s.performance.decode_tps),
           context: window.parseContext(s.context && s.context.stable),
           precision: precisionRank(s),
           modelScore: modelCapabilityScore(s), // B1: 60% of quality
           modelSize: modelSizeLabel(s),
+          // Wave 3B K: the structured community verdict → the quality
+          // signal (null = unjudged → the B1 heuristic stands).
+          verdictQ: verdictQuality(s.quality_verdict,
+                                   recencyBonus(src, newestTs)),
           confidence: s.confidence || 'community-reported',
           lifecycle: s.lifecycle || 'current'
         };
@@ -325,17 +525,33 @@
         if (s.speed > maxSpeed) maxSpeed = s.speed;
         if (s.context > maxContext) maxContext = s.context;
       });
-      return pool.map(function (s) {
+      var entries = pool.map(function (s) {
         var speedScore = maxSpeed ? (s.speed / maxSpeed) * 100 : 0;
         var contextScore = maxContext ? (s.context / maxContext) * 100 : 0;
-        // B1: quality blends model capability (60%) with quant precision
-        // (40%) — a capable small-quant model is no longer sunk.
-        var qualityScore = s.modelScore * 0.6 + s.precision.rank * 0.4;
+        // Wave 3B K: a community verdict REPLACES the B1 size×quant
+        // heuristic as the quality signal when one exists; unjudged
+        // setups keep the heuristic (B1: model capability 60% + quant
+        // precision 40% — a capable small-quant model is no longer
+        // sunk).
+        var qualityScore = s.verdictQ
+          ? s.verdictQ.score
+          : s.modelScore * 0.6 + s.precision.rank * 0.4;
+        return {
+          sub: s, qualityScore: qualityScore,
+          speedScore: speedScore, contextScore: contextScore
+        };
+      });
+      // Wave 3B K: the comparative relative pass — "same/better/worse
+      // quality as X" verdicts align to X's in-pool score when X is in
+      // the results.
+      alignComparativeVerdicts(entries);
+      return entries.map(function (e) {
+        var s = e.sub;
         var primary;
-        if (sel.priority === 'speed') primary = speedScore;
-        else if (sel.priority === 'quality') primary = qualityScore;
-        else if (sel.priority === 'context') primary = contextScore;
-        else primary = (speedScore + qualityScore + contextScore) / 3;
+        if (sel.priority === 'speed') primary = e.speedScore;
+        else if (sel.priority === 'quality') primary = e.qualityScore;
+        else if (sel.priority === 'context') primary = e.contextScore;
+        else primary = (e.speedScore + e.qualityScore + e.contextScore) / 3;
 
         var vendorBonus = (sel.vendor && s.vendor === sel.vendor) ? 8 : 0;
         var tierBonus = (s.tier === sel.tier) ? 6 : 2; // fits; exact tier preferred
@@ -345,6 +561,48 @@
           total: (primary + vendorBonus + tierBonus) * trustWeight(s)
         };
       }).sort(function (a, b) { return b.total - a.total; });
+    }
+
+    // Wave 3B K: the comparative relative pass. When a comparative verdict
+    // names a model that is ALSO in the results ("same agentic work
+    // quality as Qwen-3.8-Flash-Next"), the entry's quality score aligns
+    // to that model's in-pool score (parity), +10 / −10 for "better than"
+    // / "worse than". The reference is the BEST in-pool score among the
+    // named models (the community's strongest evidence for it); when the
+    // named model is not in the results the band score stands (the task's
+    // "if both are in results" condition). Simplification (documented):
+    // the direction comes from the FIRST quality-comparison phrase while
+    // the name match scans the whole verdict text.
+    function alignComparativeVerdicts(entries) {
+      entries.forEach(function (e) {
+        var vq = e.sub.verdictQ;
+        if (!vq || vq.kind !== 'comparative' || vq.relative) return;
+        var dir = _comparativeDirection(String(vq.text || '').toLowerCase());
+        if (dir === null) return;
+        var normText = String(vq.text || '').toLowerCase()
+          .replace(/[^a-z0-9]/g, '');
+        var ref = -1, refName = '';
+        entries.forEach(function (o) {
+          if (o === e) return; // never align to itself
+          var nm = String(o.sub.model || '').toLowerCase()
+            .replace(/[^a-z0-9]/g, '');
+          if (nm.length < 6 || normText.indexOf(nm) === -1) return;
+          if (o.qualityScore > ref) {
+            ref = o.qualityScore;
+            refName = shortModel(o.sub.model);
+          }
+        });
+        if (ref < 0) return;
+        if (dir === 0) e.qualityScore = ref;
+        else if (dir > 0) e.qualityScore = Math.min(100, ref + 10);
+        else e.qualityScore = Math.max(0, ref - 10);
+        vq.relative = true;
+        vq.explain += dir === 0
+          ? ' — same quality as ' + refName + ' in these results'
+          : (dir > 0
+              ? ' — better than ' + refName + ' in these results'
+              : ' — behind ' + refName + ' in these results');
+      });
     }
 
     // A2: a plain-English confidence phrase for the "why this matched" line —
@@ -360,6 +618,10 @@
     // A one-line, plain-English "why this matched".
     function whyLine(s, sel) {
       var parts = [];
+      // Wave 3B K: the verdict evidence LEADS — it is why this result is
+      // ranked where it is ("Community-rated: ... (#28)" / "Negative
+      // verdict: ... (#12)" / "Community-measured: 92/100 (#75)").
+      if (s.verdictQ) parts.push(s.verdictQ.explain);
       var label = tierLabel[s.tier] || s.tier;
       // A3: "In your VRAM class" — the tier is a range, not a guarantee
       // (the card may need tuning to fit the user's exact GPU).
@@ -422,6 +684,33 @@
       if (s.precision.key !== 'unknown') badges.push('<span class="badge badge-purple">' + esc(s.precision.key) + '</span>');
       badges.push('<span class="badge badge-amber">' + esc(tierLabel[s.tier] || s.tier) + '</span>');
 
+      // Wave 3B K: the verdict quote — the community's own words on the
+      // card, deep-linked to the forum post the verdict came from (the
+      // post anchor when the verdict's source post is this submission's
+      // own post; the thread root otherwise — honest either way).
+      var verdictHtml = '';
+      if (s.verdictQ) {
+        var vq = s.verdictQ;
+        var vIcon = vq.kind === 'positive' ? '👍'
+          : vq.kind === 'negative' ? '👎'
+          : vq.kind === 'quantified' ? '📏' : '⚖️';
+        var vHref = FORUM_THREAD;
+        var vLabel = 'community verdict';
+        if (vq.sourcePost !== '' && vq.sourcePost != null) {
+          vLabel = 'community verdict, post #' + vq.sourcePost;
+          if (s.postId && String(vq.sourcePost) === String(s.postNumber)) {
+            vHref = FORUM_THREAD + '#post-' + s.postId;
+          }
+        }
+        verdictHtml =
+          '<blockquote class="rec-verdict rec-verdict--' + vq.kind + '">' +
+            '<span class="rec-verdict-icon" aria-hidden="true">' + vIcon + '</span> ' +
+            '&ldquo;' + esc(vq.snippet) + '&rdquo;' +
+            '<cite>— ' + vLabel +
+            ' <a href="' + esc(vHref) + '" target="_blank" rel="noopener">source</a></cite>' +
+          '</blockquote>';
+      }
+
       var actions = '<button class="btn launch-card-btn" data-launch-sub="' + esc(s.id) + '" aria-label="Copy launch command for ' + esc(shortModel(s.model)) + '">🚀 Copy launch command</button>' +
         ' <a href="../matrix.html#' + esc(s.id) + '">View in the Matrix →</a>';
       if (s.modelUrl && /^https?:/.test(s.modelUrl)) {
@@ -438,6 +727,7 @@
               (s.vendor ? ' · ' + esc(s.vendor) : '') +
               (s.backend ? ' · ' + esc(shortBackend(s.backend)) : '') + '</div>' +
             '<div class="rec-badges">' + badges.join(' ') + '</div>' +
+            verdictHtml +
             '<p class="rec-why"><strong>Why:</strong> ' + esc(whyLine(s, sel)) + '</p>' +
             '<div class="rec-actions">' + actions + '</div>' +
             '<div class="rec-contributor">by <strong>' + esc(s.username) + '</strong>' + confidenceBadge(s) + '</div>' +
