@@ -178,7 +178,10 @@ def _wizard_html(schema: dict) -> str:
       gets t4 (not t3). The fit gate then respects the user's actual VRAM:
       ``js/recommend.js``'s ``vramCeiling`` uses the tier's LOWER bound
       (the only amount a range user is guaranteed to have), never a
-      midpoint. **Mac** (robustness FIX 5) does NOT hardcode a tier — a
+      midpoint — except a floor-less band (t1: range starts at 0), which
+      gates strictly below its own ceiling (P1 FIX 1: the old
+      ``max(floor, 8)`` clamp hid the RTX 3060 12 GB row from 12 GB card
+      owners). **Mac** (robustness FIX 5) does NOT hardcode a tier — a
       Mac's unified memory IS its VRAM, so the tap opens a follow-up step
       ("How much unified memory?": 16/32/48/64/96/128+ GB → t2/t4/t5/t5/
       t6/t6, each size landing in its own band). "Not sure" skips to

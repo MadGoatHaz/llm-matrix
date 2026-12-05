@@ -25,6 +25,7 @@ The client-side ranking logic itself is exercised separately by
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -170,24 +171,39 @@ class TestRecommendPage(unittest.TestCase):
             r'<option value="" disabled selected>.*?</option>')
 
     def test_fit_gate_uses_the_tier_floor_not_a_midpoint(self):
-        # P0 FIX 3 point 4: the wizard maps a card to a tier BAND, so the
-        # engine's fit gate must respect the user's ACTUAL VRAM — the
-        # band's LOWER bound (the only amount a range user is guaranteed
-        # to have), never a midpoint. A t4 user (32-47 GB) sitting at the
-        # bottom has 32 GB; a midpoint gate (40) would show them setups
-        # estimated at 40 GB that do not fit their card.
+        # P0 FIX 3 point 4 + P1 FIX 1: the wizard maps a card to a tier
+        # BAND, so the engine's fit gate must respect the user's ACTUAL
+        # VRAM — a band with a real floor gates on its LOWER bound (the
+        # only amount every user in the band is guaranteed to have), never
+        # a midpoint. A t4 user (32-47 GB) sitting at the bottom has 32 GB;
+        # a midpoint gate (40) would show them setups estimated at 40 GB
+        # that do not fit their card.
+        #
+        # P1 FIX 1 (audit P1 #8): a FLOOR-LESS band (t1: range [0,16]) has
+        # no informative floor, so it gates STRICTLY below its own ceiling —
+        # the band ends where the next begins (16 GB is t2). The old
+        # max(floor, 8) clamp was a guess that hid the RTX 3060 12 GB row
+        # from 12 GB card owners.
         js = (ROOT / "js" / "recommend.js").read_text(encoding="utf-8")
         self.assertIn("function vramCeiling", js)
         idx = js.index("function vramCeiling")
         end = js.index("\n    }", idx)
         body = js[idx:end]
-        self.assertIn("tier.range[0]", body,
-                      "the gate must use the tier's LOWER bound")
-        self.assertNotIn("range[1]", body,
-                         "the gate must not use the band ceiling")
+        self.assertIn("tier.range[0] > 0", body,
+                      "a floored band must gate on its LOWER bound")
+        self.assertRegex(
+            body,
+            r"tier\.range\[0\] > 0[\s\S]*tier\.range\[0\][\s\S]*"
+            r"tier\.range\[1\]",
+            "the floor-less fallback must be the band's own ceiling "
+            "(exclusive — the band ends where the next begins)")
         self.assertNotIn("/ 2", body,
                          "the gate must not average the band (a midpoint "
                          "promises VRAM the user may not have)")
+        self.assertNotIn("Math.max", body,
+                         "the old max(floor, 8) clamp is gone — it hid the "
+                         "RTX 3060 12 GB row from 12 GB card owners "
+                         "(audit P1 #8)")
 
     # --- script loading order -----------------------------------------
     def test_extra_script_loaded_after_main(self):
@@ -388,6 +404,247 @@ class TestNoDuplicatedClientState(unittest.TestCase):
             self.main_js.index("function parseSpeed"),
             self.main_js.index("DOMContentLoaded"),
             "parseSpeed must be defined before the DOM handlers run")
+
+
+# ---------------------------------------------------------------------------
+# P1 FIX 1 (audit P1 #8) — the fit gate's band semantics (node harness).
+#
+# The REAL js/recommend.js runs in a vm sandbox (with the REAL shared
+# parsers/estimator from js/main.js's head — the E7/FIX 4 pattern) against
+# synthetic islands, proving:
+#
+#   G1  a t1 selection renders EVERY sub-16-GB row (the RTX 3060 12 GB row
+#       + the 4 GB Steam Deck experiments) — the old max(floor, 8) clamp
+#       returned only the two 4 GB rows;
+#   G2  the t1 why-line discloses a rig's estimated VRAM above the
+#       practical small-card floor ("needs ~12 GB") so a smaller card can
+#       self-assess; rows at/below the floor carry no disclosure;
+#   G3  floored bands keep the strict floor gate (a t2 user is shown setups
+#       estimated <= 16 GB, never the 20 GB rig);
+#   G4  the band boundary is EXCLUSIVE for floor-less bands: a row
+#       estimated at exactly 16 GB (t2's floor — including a figure-less
+#       t1 row whose estimate falls back to the band ceiling) never
+#       appears in t1 results.
+#
+# The node layer skips when node is unavailable (the CI ubuntu runner has
+# it preinstalled).
+# ---------------------------------------------------------------------------
+FIT_GATE_HARNESS_JS = r"""
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = process.argv[2];
+let failures = 0;
+function check(cond, msg) {
+  if (cond) console.log('  PASS  ' + msg);
+  else { console.log('  FAIL  ' + msg); failures++; }
+}
+
+// The REAL shared parsers/estimator (js/main.js head, the FIX 4 pattern).
+const mainSrc = fs.readFileSync(path.join(ROOT, 'js/main.js'), 'utf8');
+const cut = mainSrc.indexOf('// P4-2 sort coordination');
+if (cut === -1) { console.log('  FAIL  main.js P4-2 marker missing'); process.exit(1); }
+const windowShim = { window: {} };
+vm.createContext(windowShim);
+vm.runInContext(mainSrc.slice(0, cut), windowShim);
+for (const fn of ['parseSpeed', 'parseContext', 'estimateVramGb']) {
+  if (typeof windowShim.window[fn] !== 'function') {
+    console.log('  FAIL  js/main.js head does not export window.' + fn);
+    process.exit(1);
+  }
+}
+
+const recSrc = fs.readFileSync(path.join(ROOT, 'js/recommend.js'), 'utf8');
+
+// The DOM text-node shim esc() relies on (the verdict harness's makeDiv:
+// textContent set -> innerHTML get, the browser's text serialization).
+function makeDiv() {
+  const o = { _text: '' };
+  Object.defineProperty(o, 'textContent', {
+    set(v) { this._text = v == null ? '' : String(v); },
+    get() { return this._text; }
+  });
+  Object.defineProperty(o, 'innerHTML', {
+    get() {
+      return this._text
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+  });
+  return o;
+}
+
+// The schema's disjoint tiers (v2.3) — t1 is the floor-less band.
+const tiers = [
+  { id: 't1', label: 'Under 16 GB', range: [0, 16] },
+  { id: 't2', label: '16–23 GB', range: [16, 24] },
+  { id: 't3', label: '24–31 GB', range: [24, 32] },
+  { id: 't4', label: '32–47 GB', range: [32, 48] },
+  { id: 't5', label: '48–95 GB', range: [48, 96] },
+  { id: 't6', label: '96+ GB', range: [96, 999] }
+];
+const recCfg = JSON.stringify({
+  tiers, use_cases: [], vendors: [], use_case_keywords: {}
+});
+
+function runEngine(commandsConfig, tierValue) {
+  const noop = () => {};
+  let resultsHtml = '';
+  const elements = {
+    'recommend-config': { textContent: recCfg },
+    'commands-config': { textContent: commandsConfig },
+    'rec-tier': { value: tierValue, addEventListener: noop },
+    'rec-usecase': { value: '', addEventListener: noop },
+    'rec-vendor': { value: '', addEventListener: noop },
+    'rec-priority': { value: 'balanced', addEventListener: noop },
+    'rec-results': {
+      set innerHTML(v) { resultsHtml = v; },
+      get innerHTML() { return resultsHtml; }
+    }
+  };
+  const documentShim = {
+    addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') fn(); },
+    getElementById: (id) => (id in elements ? elements[id] : null),
+    createElement: () => makeDiv()
+  };
+  const sandbox = {
+    document: documentShim,
+    console: console,
+    window: windowShim.window,
+    fetch: () => Promise.reject(new Error('fetch called'))
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(recSrc, sandbox);
+  return resultsHtml;
+}
+
+// Island shape == the shipped one (the verdict harness's mk() contract).
+function mk(id, tier, desc, tps, post) {
+  return {
+    id, tier,
+    hardware: { vendor: 'NVIDIA', description: desc },
+    backend: 'llama.cpp',
+    model: { name: 'Model-' + id, url: '' },
+    quant: 'Q4_K_M', weight_precision: '',
+    use_cases: '', context: { stable: '' },
+    performance: { decode_tps: tps || '' },
+    notes: '',
+    source: {
+      username: 'tester', post_number: post, post_id: 1000 + post,
+      submitted_at: '2026-11-20'
+    },
+    confidence: 'community-reported', lifecycle: 'current',
+    quality_verdict: {}
+  };
+}
+
+function island(subs) {
+  return JSON.stringify({ backends: ['llama.cpp'], tiers, submissions: subs });
+}
+
+function has(html, id) {
+  return html.indexOf('data-launch-sub="' + id + '"') !== -1;
+}
+
+// The live t1 corpus (audit P1 #8) + controls: the RTX 3060 12 GB row
+// (est 12), two 4 GB Steam Deck experiments, a 16 GB t2 rig (est 16 —
+// must NOT slip into t1), and a 20 GB t2 rig (est 20).
+function corpus() {
+  return [
+    mk('s_3060', 't1', 'RTX 3060 12GB', '14.8', 35),
+    mk('s_deck0', 't1', 'The original Steam Deck LCD 4GB VRAM', '', 61),
+    mk('s_deck1', 't1', 'The original Steam Deck LCD 4GB VRAM', '', 61),
+    mk('s_16gb', 't2', 'RTX 4060 Ti 16GB', '30', 40),
+    mk('s_20gb', 't2', 'RX 7800 XT 20GB', '35', 41)
+  ];
+}
+
+// ---------------------------------------------------------------------------
+console.log('\n== G1: t1 renders every sub-16-GB row (the audit\'s target) ==');
+{
+  const html = runEngine(island(corpus()), 't1');
+  check(has(html, 's_3060'),
+    'the RTX 3060 12 GB row appears for a t1 user (est 12 < 16)');
+  check(has(html, 's_deck0') && has(html, 's_deck1'),
+    'the 4 GB Steam Deck rows still appear');
+  check(!has(html, 's_16gb') && !has(html, 's_20gb'),
+    'the 16 GB and 20 GB t2 rigs stay out of t1 results');
+  check(html.indexOf('3 setups fit your selection') !== -1,
+    'the count line reads 3 (was 2 under the max(floor, 8) clamp)');
+}
+
+console.log('\n== G2: t1 why-line discloses rigs above the practical floor ==');
+{
+  const html = runEngine(island(corpus()), 't1');
+  const needs = html.match(/needs ~[\d.]+ GB/g) || [];
+  check(needs.length === 1 && needs[0] === 'needs ~12 GB',
+    'exactly one disclosure, on the 12 GB rig ("needs ~12 GB")');
+  check(html.indexOf('In your Under 16 GB VRAM class') !== -1,
+    'the class line still leads for same-tier t1 rows');
+}
+
+console.log('\n== G3: floored bands keep the strict floor gate ==');
+{
+  const html = runEngine(island(corpus()), 't2');
+  check(has(html, 's_16gb'),
+    'the 16 GB rig appears for a t2 user (est 16 <= floor 16)');
+  check(has(html, 's_3060') && has(html, 's_deck0'),
+    'sub-16-GB rigs still appear ("less VRAM than you have")');
+  check(!has(html, 's_20gb'),
+    'the 20 GB rig stays out (est 20 > floor 16)');
+  check(html.indexOf('4 setups fit your selection') !== -1,
+    'the count line reads 4 for t2');
+  check(html.indexOf('Fits in Under 16 GB — less VRAM than you have') !== -1,
+    'the cross-tier phrasing is unchanged for floored bands');
+}
+
+console.log('\n== G4: the band boundary is exclusive for floor-less bands ==');
+{
+  // A figure-less t1 row: the estimator's documented fallback returns the
+  // band ceiling (16) — the strict boundary keeps it out of t1 results
+  // (16 GB is t2's floor), exactly as the old clamp kept it out.
+  const html = runEngine(island([
+    mk('s_3060', 't1', 'RTX 3060 12GB', '14.8', 35),
+    mk('s_nofg', 't1', 'Some GPU, no figure', '', 62)
+  ]), 't1');
+  check(has(html, 's_3060'), 'the estimable 12 GB row appears');
+  check(!has(html, 's_nofg'),
+    'the figure-less t1 row (fallback est 16) stays out — 16 GB is t2');
+  check(html.indexOf('1 setup fit your selection') !== -1,
+    'the count line reads 1');
+}
+
+process.exit(failures ? 1 : 0);
+"""
+
+
+@unittest.skipIf(shutil.which("node") is None,
+                 "node not available — the fit-gate JS layer cannot run")
+class TestRecommendFitGateJS(unittest.TestCase):
+    """The REAL js/recommend.js fit gate (node harness, P1 FIX 1)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp(prefix="las_fitgate_js_"))
+        cls.harness = cls.tmp / "harness.js"
+        cls.harness.write_text(FIT_GATE_HARNESS_JS, encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_fit_gate_band_semantics(self):
+        proc = subprocess.run(
+            ["node", str(self.harness), str(ROOT)],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(
+            proc.returncode, 0,
+            "fit-gate harness failed:\n" + proc.stdout + proc.stderr)
+        for marker in ("G1:", "G2:", "G3:", "G4:"):
+            self.assertIn(marker, proc.stdout,
+                          f"scenario {marker} never ran")
 
 
 if __name__ == "__main__":

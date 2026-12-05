@@ -627,6 +627,14 @@
       // (the card may need tuning to fit the user's exact GPU).
       if (s.tier === sel.tier) parts.push('In your ' + label + ' VRAM class');
       else parts.push('Fits in ' + label + ' — less VRAM than you have');
+      // P1 FIX 1: t1's gate is band-scoped (its floor is uninformative), so
+      // a rig above the practical small-card floor (8 GB) may not fit the
+      // smaller end of the band — disclose its estimated VRAM so the user
+      // can self-assess ("needs ~12 GB").
+      if (sel.tier === 't1') {
+        var est = estimateVram(s);
+        if (est !== null && est > 8) parts.push('needs ~' + est + ' GB');
+      }
       if (sel.useCase && s.useCases.indexOf(sel.useCase) !== -1) {
         parts.push('Built for ' + sel.useCase);
       }
@@ -750,16 +758,24 @@
     }
 
     // The user's VRAM ceiling = the LOWER bound of their tier. A tier is a
-    // range, so a user at its bottom can only guarantee the floor. t1's
-    // floor is 0 (uninformative), so 8 GB — the practical floor of small
-    // cards — serves as its ceiling.
+    // range, so a user at its bottom can only guarantee the floor — EXCEPT
+    // a floor-less band: t1's floor is 0 (uninformative; the band starts at
+    // "no GPU"). P1 FIX 1 (audit P1 #8): the old max(floor, 8) clamp was a
+    // guess that hid the RTX 3060 12 GB row — the single most relevant data
+    // point for a 12 GB card owner — so t1 returned only the two 4 GB Steam
+    // Deck experiments. For a floor-less band the band's own ceiling is the
+    // honest scope, EXCLUSIVE: the band ends where the next begins (16 GB
+    // is t2), so a 16 GB rig must not slip in under "less VRAM than you
+    // have". The why-line discloses each rig's estimated VRAM above the
+    // practical small-card floor (8 GB) so a smaller card can self-assess.
     function vramCeiling(tierId) {
       var tier = null;
       (config.tiers || []).forEach(function (t) {
         if (t.id === tierId) tier = t;
       });
       if (!tier || !tier.range) return null;
-      return Math.max(tier.range[0], 8);
+      if (tier.range[0] > 0) return { max: tier.range[0], exclusive: false };
+      return { max: tier.range[1], exclusive: true };
     }
 
     // ----------------------------------------------------------------
@@ -776,15 +792,18 @@
         return;
       }
 
-      // A3 + FIX 4: hard gate on ESTIMATED VRAM (hardware > non-system-RAM
-      // notes > tier-band ceiling). The estimate must fit within the LOWER
-      // bound of the user's tier — the only amount they are guaranteed to
-      // have. A setup that cannot be estimated never appears.
+      // A3 + FIX 4 + P1 FIX 1: hard gate on ESTIMATED VRAM (hardware >
+      // non-system-RAM notes > tier-band ceiling). A band with a real floor
+      // gates on the floor — the only amount every user in the band is
+      // guaranteed to have. A floor-less band (t1) gates STRICTLY below its
+      // own ceiling (the band ends where the next begins). A setup that
+      // cannot be estimated never appears.
       var ceiling = vramCeiling(sel.tier);
       var compatible = (ceiling !== null) ?
         subs.filter(function (s) {
           var est = estimateVram(s);
-          return est !== null && est <= ceiling;
+          if (est === null) return false;
+          return ceiling.exclusive ? est < ceiling.max : est <= ceiling.max;
         }) :
         [];
 

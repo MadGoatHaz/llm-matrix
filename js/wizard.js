@@ -15,7 +15,9 @@
 // "In your 16-23 GB class"), a 32 GB card owner gets t4 (not t3). The fit
 // gate then respects the user's actual VRAM — js/recommend.js's
 // vramCeiling uses the tier's LOWER bound (the only amount a range user is
-// guaranteed to have), never a midpoint. The Mac card does NOT hardcode a
+// guaranteed to have), never a midpoint; a floor-less band (t1, range
+// starting at 0) gates strictly below its own ceiling (P1 FIX 1). The Mac
+// card does NOT hardcode a
 // tier (robustness FIX 5) — a Mac's unified memory IS its VRAM, so the tap
 // opens a follow-up ("How much unified memory?": 16/32/48/64/96/128+ GB →
 // t2/t4/t5/t5/t6/t6, each size landing in its own band). "Not sure" skips
