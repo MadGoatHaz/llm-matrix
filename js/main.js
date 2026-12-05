@@ -1004,6 +1004,7 @@ function initDetailPanel() {
         const hw = s.hardware || {};
         const perf = s.performance || {};
         const ctx = s.context || {};
+        const src = s.source || {};
         const fields = [
             ['Hardware', [hw.description, hw.vendor].filter(Boolean).join(' · ')],
             ['OS / driver', s.os_driver],
@@ -1031,6 +1032,38 @@ function initDetailPanel() {
         html += confidenceLine(s);
         html += lifecycleLine(s);
 
+        // P1 FIX 7 (audit P1 #10): the community's qualitative assessment —
+        // the differentiator — at the moment of interest. The island
+        // carries quality_verdict {polarity, text, source_post} (Wave 2A;
+        // the {} default = unjudged -> NO section, never an empty one).
+        // The markup mirrors the recommend card's verdict quote: one visual
+        // language (.rec-verdict + the polarity border colors, zero new
+        // CSS), deep-linked to the source post (the post anchor when the
+        // verdict came from this submission's own post — all 20 live
+        // verdicts are — the thread root otherwise).
+        const vq = s.quality_verdict || {};
+        if (vq.text) {
+            const vIcon = vq.polarity === 'positive' ? '👍'
+                : vq.polarity === 'negative' ? '👎'
+                : vq.polarity === 'quantified' ? '📏' : '⚖️';
+            let vHref = FORUM_THREAD;
+            let vLabel = 'community verdict';
+            if (vq.source_post != null && vq.source_post !== '') {
+                vLabel = 'community verdict, post #' + vq.source_post;
+                if (src.post_id &&
+                        String(vq.source_post) === String(src.post_number)) {
+                    vHref = FORUM_THREAD + '#post-' + src.post_id;
+                }
+            }
+            html += '<blockquote class="rec-verdict rec-verdict--' +
+                esc(vq.polarity) + '">' +
+                '<span class="rec-verdict-icon" aria-hidden="true">' + vIcon + '</span> ' +
+                '&ldquo;' + esc(vq.text) + '&rdquo;' +
+                '<cite>— ' + esc(vLabel) +
+                ' <a href="' + esc(vHref) + '" target="_blank" rel="noopener">source</a></cite>' +
+                '</blockquote>';
+        }
+
         html += '<dl class="detail-grid">';
         fields.forEach(pair => {
             if (!pair[1]) return;
@@ -1042,7 +1075,6 @@ function initDetailPanel() {
             html += '<div class="detail-notes"><h3>Submitter notes</h3><p>' + esc(s.notes) + '</p></div>';
         }
 
-        const src = s.source || {};
         if (src.username) {
             const when = src.submitted_at ? String(src.submitted_at).slice(0, 10) : '';
             html += '<div class="detail-credit">Submitted by <strong>' + esc(src.username) + '</strong>' +
