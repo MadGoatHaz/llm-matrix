@@ -162,12 +162,24 @@ def backfill_missing_posts(url, data):
     for _ in range(15):
         if not missing_set:
             break
+        # Fetch the deep-link page. On failure, retry up to 3 times with
+        # exponential backoff (2s/4s/8s before each retry) before counting
+        # the page toward the stall guard.
         page = None
-        try:
-            page = fetch_html(f"{base}/{next_num}")
-        except Exception as e:
-            print(f"  (deep-link {next_num}: {e})")
-        payload = extract_preloaded_topic(page, topic_id) if page else None
+        payload = None
+        retry_delays = (2, 4, 8)
+        for attempt in range(len(retry_delays) + 1):
+            if attempt > 0:
+                time.sleep(retry_delays[attempt - 1])
+            try:
+                page = fetch_html(f"{base}/{next_num}")
+            except Exception as e:
+                print(f"  (deep-link {next_num}: {e})")
+                page = None
+            if page:
+                payload = extract_preloaded_topic(page, topic_id)
+            if payload:
+                break
         window = payload.get("post_stream", {}).get("posts", []) if payload else []
 
         window_max = next_num
@@ -186,8 +198,8 @@ def backfill_missing_posts(url, data):
             stalled += 1
         # Slide past the window we just covered (or past a dead number).
         next_num = max(window_max, next_num) + 1
-        if stalled >= 3:
-            print(f"  (stalled 3 deep-link pages in a row; stopping)")
+        if stalled >= 10:
+            print(f"  (stalled 10 deep-link pages in a row; stopping)")
             break
         time.sleep(1)  # be polite to the forum
 

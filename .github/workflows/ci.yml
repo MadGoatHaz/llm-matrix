@@ -117,16 +117,16 @@ jobs:
           print(f"OK: {len(files)} Python files byte-compiled clean")
           PY
 
-       - name: Validate every JSON file (data/**/*.json, tools/*.json)
-         run: |
-           python - <<'PY'
-           import json, pathlib, sys
-           root = pathlib.Path(".")
-           files = sorted(
-               list(root.glob("data/*.json"))
-               + list(root.glob("data/api/v1/*.json"))
-               + list(root.glob("tools/*.json"))
-           )
+      - name: Validate every JSON file (data/**/*.json, tools/*.json)
+        run: |
+          python - <<'PY'
+          import json, pathlib, sys
+          root = pathlib.Path(".")
+          files = sorted(
+              list(root.glob("data/*.json"))
+              + list(root.glob("data/api/v1/*.json"))
+              + list(root.glob("tools/*.json"))
+          )
           errors = []
           for f in files:
               try:
@@ -181,24 +181,24 @@ jobs:
           python - <<'PY'
           import pathlib, sys
           root = pathlib.Path(".")
-           # Authored shared assets the generator requires (must already exist).
-           authored = ["css/style.css", "js/main.js"]
-           # Generated outputs the site depends on.
-            generated = [
-                "index.html", "matrix.html", "community.html",
-                "guides.html", "about.html", "data.json",
-                "recommend/index.html", "compare/index.html",
-                "submit/index.html", "api/index.html",
-                "guides/index.html",
-            ]
-           # The versioned data API (P4-4): generated payloads + the
-           # authored JSON Schema (it must stay present and non-empty).
-            generated += [
-                "data/api/v1/submissions.json",
-                "data/api/v1/schema.json",
-                "data/api/v1/benchmarks.json",
-                "data/api/v1/hardware.json",
-            ]
+          # Authored shared assets the generator requires (must already exist).
+          authored = ["css/style.css", "js/main.js"]
+          # Generated outputs the site depends on.
+          generated = [
+              "index.html", "matrix.html", "community.html",
+              "guides.html", "about.html", "data.json",
+              "recommend/index.html", "compare/index.html",
+              "submit/index.html", "api/index.html",
+              "guides/index.html",
+          ]
+          # The versioned data API (P4-4): generated payloads + the
+          # authored JSON Schema (it must stay present and non-empty).
+          generated += [
+              "data/api/v1/submissions.json",
+              "data/api/v1/schema.json",
+              "data/api/v1/benchmarks.json",
+              "data/api/v1/hardware.json",
+          ]
           # Every individual guide page (guides/<slug>/index.html).
           guides = sorted((root / "guides").glob("*/index.html"))
           all_paths = authored + generated

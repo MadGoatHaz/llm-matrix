@@ -230,6 +230,11 @@ def check_enum_conformance(subs, schema):
     valid_confidence = set(schema["confidence_levels"])
     valid_lifecycle = set(schema["lifecycle_statuses"])
     valid_modes = set(schema["engine_modes"])
+    # Case-insensitive mirror of the engine_mode enum: the check below
+    # compares lowercased values, so a case variant of an enum value never
+    # hard-fails on its own (defense-in-depth alongside parse.py's
+    # normalize_engine_mode, which already maps free text onto the enum).
+    valid_modes_lower = {m.lower() for m in valid_modes}
 
     violations = []
     backend_notes = []
@@ -255,7 +260,7 @@ def check_enum_conformance(subs, schema):
         if s.get("lifecycle") not in valid_lifecycle:
             violations.append(f"{sid}: lifecycle {s.get('lifecycle')!r}")
         mode = (s.get("engine_mode") or "").strip()
-        if mode and mode not in valid_modes:
+        if mode and mode.lower() not in valid_modes_lower:
             violations.append(f"{sid}: engine_mode {mode!r}")
 
     results = []

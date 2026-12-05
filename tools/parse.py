@@ -949,6 +949,84 @@ def normalize_tier(tier_str, hardware_str=""):
 
     return None
 
+# Schema engine_modes enum (tools/schema.json). Free-text forum values are
+# mapped onto these by normalize_engine_mode below, so the dataset never
+# carries an out-of-enum engine_mode.
+_ENGINE_MODES = (
+    "VRAM-only",
+    "Hybrid (VRAM+RAM)",
+    "Hybrid (VRAM+RAM+SSD)",
+    "CPU+GPU",
+    "CPU-only",
+)
+
+
+def normalize_engine_mode(value):
+    """Normalize a free-text engine_mode to the schema's engine_modes enum.
+
+    Forum contributors spell this field many ways. Mapping rules, most
+    specific first:
+
+    1. an exact (case-insensitive) match to an enum value is returned as-is;
+    2. "unified" — Apple-Silicon unified memory, one pool shared by the CPU
+       and GPU with no discrete VRAM — maps to "Hybrid (VRAM+RAM)", the
+       closest enum model;
+    3. substring heuristics for the remaining free-text forms:
+       - an SSD mention alongside VRAM/RAM/hybrid -> the +SSD hybrid;
+       - "hybrid", or both VRAM and RAM (no SSD) -> "Hybrid (VRAM+RAM)";
+       - CPU + GPU -> "CPU+GPU"; CPU without GPU -> "CPU-only";
+       - VRAM without RAM -> "VRAM-only"; a discrete GPU alone -> "VRAM-only";
+    4. fallback: any value with no recognizable mode token defaults to
+       "VRAM-only" (the enum's GPU-backed mode), so the field never holds a
+       non-enum string.
+
+    Empty input returns "" (an empty engine_mode is schema-legal — validate
+    only checks non-empty values).
+    """
+    if not value:
+        return ""
+    s = str(value).strip()
+    if not s:
+        return ""
+    low = s.lower()
+
+    # 1. Exact / case-insensitive enum match.
+    for mode in _ENGINE_MODES:
+        if low == mode.lower():
+            return mode
+
+    # 2. Apple-Silicon unified memory: one pool shared by CPU + GPU, i.e.
+    #    the VRAM+RAM hybrid model (no discrete VRAM).
+    if "unified" in low:
+        return "Hybrid (VRAM+RAM)"
+
+    # Word-boundary matches so "ram" never matches inside "vram" (and the
+    # other tokens don't collide); "hybrid" stays a substring check.
+    has_vram = re.search(r"\bvram\b", low) is not None
+    has_ram = re.search(r"\bram\b", low) is not None
+    has_ssd = re.search(r"\bssd\b", low) is not None
+    has_cpu = re.search(r"\bcpu\b", low) is not None
+    has_gpu = re.search(r"\bgpu\b", low) is not None
+    has_hybrid = "hybrid" in low
+
+    # 3. Substring heuristics (most specific first).
+    if has_ssd and (has_vram or has_ram or has_hybrid):
+        return "Hybrid (VRAM+RAM+SSD)"
+    if has_hybrid or (has_vram and has_ram):
+        return "Hybrid (VRAM+RAM)"
+    if has_cpu and has_gpu:
+        return "CPU+GPU"
+    if has_cpu and not has_gpu:
+        return "CPU-only"
+    if has_vram:
+        return "VRAM-only"
+    if has_gpu:
+        # A discrete GPU (no VRAM/RAM split mentioned) is the VRAM-only model.
+        return "VRAM-only"
+
+    # 4. Fallback: no recognizable mode token — default to the GPU-backed mode.
+    return "VRAM-only"
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -1068,7 +1146,7 @@ def main():
                     "ttft_cold": clean_field(sub["data"].get("ttft_cold", "")),
                     "power_w": clean_field(sub["data"].get("power_draw", ""))
                 },
-                "engine_mode": clean_field(sub["data"].get("engine_mode", "")),
+                "engine_mode": normalize_engine_mode(clean_field(sub["data"].get("engine_mode", ""))),
                 "notes": notes,
                 # Curation fields (from tags.json)
                 "confidence": "community-reported",
