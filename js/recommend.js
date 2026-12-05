@@ -691,8 +691,89 @@
       return '';
     }
 
-    function cardHtml(rank, entry, sel) {
-      var s = entry.sub;
+    // P1 FIX 4 (audit P1 #6): one contributor supplies 16 of 68 rows, and
+    // the t2 list repeated the same model at 6+ quant levels — 12 t/s
+    // entries ranked beside 240 t/s ones with no explanation; 29 cards
+    // that looked like 29 options were ~8 options. Group the ranked pool
+    // by MODEL: one card per model (the best variant leads), the rest
+    // behind a native <details> disclosure with each variant's quant,
+    // speed, rig, and verdict evidence. The ranking itself is untouched
+    // (verdict-aware, speed-aware) — grouping changes presentation only.
+
+    // The grouping key: case/separator-insensitive ("Llama 3.1 8B" ==
+    // "llama-3.1-8b" == "Llama3.1 8B"), repo prefixes and parenthetical
+    // qualifiers stripped ("unsloth/Qwen3.8-27B-GGUF (UD-Q2_K_XL)" ==
+    // "Qwen3.8-27B"), the -GGUF packaging suffix removed. Known limit
+    // (documented): a quant embedded IN the name ("Gemma4:26b-a4b-it-
+    // mtp-q4_K_M") does not collapse onto the bare model name — perfect
+    // grouping would need a model catalog, and over-grouping distinct
+    // models (an "Uncensored" finetune vs its base) is worse than under-
+    // grouping.
+    function normalizeModelKey(name) {
+      var s = String(name || '').split(',')[0].trim();
+      if (s.indexOf('/') !== -1 && s.indexOf('http') !== 0) {
+        s = s.split('/').pop();
+      }
+      s = s.replace(/\([^)]*\)/g, ' ');
+      s = s.replace(/\([^)]*$/, ' ');
+      s = s.replace(/[-_\s]+gguf\b/gi, ' ');
+      s = s.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      return s;
+    }
+
+    // Group ranked entries by model key. Entries arrive in ranked order,
+    // so each group's first entry is its representative (the best variant)
+    // and the groups keep the representative's rank order.
+    function groupByModel(ranked) {
+      var groups = [], byKey = {};
+      ranked.forEach(function (e) {
+        var key = normalizeModelKey(e.sub.model) || ('#id:' + e.sub.id);
+        if (!byKey[key]) {
+          byKey[key] = { key: key, entries: [] };
+          groups.push(byKey[key]);
+        }
+        byKey[key].entries.push(e);
+      });
+      return groups;
+    }
+
+    // One variant row: quant identity, speed, rig (truncated, full text on
+    // hover), the variant's OWN verdict evidence when judged (the ranking
+    // explanation — a negative variant shows why it sits below the
+    // representative), the contributor, the Matrix deep link, and the copy
+    // button (commands.js wires [data-launch-sub] by document delegation,
+    // so dynamically rendered rows work with no extra wiring).
+    function variantHtml(e) {
+      var s = e.sub;
+      var quant = (s.precision && s.precision.key && s.precision.key !== 'unknown')
+        ? s.precision.key : '';
+      var hw = s.hardware || '';
+      var hwShown = hw.length > 48 ? hw.slice(0, 48) + '…' : hw;
+      var parts = [];
+      if (quant) parts.push('<strong>' + esc(quant) + '</strong>');
+      if (s.speed) parts.push(s.speed + ' t/s');
+      if (hw) parts.push('<span title="' + esc(hw) + '">' + esc(hwShown) + '</span>');
+      var verdictRow = '';
+      if (s.verdictQ) {
+        var vIcon = s.verdictQ.kind === 'positive' ? '👍'
+          : s.verdictQ.kind === 'negative' ? '👎'
+          : s.verdictQ.kind === 'quantified' ? '📏' : '⚖️';
+        verdictRow = '<span class="rec-variant-verdict rec-verdict--' +
+          s.verdictQ.kind + '">' + vIcon + ' ' + esc(s.verdictQ.explain) + '</span>';
+      }
+      return '<li class="rec-variant">' +
+        (parts.length ? parts.join(' · ') + ' · ' : '') +
+        'by ' + esc(s.username) +
+        verdictRow +
+        ' <a href="../matrix.html#' + esc(s.id) + '">Matrix →</a>' +
+        ' <button class="btn launch-card-btn" data-launch-sub="' + esc(s.id) +
+        '" aria-label="Copy launch command for ' + esc(shortModel(s.model)) +
+        (quant ? ' ' + esc(quant) : '') + '">🚀</button>' +
+        '</li>';
+    }
+
+    function cardHtml(rank, group, sel) {
+      var s = group.entries[0].sub; // the representative (best variant)
       var badges = [];
       if (s.speed) badges.push('<span class="badge badge-blue">' + s.speed + ' t/s</span>');
       if (s.context) badges.push('<span class="badge badge-cyan">' + s.context.toLocaleString() + ' ctx</span>');
@@ -732,6 +813,36 @@
         actions += ' <a href="' + esc(s.modelUrl) + '" target="_blank" rel="noopener">Download</a>';
       }
 
+      // P1 FIX 4: the variant disclosure — the group's quant/rig options
+      // (the representative included), each with its own evidence, Matrix
+      // link, and copy button. The summary explains the grouping ("Show
+      // all 6 variants · 12-240 t/s") so the user understands why they see
+      // fewer cards than setups. Native <details>: zero JS, keyboard-
+      // accessible, screen-reader-friendly.
+      var variantsHtml = '';
+      if (group.entries.length > 1) {
+        var speeds = [];
+        group.entries.forEach(function (e) {
+          if (e.sub.speed && speeds.indexOf(e.sub.speed) === -1) {
+            speeds.push(e.sub.speed);
+          }
+        });
+        var rangeText = '';
+        if (speeds.length > 1) {
+          rangeText = ' · ' + Math.min.apply(null, speeds) + '-' +
+            Math.max.apply(null, speeds) + ' t/s';
+        } else if (speeds.length === 1) {
+          rangeText = ' · ' + speeds[0] + ' t/s';
+        }
+        var items = group.entries.map(variantHtml).join('');
+        variantsHtml =
+          '<details class="rec-variants">' +
+            '<summary>Show all ' + group.entries.length + ' variants' +
+              rangeText + '</summary>' +
+            '<ul class="rec-variant-list">' + items + '</ul>' +
+          '</details>';
+      }
+
       return '' +
         '<article class="rec-card">' +
           '<div class="rec-rank" aria-hidden="true">' + rank + '</div>' +
@@ -744,6 +855,7 @@
             '<div class="rec-badges">' + badges.join(' ') + '</div>' +
             verdictHtml +
             '<p class="rec-why"><strong>Why:</strong> ' + esc(whyLine(s, sel)) + '</p>' +
+            variantsHtml +
             '<div class="rec-actions">' + actions + '</div>' +
             '<div class="rec-contributor">by <strong>' + esc(s.username) + '</strong>' + confidenceBadge(s) + '</div>' +
           '</div>' +
@@ -825,6 +937,8 @@
       }
 
       var ranked = scorePool(pool, sel);
+      // P1 FIX 4: one card per MODEL — the grouped pool, not the raw list.
+      var groups = groupByModel(ranked);
       var html = '';
 
       if (emptyForUseCase) {
@@ -841,12 +955,16 @@
 
       if (ranked.length) {
         html += '<div class="rec-list">';
-        ranked.forEach(function (entry, i) {
-          html += cardHtml(i + 1, entry, sel);
+        groups.forEach(function (group, i) {
+          html += cardHtml(i + 1, group, sel);
         });
         html += '</div>';
-        html += '<p class="rec-count">' + ranked.length +
-          (ranked.length === 1 ? ' setup' : ' setups') +
+        // P1 FIX 4: when grouping collapsed the list, say so — "8 models ·
+        // 25 setups" explains why there are fewer cards than submissions.
+        html += '<p class="rec-count">' +
+          (groups.length < ranked.length
+            ? groups.length + ' models · ' + ranked.length + ' setups'
+            : ranked.length + (ranked.length === 1 ? ' setup' : ' setups')) +
           ' fit your selection · all community-reported</p>';
       } else if (!emptyForUseCase) {
         html +=

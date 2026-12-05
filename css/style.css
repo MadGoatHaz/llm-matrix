@@ -1060,6 +1060,26 @@ tr.highlighted { border-left: 3px solid var(--warning); }
     font-size: 0.75rem;
     font-style: normal;
 }
+/* P1 FIX 4: model-grouped recommendations — one card per model, the other
+   quant/rig variants behind a native <details> disclosure. The variant's
+   verdict evidence row reuses the .rec-verdict--* polarity colors (one
+   visual language); the two-class selectors keep the polarity color above
+   the base border rule regardless of source order. */
+.rec-variants { margin-top: 0.5rem; font-size: 0.85rem; }
+.rec-variants > summary { cursor: pointer; color: var(--accent); }
+.rec-variant-list { margin: 0.4rem 0 0; padding-left: 1.1rem; }
+.rec-variant { margin-bottom: 0.45rem; }
+.rec-variant-verdict {
+    display: block;
+    border-left: 3px solid var(--border-light);
+    padding-left: 0.5rem;
+    margin-top: 0.2rem;
+    color: var(--text-muted);
+}
+.rec-variant-verdict.rec-verdict--positive { border-left-color: var(--success); }
+.rec-variant-verdict.rec-verdict--negative { border-left-color: var(--danger); }
+.rec-variant-verdict.rec-verdict--comparative,
+.rec-variant-verdict.rec-verdict--quantified { border-left-color: var(--accent); }
 /* Wave 3B L: the curated "Best of Each Tier" panel (matrix page). */
 .best-of-tier {
     margin: 0 0 1.5rem;

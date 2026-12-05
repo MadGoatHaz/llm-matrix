@@ -120,7 +120,21 @@ CSS_BUDGET = 72 * 1024        # style.css
 # logic + its documentation, not payload creep — the gzip figure is what users
 # fetch and it stays bounded. Raise-justification style mirrors the notes
 # above; OWNER VETO WELCOME.
-JS_BUDGET = 44 * 1024         # total JS per page
+# P1 FIX 4 (post-audit synthesis, 2026-12): the model-grouped recommendations
+# (js/recommend.js — the audit's P1 #6: one contributor supplies 16 of 68
+# rows, so the t2 list repeated the same model at 6+ quant levels with 12 t/s
+# entries ranked beside 240 t/s ones and no explanation; results now group by
+# normalized model name — one card per model, the best variant leading, the
+# rest behind a native <details> disclosure with per-variant quant/speed/rig/
+# verdict evidence) grew js/recommend.js 40.0KB -> 44.7KB raw / 12.9KB ->
+# 14.7KB gzip (recommend.js loads only on the recommend page). The heaviest
+# page (main + recommend + wizard + commands) now sits at ~44.4KB gzip /
+# ~144.3KB raw. The gzip budget rises 44KB -> 46KB (~3.6% headroom); the raw
+# cap rises 144KB -> 152KB in lockstep (~5.1% headroom). The growth is one
+# feature wave's grouping logic + its documentation, not payload creep — the
+# gzip figure is what users fetch and it stays bounded. Raise-justification
+# style mirrors the notes above; OWNER VETO WELCOME.
+JS_BUDGET = 46 * 1024         # total JS per page
 # DATA_JSON_BUDGET was 200KB against the ~152KB dataset. Wave 2A (2026-12:
 # the capture enhancements — structured quality verdicts, the recovered
 # benchmark tables (post 8's matrix + NIAH ladder attach per submission;
@@ -363,13 +377,14 @@ class TestPerformanceBudget(unittest.TestCase):
                 # unified-memory step; Wave 3B K: the verdict-aware ranking
                 # in recommend.js — 32->40KB gzip, 104->128KB raw; P0 FIX 4:
                 # the launch-command composition in commands.js — 40->44KB
-                # gzip, 128->144KB raw, justification at the JS_BUDGET
-                # definition). Unminified source gzips ~3.3:1, so this stays
-                # a loose bound on the committed source, not on the payload
-                # users fetch.
+                # gzip, 128->144KB raw; P1 FIX 4: the model grouping in
+                # recommend.js — 44->46KB gzip, 144->152KB raw, justification
+                # at the JS_BUDGET definition). Unminified source gzips
+                # ~3.3:1, so this stays a loose bound on the committed
+                # source, not on the payload users fetch.
                 self.assertLess(
-                    raw, 144 * 1024,
-                    f"{page} loads {raw}B raw JS (anti-bloat cap 144KB)")
+                    raw, 152 * 1024,
+                    f"{page} loads {raw}B raw JS (anti-bloat cap 152KB)")
                 # the page must reference exactly those scripts
                 for s in scripts:
                     self.assertIn(f"js/{s}", text,
