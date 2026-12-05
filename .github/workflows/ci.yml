@@ -67,6 +67,14 @@ jobs:
       - name: Install the project (editable) + dependencies
         run: pip install -e .
 
+      - name: Verify Node.js (the real-JS test harnesses gate on it)
+        # The node-gated layers (tests/test_js_wizard.py, test_js_commands.py,
+        # test_esc_consistency.py, test_recommend.py, test_verdict_ranking.py,
+        # test_matrix_rows.py, test_rigs.py) run the REAL client JS and
+        # skipIf node is missing — a silent skip would drop that coverage, so
+        # the runner must HAVE node (ubuntu-latest ships it).
+        run: node --version
+
       - name: Run the full test suite
         # `discover -s tests` runs every `test_*.py` under tests/. Any
         # failure (an assertion, an error, a non-zero exit) fails this job.
