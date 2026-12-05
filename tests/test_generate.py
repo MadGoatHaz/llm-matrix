@@ -30,6 +30,10 @@ PAGES = ("index.html", "matrix.html", "community.html", "guides.html", "about.ht
 #: Files the generator requires at runtime (authored, not generated).
 REQUIRED_INPUTS = (
     "data/submissions.json",
+    # Wave 3A: the Benchmarks page consumes the Crucible thread dataset
+    # (a missing file degrades its section to an honest note, but a
+    # faithful build workspace carries it).
+    "data/benchmarks.json",
     "tools/schema.json",
     "css/style.css",
     "js/main.js",

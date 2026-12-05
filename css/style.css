@@ -2128,3 +2128,55 @@ body.detail-open { overflow: hidden; }
     .submit-group { padding: 0.75rem 1rem 0.1rem; }
     .submit-actions .btn { flex: 1 1 auto; }
 }
+
+/* Wave 3A N: the Benchmarks page (benchmarks/index.html). The suite tables
+   reuse the global table styling with three adjustments: wrapping cells
+   (values are VERBATIM — "YES (native 16k cap)" and "39 s / 128 s" must
+   not ellipsis), a sticky first column (the 15-setup suite tables scroll
+   horizontally on narrow screens), and a non-pointer header cursor (these
+   headers are not sortable). */
+.bench-intro { margin-bottom: 1.5rem; }
+.bench-section { margin: 0 0 2rem; }
+.bench-section > h2 { font-size: 1.3rem; margin: 0 0 0.5rem; }
+.bench-count { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 1rem; }
+.bench-empty { color: var(--text-secondary); font-size: 0.95rem; }
+.bench-post { margin: 0 0 1.75rem; }
+.bench-post h3 { font-size: 1.05rem; margin: 0 0 0.25rem; }
+.bench-meta { color: var(--text-muted); font-size: 0.85rem; margin: 0 0 0.75rem; }
+.bench-post .rec-verdict { margin: 0.75rem 0 0; }
+.bench-quant { color: var(--text-muted); font-size: 0.8em; font-weight: 400; }
+.bench-table th { cursor: default; white-space: normal; }
+.bench-table th:hover { color: var(--text-secondary); }
+.bench-table td { white-space: normal; overflow: visible; text-overflow: clip; }
+.bench-table thead th:first-child,
+.bench-table tbody th:first-child {
+    position: sticky; left: 0; z-index: 1;
+}
+.bench-table thead th:first-child { background: var(--surface-2); z-index: 2; }
+.bench-table tbody th:first-child { background: var(--bg); }
+.bench-crucible-grid {
+    display: grid; gap: 1rem;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+.bench-crucible-card h3 {
+    font-size: 0.95rem; margin: 0 0 0.25rem;
+    display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;
+}
+.bench-crucible-fields {
+    display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.75rem;
+    margin: 0.5rem 0; font-size: 0.85rem;
+}
+.bench-crucible-fields dt { color: var(--text-muted); font-weight: 600; }
+.bench-crucible-fields dd { margin: 0; color: var(--text-secondary); }
+.bench-crucible-notes { color: var(--text-secondary); font-size: 0.85rem; margin: 0.5rem 0 0; }
+.bench-crucible-preview {
+    color: var(--text-muted); font-size: 0.85rem; font-style: italic;
+    margin: 0.5rem 0 0; padding-left: 0.7rem;
+    border-left: 2px solid var(--border-light);
+}
+.bench-link-list { list-style: none; padding: 0; margin: 0; }
+.bench-link-list li {
+    padding: 0.5rem 0; border-bottom: 1px solid var(--border);
+    font-size: 0.9rem; color: var(--text-secondary);
+}
+.bench-entry-count { color: var(--text-muted); font-size: 0.8rem; }

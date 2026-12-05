@@ -52,7 +52,7 @@ from tests.test_generate import TagChecker
 ALL_PAGES = (
     "index.html", "matrix.html", "community.html", "guides.html",
     "about.html", "compare/index.html", "recommend/index.html",
-    "use-cases/index.html",
+    "use-cases/index.html", "benchmarks/index.html",
     "submit/index.html", "api/index.html", "changelog/index.html",
     "guides/index.html",
     "guides/quantization/index.html", "guides/file-formats/index.html",
@@ -64,6 +64,10 @@ ALL_PAGES = (
 
 REQUIRED_INPUTS = (
     "data/submissions.json",
+    # Wave 3A: the Benchmarks page consumes the Crucible thread dataset
+    # (a missing file degrades its section to an honest note, but a
+    # faithful audit workspace carries it).
+    "data/benchmarks.json",
     "tools/schema.json",
     "css/style.css",
     "js/main.js",

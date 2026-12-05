@@ -191,6 +191,7 @@ jobs:
               "guides.html", "about.html", "data.json",
               "recommend/index.html", "compare/index.html",
               "use-cases/index.html",
+              "benchmarks/index.html",
               "submit/index.html", "api/index.html",
               "guides/index.html",
           ]

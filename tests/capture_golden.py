@@ -38,6 +38,10 @@ if str(ROOT) not in sys.path:
 # exactly like a real build.
 REQUIRED_FILES = (
     "data/submissions.json",
+    # Wave 3A: the Benchmarks page consumes the Crucible thread dataset
+    # (a missing file degrades its section to an honest note, but a
+    # faithful capture workspace carries it).
+    "data/benchmarks.json",
     "tools/schema.json",
     "css/style.css",
     "js/main.js",

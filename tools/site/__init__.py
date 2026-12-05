@@ -27,11 +27,34 @@ from pathlib import Path
 from . import api
 from . import guides
 from . import utils
-from .pages import (about, api as api_page, changelog, community, compare,
-                    guides_index, homepage, matrix, recommend, submit,
-                    use_cases)
+from .pages import (about, api as api_page, benchmarks, changelog, community,
+                    compare, guides_index, homepage, matrix, recommend,
+                    submit, use_cases)
 
 __all__ = ["main"]
+
+
+def _load_secondary(data_dir: Path, name: str):
+    """Load a secondary-thread dataset (``data/<name>``) or ``None``.
+
+    The secondary datasets (benchmarks.json / hardware.json) are optional
+    inputs: a workspace without them still generates — the pages that
+    consume them degrade to honest notes (the dataset is a published API
+    artifact, never a build dependency). Missing files are REPORTED
+    (warning on stderr), never silently dropped.
+    """
+    path = data_dir / name
+    if not path.exists():
+        print(f"WARNING: data/{name} not found — the pages that consume it "
+              f"render an honest note instead.", file=sys.stderr)
+        return None
+    try:
+        return utils.load_json(path)
+    except (OSError, ValueError) as e:
+        print(f"WARNING: data/{name} could not be loaded ({e}) — the pages "
+              f"that consume it render an honest note instead.",
+              file=sys.stderr)
+        return None
 
 
 def _build_guides_menu() -> list[tuple[str, str]]:
@@ -142,6 +165,21 @@ def main(workspace: str | Path | None = None,
     uc_path.parent.mkdir(parents=True, exist_ok=True)
     uc_path.write_text(uc_html, encoding="utf-8")
     print(f"  wrote use-cases/index.html ({len(uc_html)} bytes)")
+
+    # --- Benchmarks page (benchmarks/index.html, depth 1; Wave 3A N) ---
+    # Pure-Python rendering of the measured performance data (Wave 2A's
+    # attached benchmark tables + post-level suite benchmarks, and the
+    # Crucible thread dataset). The Crucible dataset is an OPTIONAL input
+    # (a missing data/benchmarks.json degrades the section to an honest
+    # note); the page itself is written unconditionally like use-cases.
+    crucible = _load_secondary(data_dir, "benchmarks.json")
+    bench_html = benchmarks.render(subs, schema, stats, guides_menu,
+                                   post_benchmarks=data.get("post_benchmarks"),
+                                   crucible=crucible)
+    bench_path = ws / "benchmarks" / "index.html"
+    bench_path.parent.mkdir(parents=True, exist_ok=True)
+    bench_path.write_text(bench_html, encoding="utf-8")
+    print(f"  wrote benchmarks/index.html ({len(bench_html)} bytes)")
 
     # --- Submit page (submit/index.html, depth 1; P3-4) ---
     # Static community submission form. Uses the same content dir as the

@@ -75,10 +75,18 @@ HTML_BUDGET = 224 * 1024      # per page
 # Wave 3B (Enhancements L/M, 2026-12): the verdict-quote styles (K), the
 # curated "Best of Each Tier" panel (L), and the By-Use-Case page (M) are
 # hand-authored UI CSS — ~1.9KB for the L panel alone, which alone put
-# style.css 326B over the 64KB bound. 68KB keeps the anti-bloat intent
+# style.css 326B over the 64KB bound. 68KB kept the anti-bloat intent
 # (raw is the binding figure; gzip stays ~14KB, far under) with headroom
 # for the M page styles. Raise-justification style mirrors the notes above.
-CSS_BUDGET = 68 * 1024        # style.css
+# Wave 3A (Enhancements N/O, 2026-12): the Benchmarks page (N) and the Rigs
+# gallery (O) add their own hand-authored UI CSS — the benchmark suite
+# tables (verbatim-cell wrapping + sticky first column + crucible card
+# grid) measured +2.6KB (style.css 66.9 -> 69.5KB, leaving only 137B of
+# the 68KB bound), and the rigs gallery lands in the same wave. 72KB keeps
+# the anti-bloat intent with room for both pages (gzip stays ~14.5KB, far
+# under either figure). Raise-justification style mirrors the notes above;
+# OWNER VETO WELCOME.
+CSS_BUDGET = 72 * 1024        # style.css
 # JS_BUDGET was 30KB while each page tool carried its own private parsers.
 # E7 hoisted the speed/context parsers into js/main.js, and robustness FIX 4
 # hoisted the VRAM estimator (estimateVramGb — the client port of the
@@ -186,7 +194,7 @@ def project_breach(current_size: int, budget: int, count: int) -> tuple[int, int
 ALL_PAGES = (
     "index.html", "matrix.html", "community.html", "guides.html",
     "about.html", "compare/index.html", "recommend/index.html",
-    "use-cases/index.html",
+    "use-cases/index.html", "benchmarks/index.html",
     "submit/index.html", "api/index.html", "changelog/index.html",
     "guides/index.html",
     "guides/quantization/index.html", "guides/file-formats/index.html",
@@ -198,6 +206,10 @@ ALL_PAGES = (
 
 REQUIRED_INPUTS = (
     "data/submissions.json",
+    # Wave 3A: the Benchmarks page consumes the Crucible thread dataset
+    # (a missing file degrades its section to an honest note, but a
+    # faithful build workspace carries it).
+    "data/benchmarks.json",
     "tools/schema.json",
     "css/style.css",
     "js/main.js",
@@ -293,6 +305,7 @@ class TestPerformanceBudget(unittest.TestCase):
             "recommend/index.html": ["main.js", "recommend.js", "wizard.js",
                                      "commands.js"],
             "use-cases/index.html": ["main.js"],
+            "benchmarks/index.html": ["main.js"],
             "submit/index.html": ["main.js", "submit.js"],
             "guides/index.html": ["main.js"],
             "changelog/index.html": ["main.js"],
