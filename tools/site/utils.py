@@ -66,7 +66,8 @@ def icon(glyph: str) -> str:
 
 
 def compact_json(obj: Any) -> str:
-    """Serialize ``obj`` to compact JSON that can never leak ``{{``/``}}``.
+    """Serialize ``obj`` to compact JSON that can never leak ``{{``/``}}``
+    or break out of its ``<script>`` island.
 
     The template-leak check rejects any page containing the literal
     ``{{`` or ``}}`` sequences. ``indent=2`` was the original workaround
@@ -77,8 +78,31 @@ def compact_json(obj: Any) -> str:
     nested objects — which is split into ``} }`` (legal JSON whitespace).
     ``{{`` cannot occur in valid JSON at all (an opening brace is always
     followed by a string key).
+
+    XSS hardening (robustness audit FIX 2): ``json.dumps`` never escapes
+    ``<``/``>``/``&``, and parse.py's strip_html decodes HTML entities
+    AFTER tag-stripping — so a post written as ``&lt;/script&gt;&lt;img
+    src=x onerror=...&gt;`` lands in the dataset as the literal text
+    ``</script><img ...>`` (faithful data; the dataset keeps what the post
+    said). Embedded raw, that text terminates the island's script element
+    early and the trailing HTML executes — stored XSS on every page that
+    bakes an island. The payload therefore escapes ``<``/``>``/``&`` as
+    their JSON unicode escapes (``\\u003c`` / ``\\u003e`` / ``\\u0026``) —
+    the same hardening Django's ``json_script`` and Jinja2's ``tojson``
+    apply. With no literal ``<`` in the output, ``</script``, ``<!--`` and
+    every other script-data tokenizer escape sequence is impossible. The
+    escapes are valid JSON: ``JSON.parse`` decodes them transparently, so
+    the client sees byte-identical strings and the JS side is unchanged.
+    ``&`` is inert inside script data (the HTML tokenizer does not decode
+    entities there); it is escaped anyway for defense-in-depth, at ~5
+    bytes per occurrence. ``ensure_ascii`` stays at its json.dumps default
+    (True) — switching to False would embed raw non-ASCII for no security
+    gain and churn every island holding non-ASCII text.
     """
     payload = json.dumps(obj, separators=(",", ":"))
+    payload = (payload.replace("<", "\\u003c")
+                      .replace(">", "\\u003e")
+                      .replace("&", "\\u0026"))
     return payload.replace("}}", "} }")
 
 
