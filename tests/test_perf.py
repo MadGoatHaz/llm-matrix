@@ -11,10 +11,14 @@ locks in is the *input side* of those metrics:
   style.css, each JS file, each page's HTML, data.json, og-image.png;
 * **load order** — no ``<script>`` in ``<head>`` (nothing render-blocking),
   a single stylesheet, and every script ``defer``red;
-* **the data contract** — ``data.json`` is valid, round-trips the
-  dataset, and stays small enough to fetch fast on 4G;
-* **the OG image** — exactly 1200×630 (the forum card contract) and under
-  the budget.
+ * **the data contract** — ``data.json`` is valid, round-trips the
+   dataset, and stays small enough to fetch fast on 4G;
+ * **the OG image** — exactly 1200×630 (the forum card contract) and under
+   the budget;
+ * **the budget tripwire** (audit Enhancement E) — a WARNING (never a
+   failure) in the test output when a size budget's runway drops to
+   ``TRIPWIRE_RUNWAY`` submissions or fewer, so the pagination plan
+   documented below the budgets is executed while there is still time.
 
 Sizes are asserted against the *raw* budget where raw is stricter than
 gzip (the site's files gzip to well under half their raw size, so passing
@@ -66,6 +70,61 @@ CSS_BUDGET = 64 * 1024        # style.css
 JS_BUDGET = 32 * 1024         # total JS per page
 DATA_JSON_BUDGET = 200 * 1024
 OG_IMAGE_BUDGET = 100 * 1024
+
+#: Tripwire runway (audit Enhancement E): the tripwire test warns when a
+#: size budget's projected runway drops to this many submissions or fewer.
+#: The budgets breach at ~84-86 submissions (66 today, ~18-20 of runway),
+#: so the warning is live now — that is the point: advance notice, not a
+#: failure. The budgets themselves are deliberately NOT changed yet.
+TRIPWIRE_RUNWAY = 20
+
+# --- PAGINATION STRATEGY (when a budget IS breached) -------------------------
+# The tripwire test warns at <= TRIPWIRE_RUNWAY submissions of runway. At
+# an actual breach, do NOT raise the budget again: the payloads grow
+# linearly with submissions and the budgets exist to keep 4G loads fast
+# (PLAN §5.6). Execute the plan below, in this order of preference:
+#
+# 1. TIER-LEVEL LAZY RENDER (first move — biggest win, least churn): the
+#    matrix page bakes every submission row into one HTML file (the table
+#    rows and the commands-config island are the per-submission growth
+#    drivers), while visitors almost always browse one tier at a time.
+#    Partition the baked rows by tier — render/reveal only the selected
+#    tier(s)' rows (build-time partition, or a tier-grouped island the
+#    client reveals per filter). Cuts the per-submission growth of the
+#    largest page by the tier fan-out without changing any URL.
+# 2. VIRTUAL SCROLLING for the matrix table: keep every row in data.json
+#    (the API contract stays whole) but render only the visible
+#    viewport's rows client-side — the row data already ships in the
+#    baked island. Caps DOM size and page HTML at the cost of JS
+#    complexity; pair with (1) if DOM performance, not payload, becomes
+#    the binding constraint.
+# 3. SPLIT THE MATRIX INTO PER-TIER PAGES (matrix/t1/ ... matrix/t6/ + a
+#    hub page): the cleanest payload bound and best for sharing/SEO, but
+#    it changes URLs, nav, and every inbound link — do it last, and only
+#    if (1)+(2) prove insufficient.
+#
+# Whatever route is taken: data.json stays whole (API contract), the
+# goldens are re-captured (make golden), and HTML_BUDGET comes back down
+# to the post-pagination measured size so the budget keeps biting.
+
+
+def project_breach(current_size: int, budget: int, count: int) -> tuple[int, int]:
+    """Linear size model: ``(projected_breach_submissions, runway)``.
+
+    ``avg = current_size / count`` folds the fixed page chrome into the
+    per-submission average, so the projection is CONSERVATIVE — it warns
+    earlier than a base+growth fit would (the right bias for a tripwire).
+    ``projected = budget / avg`` (floored); ``runway = projected - count``.
+
+    Degenerate inputs (``count <= 0`` or ``current_size <= 0``) give no
+    signal: ``(count, 0)`` is returned instead of raising — the tripwire
+    caller guards on ``count > 0`` before using the result.
+    """
+    if count <= 0 or current_size <= 0:
+        return count, 0
+    avg = current_size / count
+    projected = int(budget / avg)
+    return projected, projected - count
 
 ALL_PAGES = (
     "index.html", "matrix.html", "community.html", "guides.html",
@@ -263,6 +322,58 @@ class TestPerformanceBudget(unittest.TestCase):
         self.assertEqual(len(config["submissions"]), expected)
         for s in config["submissions"]:
             self.assertNotIn("raw", s)
+
+    # --- budget tripwire (audit Enhancement E) ------------------------------
+
+    def test_budget_tripwire_warns_near_breach(self):
+        """Advance warning: project when the size budgets will breach.
+
+        This test never fails on the projection — it prints a WARNING in
+        the test output when a budget's runway drops to TRIPWIRE_RUNWAY
+        (20) submissions or fewer. The two per-submission growth drivers
+        are watched: matrix.html (table rows + commands-config island) and
+        data.json. At ~66 submissions matrix.html projects a breach at
+        ~84 (runway ~18 — the warning is live today) and data.json at ~87
+        (runway ~21 — just outside the threshold, inside it within one
+        growth cycle). When the warning fires, the pagination plan in this
+        module's header comment is the job.
+        """
+        data = load_json("data/submissions.json")
+        from tools.site import utils
+        n = len(utils.real_submissions(data))
+        self.assertGreater(n, 0, "tripwire needs a live dataset")
+        for name, budget in (("matrix.html", HTML_BUDGET),
+                             ("data.json", DATA_JSON_BUDGET)):
+            size = (self.tmp / name).stat().st_size
+            with self.subTest(asset=name):
+                self.assertGreater(size, 0)
+                self.assertLess(size, budget,
+                                f"{name} is already over budget — the "
+                                f"dedicated budget test owns that failure")
+                projected, runway = project_breach(size, budget, n)
+                self.assertGreaterEqual(projected, n,
+                                        "projection must not precede today")
+                if runway <= TRIPWIRE_RUNWAY:
+                    print(
+                        f"\n\u26a0 {name}: Budget projected to breach at "
+                        f"~{projected} submissions (current: {n}, runway: "
+                        f"{runway} <= {TRIPWIRE_RUNWAY}) — execute the "
+                        f"pagination plan in this module's header comment.\n")
+
+    def test_tripwire_projection_math(self):
+        # The linear model, with known inputs: 100KB today at 100 subs
+        # (1KB/sub) against a 200KB budget breaches at exactly 200 subs.
+        projected, runway = project_breach(100 * 1024, 200 * 1024, 100)
+        self.assertEqual((projected, runway), (200, 100))
+        # The real-world shape the audit flagged: ~4.2KB/sub matrix page
+        # at 66 subs against 350KB -> breach in the mid-80s, runway ~18.
+        projected, runway = project_breach(280 * 1024, 350 * 1024, 66)
+        self.assertLessEqual(projected, 88)
+        self.assertGreaterEqual(projected, 80)
+        self.assertLessEqual(runway, TRIPWIRE_RUNWAY)
+        # Degenerate inputs give no signal instead of raising.
+        self.assertEqual(project_breach(0, 200 * 1024, 66), (66, 0))
+        self.assertEqual(project_breach(1024, 200 * 1024, 0), (0, 0))
 
 
 if __name__ == "__main__":
