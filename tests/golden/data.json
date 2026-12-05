@@ -1,6 +1,6 @@
 {
   "version": "1.4",
-  "generated_at": "2026-12-05T10:55:47.538349",
+  "generated_at": "2026-12-05T11:22:38.434512",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_submissions": 66,
@@ -2749,7 +2749,7 @@
         "power_draw": "500W",
         "setup_notes": "Using https://github.com/nasone32/llama.cpp-RDNA3-7900xtx-opt build of llama.cpp, Tensor Parallel, additional arguments -, GGML_CUDA_ALLREDUCE=internal \\, GGML_CUDA_AR_WIRE=q8_0 \\, GGML_CUDA_AR_Q8_THRESHOLD=1048576 \\, GGML_CUDA_AR_FUSED_RESIDUAL=1 \\, GGML_CUDA_AR_P2P=1 \\, GGML_CUDA_AR_P2P_ISSUER=1 \\, GGML_CUDA_GDN_CHUNKED_BF16=1 \\, HIP_VISIBLE_DEVICES=0,1 \\, -spec-type draft-mtp-adaptive \\, -spec-draft-n-max 4 \\"
       },
-      "tier": "t1",
+      "tier": "t4",
       "hardware": {
         "description": "2x RX 7900XT 20GB, 5900X, 128GB DDR4",
         "vendor": "AMD"
@@ -2810,7 +2810,7 @@
         "power_draw_peak_w": "~470W",
         "setup_notes": "Strata v0.1.40.4, Second GPU is primarily for caching layers, consumes only 80W, vision offloaded to the CPU., STRATA_PREFILL_RING: 384 (RDNA3 specific), STRATA_ROUTE_TAIL_SKIP: 0 (prevent skipping of CPU experts)"
       },
-      "tier": "t1",
+      "tier": "t4",
       "hardware": {
         "description": "2x RX 7900 XT 20GB, Ryzen 9 5900X, 128GB DDR4",
         "vendor": "AMD"
@@ -2864,7 +2864,7 @@
         "prefill_tps": "308",
         "power_draw": "400"
       },
-      "tier": "t1",
+      "tier": "t3",
       "hardware": {
         "description": "RX 7900 XTX 24Gb, 64 GB DDR5, 98000X3D",
         "vendor": "AMD"
@@ -2923,7 +2923,7 @@
         "power_draw": "both cards limited to 220w",
         "setup_notes": "Both cards are pcie 5.0x16 connected to the CPU on a X13SEI-F. Right now I have 512k context with 2 concurrent requests enabled but I haven\u2019t fully tested that yet."
       },
-      "tier": "t1",
+      "tier": "t5",
       "hardware": {
         "description": "2x r9700 + 64GB HBM2e (Xeon Max 9480) + NVMe RAID0 (9.3 GB/s)",
         "vendor": "AMD"
@@ -3143,7 +3143,7 @@
         "power_draw": "300w peak",
         "setup_notes": "Downloade with lemonade, set context size to 100000, use these options in the additional back end options box: -flash-attn on --spec-draft-n-max 2 --spec-type draft-mtp -ctk q8_0 -ctv q8_0 --parallel 1"
       },
-      "tier": "t1",
+      "tier": "t2",
       "hardware": {
         "description": "RX 9070xt",
         "vendor": "AMD"
@@ -3405,7 +3405,7 @@
         "power_draw": "60W",
         "setup_notes": "Splash engine 1.7.2. Single-stream short context is 900-1200 tok/s depending on prefill size, 60-80 tok/s decode. Multi-stream is ~830 tok/s prefill and ~57 tok/s decode."
       },
-      "tier": "t1",
+      "tier": "t4",
       "hardware": {
         "description": "M5 Pro 15c CPU/16c GPU",
         "vendor": "Apple"

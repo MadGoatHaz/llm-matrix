@@ -229,6 +229,23 @@ class TestIndividualChecks(unittest.TestCase):
         self.assertEqual(results[0]["status"], "warn")
         self.assertIn("Apple", results[0]["detail"])
 
+    def test_unnormalizable_raw_tier_is_flagged(self):
+        """Robustness FIX 1 (Phase 1A): a None tier whose RAW tier value
+        was non-empty (e.g. "10TB" — a unit mistake normalize_tier refuses
+        to guess a band from) is flagged separately from a blank field, so
+        the data-quality error is visible instead of vanishing into the
+        unclassified pile."""
+        bad = make_sub(tier=None, raw={"tier": "10TB"})
+        blank = make_sub(tier=None, raw={"tier": ""})
+        results = self.mod.check_data_gaps([bad, blank], self.schema)
+        detail = results[0]["detail"]
+        self.assertEqual(results[0]["status"], "warn")
+        self.assertIn("2/2 tier un-normalizable", detail)
+        self.assertIn("1/2 un-normalizable tiers had a raw value", detail)
+        # A dataset with no un-normalizable tiers carries neither line.
+        clean = self.mod.check_data_gaps([make_sub()], self.schema)
+        self.assertNotIn("un-normalizable", clean[0]["detail"])
+
 
 def make_workspace(submissions, last_seen=None):
     """A temp workspace mirroring the repo layout, with the given rows.

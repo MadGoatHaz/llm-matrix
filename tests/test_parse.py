@@ -544,6 +544,44 @@ class TestNormalizeTier(unittest.TestCase):
     def test_en_dash_and_space_variants(self):
         self.assertEqual(self.parse.normalize_tier("196 GB – 256 GB+"), "t6")
 
+    def test_canonical_tier_ids_pass_through(self):
+        """Robustness FIX 1 (Phase 1A): the structured block's vram field
+        carries the schema's own tier IDs — they are already normalized and
+        must be returned verbatim. The bug: rule 4 read the digit out of
+        "t4" as "4 GB" and mapped it to t1, mis-tiering the 6 live
+        submissions whose raw data said t2-t5 (posts 55/56/57/59/70/76)."""
+        p = self.parse.normalize_tier
+        for tid in ("t1", "t2", "t3", "t4", "t5", "t6"):
+            with self.subTest(tier=tid):
+                self.assertEqual(p(tid), tid)
+        # Case + surrounding-whitespace variants of the canonical IDs.
+        self.assertEqual(p("T4"), "t4")
+        self.assertEqual(p(" t2 "), "t2")
+        # The guard must NOT fire on values that merely start with a
+        # canonical ID + extra text: those fall through to the band rules.
+        self.assertEqual(p("t2 (16-23GB)"), "t2")
+
+    def test_non_gb_units_are_not_guessed(self):
+        """Robustness FIX 1 (Phase 1A): a tier value carrying an explicit
+        non-GB unit is not a GB figure — no band is derivable, so None
+        (Unclassified). The bug: "10TB" fell through to the single-number
+        rule as "10" -> t1 and "512MB" as "512" -> t6. parse.py's
+        "tier not normalizable" warning + validate.py's data-gap note flag
+        the value instead of a silently wrong tier."""
+        p = self.parse.normalize_tier
+        self.assertIsNone(p("10TB"))
+        self.assertIsNone(p("512MB"))
+        self.assertIsNone(p("1.5 TB"))
+        self.assertIsNone(p("2 TiB"))
+        self.assertIsNone(p("10tb"))
+        # GB figures (the unit the bands are defined in) still map.
+        self.assertEqual(p("24GB"), "t3")
+        self.assertEqual(p("24 GB"), "t3")
+        self.assertEqual(p("24"), "t3")
+        # GiB is ~1:1 with GB — same band either way, deliberately not
+        # guarded (1 GiB of VRAM is a 24-31 GB card, not a unit error).
+        self.assertEqual(p("24GiB"), "t3")
+
     def test_empty_and_unknown_return_none(self):
         self.assertIsNone(self.parse.normalize_tier(""))
         self.assertIsNone(self.parse.normalize_tier("some gibberish"))

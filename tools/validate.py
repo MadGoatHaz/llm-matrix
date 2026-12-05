@@ -386,6 +386,21 @@ def check_data_gaps(subs, schema):
     if empty_backend:
         notes.append(f"{empty_backend}/{len(subs)} backend empty")
     if none_tier:
+        # Robustness FIX 1 (Phase 1A): a None tier with a NON-EMPTY raw
+        # tier value is a data error (e.g. "10TB" — a unit mistake
+        # normalize_tier refuses to guess a band from), distinct from a
+        # contributor who simply left the field blank. Flagged so the
+        # wrong-scale value is visible instead of vanishing into the
+        # unclassified pile.
+        raw_unparsed = sum(
+            1 for s in subs
+            if s.get("tier") is None
+            and (s.get("raw") or {}).get("tier", "").strip()
+        )
+        if raw_unparsed:
+            notes.append(
+                f"{raw_unparsed}/{none_tier} un-normalizable tiers had a raw "
+                "value (unit error / unparseable)")
         notes.append(f"{none_tier}/{len(subs)} tier un-normalizable")
     unnormalized = sum(
         1 for s in subs

@@ -950,6 +950,24 @@ _CLEAN_RANGES = [
     ('96-128', 't6'), ('128-196', 't6'), ('192-256', 't6'), ('196-256', 't6'),
 ]
 
+# Robustness FIX 1 (Phase 1A). Two guards run BEFORE the band rules:
+#
+# * The schema's canonical tier IDs (tools/schema.json "tiers"). The
+#   structured submission block's vram field carries these IDs directly —
+#   they are ALREADY normalized and must be returned verbatim. Without
+#   this guard the single-number rule below reads the digit out of "t4"
+#   and maps 4 GB -> t1 (the audit's mis-tiering bug: posts 55/56/57/59/
+#   70/76 all landed in t1 while their raw data said t2-t5).
+# * Explicit non-GB memory units. A figure carrying TB/TiB/MB/MiB is not
+#   a GB amount, so no band is derivable from it: "10TB" used to fall
+#   through to the single-number rule as "10" -> t1 and "512MB" as "512"
+#   -> t6. Both now return None (Unclassified) — parse.py's existing
+#   "tier not normalizable" warning and validate.py's data-gap note flag
+#   the data-quality issue instead of a silently wrong tier. (GiB is
+#   deliberately NOT guarded: 1 GiB ~ 1 GB, the same band either way.)
+_TIER_IDS = frozenset(('t1', 't2', 't3', 't4', 't5', 't6'))
+_NON_GB_UNIT_RE = re.compile(r'\d\s*(?:tb|tib|mb|mib)\b')
+
 
 def normalize_tier(tier_str, hardware_str=""):
     """Normalize a free-text VRAM value to a schema tier.
@@ -958,6 +976,10 @@ def normalize_tier(tier_str, hardware_str=""):
     home. Most-specific patterns are checked first, so a bare "16" never
     matches inside "16-23":
 
+    0. a canonical tier ID ("t1" … "t6") — the structured block's own
+       vocabulary; returned verbatim, never re-parsed as a GB figure;
+    0b. a non-GB unit ("10TB", "512MB") — not a GB amount, so ``None``
+       (no band is guessed; the value surfaces as a warning + data gap);
     1. a multi-GPU figure in the value ("4x24", "2 x 16") — the per-card
        capacity is summed (4×24 = 96 -> t6);
     2. a named range that lies wholly inside one band (the new labels
@@ -976,8 +998,19 @@ def normalize_tier(tier_str, hardware_str=""):
     """
     if not tier_str:
         return None
-    s = str(tier_str).lower()
-    s = s.replace('gb', '').replace('+', '').strip()
+    s = str(tier_str).strip()
+
+    # 0. Canonical tier IDs: exact (case-insensitive) matches are already
+    #    normalized — return them verbatim (FIX 1).
+    low = s.lower()
+    if low in _TIER_IDS:
+        return low
+
+    # 0b. A non-GB unit means the figure is not a GB amount (FIX 1).
+    if _NON_GB_UNIT_RE.search(low):
+        return None
+
+    s = low.replace('gb', '').replace('+', '').strip()
     s = s.replace('–', '-').replace('—', '-').replace('≤', '<=')
     s = re.sub(r'\s*-\s*', '-', s)
 
