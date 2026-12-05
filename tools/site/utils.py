@@ -346,6 +346,16 @@ def trim_for_client(s: dict) -> dict:
 #: categories (the word-boundary matcher never caught them before:
 #: ``\bembedding\b`` misses "embeddings", ``\bimage\b`` misses "images" —
 #: two live submissions stated those use cases explicitly).
+#:
+#: Wave 2B (Item S): the last unmapped free-text strings are dispositioned —
+#: the small-helper-model theme (six submissions across posts 42/46/47:
+#: "quick tasks, small helper model", "context compaction for other models",
+#: "small front end tasks (title generation, tags)") is a genuinely distinct,
+#: recurring use case, so it becomes a schema category ("Helper Models",
+#: tools/schema.json) with its own keywords; "Almost everything" (a
+#: general-purpose daily driver) joins General Chat. The quant-exploration
+#: string "so far only testing how low I can go" stays free-text on purpose
+#: (one-off, names no task — the page's unmatched note counts it honestly).
 USE_CASE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "Agentic Coding": ("coding", "code", "agentic", "programming", "developer",
                       "software", "judge", "opencode"),
@@ -357,12 +367,15 @@ USE_CASE_KEYWORDS: dict[str, tuple[str, ...]] = {
                           "summarize", "summary"),
     "Creative Writing": ("creative", "writing", "story", "fiction"),
     "Roleplay": ("roleplay", "character"),
-    "General Chat": ("chat", "conversation", "general", "brainstorm", "planning"),
+    "General Chat": ("chat", "conversation", "general", "brainstorm", "planning",
+                     "almost everything"),
     "Translation": ("translation", "translate", "language"),
     "Security Research": ("security", "dos", "vulnerab", "exploit"),
     "Multimodal": ("multimodal", "vision", "image", "images", "audio", "video"),
     "Production Serving": ("production", "serving", "api", "openai-compatible"),
     "Embeddings": ("embedding", "embeddings"),
+    "Helper Models": ("helper", "quick tasks", "compaction",
+                      "title generation", "front end tasks"),
 }
 
 

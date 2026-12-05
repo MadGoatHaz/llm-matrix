@@ -92,6 +92,89 @@ class TestKeywordMapFixes(unittest.TestCase):
                       utils.USE_CASE_KEYWORDS["Document Ingestion"])
 
 
+class TestItemSFretextDisposition(unittest.TestCase):
+    """Wave 2B (Item S): the last unmapped free-text use-case strings.
+
+    Nine strings surfaced in search but landed in NO /use-cases/ category.
+    The disposition (documented in utils.USE_CASE_KEYWORDS's header):
+
+    * the small-helper-model theme — "quick tasks, small helper model" (x4,
+      posts 42/47), "context compaction for other models", "small front end
+      tasks (title generation, tags)" — is genuinely distinct and recurring
+      (6 submissions, 3 posts, 2 contributors), so it became a schema
+      category: "Helper Models" (tools/schema.json, before "Other");
+    * "Almost everything" (a general-purpose daily driver) maps to General
+      Chat via the new "almost everything" keyword;
+    * "so far only testing how low I can go" (the quant-floor exploration,
+      posts 61 x2) names no task — it stays free-text on purpose, and the
+      page's unmatched note counts it honestly.
+    """
+
+    def test_helper_model_theme_maps_to_the_new_category(self):
+        for text in ("quick tasks, small helper model",
+                     "Model dedicated to context compaction for other models.",
+                     "Model dedicated to small front end tasks "
+                     "(title generation, tags, etc.)"):
+            with self.subTest(text=text):
+                self.assertEqual(utils.match_use_cases(text, SCHEMA),
+                                 ["Helper Models"])
+
+    def test_almost_everything_maps_to_general_chat(self):
+        self.assertEqual(utils.match_use_cases("Almost everything", SCHEMA),
+                         ["General Chat"])
+
+    def test_quant_exploration_stays_free_text(self):
+        # Documented deliberate retention: no task is named, so no category.
+        self.assertEqual(
+            utils.match_use_cases("so far only testing how low I can go",
+                                  SCHEMA), [])
+
+    def test_helper_models_is_a_schema_category(self):
+        self.assertIn("Helper Models", SCHEMA["use_cases"])
+        # ... positioned before the "Other" catch-all.
+        self.assertLess(SCHEMA["use_cases"].index("Helper Models"),
+                        SCHEMA["use_cases"].index("Other"))
+
+    def test_keyword_map_keys_are_schema_categories(self):
+        # The map may not invent categories the schema doesn't know —
+        # match_use_cases(schema) iterates the schema, and the no-schema
+        # fallback iterates the map: both must agree.
+        cats = {c for c in SCHEMA["use_cases"] if c != "Other"}
+        self.assertLessEqual(set(utils.USE_CASE_KEYWORDS), cats)
+
+    def test_the_nine_strings_are_dispositioned(self):
+        # The live dataset's formerly-unmapped strings: every one either
+        # maps now or is the documented free-text retention.
+        data = load_json("data/submissions.json")
+        subs = utils.real_submissions(data)
+        seen = set()
+        for s in subs:
+            raw = (s.get("use_cases") or "").strip()
+            if not raw or utils.match_use_cases(raw, SCHEMA):
+                continue
+            seen.add(raw)
+        self.assertEqual(
+            seen,
+            {"so far only testing how low I can go"},
+            "the only unmapped free-text strings left should be the "
+            "documented quant-exploration retention")
+
+    def test_index_places_the_helper_submissions(self):
+        # The acceptance criterion: the mapped submissions land in the
+        # correct category — the page renders from this index.
+        data = load_json("data/submissions.json")
+        subs = utils.real_submissions(data)
+        index = _categories(subs)
+        helpers = {s["id"] for s in index["Helper Models"]}
+        self.assertEqual(
+            helpers,
+            {"post_42_f41n_1", "post_42_f41n_8",
+             "post_46_mattlach_1", "post_46_mattlach_2",
+             "post_47_f41n_0", "post_47_f41n_1"})
+        self.assertIn("post_56_lambda_0",
+                      {s["id"] for s in index["General Chat"]})
+
+
 class TestSearchBlobVerdicts(unittest.TestCase):
     """The verdict text joins the matrix search blob (M)."""
 
@@ -267,6 +350,15 @@ class TestUseCasePage(unittest.TestCase):
                       r"category yet</strong>", text)
         self.assertIsNotNone(m, "closing unmatched note missing")
         self.assertEqual(int(m.group(1)), unmatched)
+
+    def test_helper_models_section_renders_the_mapped_count(self):
+        # Wave 2B (Item S) acceptance: the new category's section carries
+        # the real count + the Matrix deep link (the page renders from
+        # category_index).
+        sec = self._section("Helper Models")
+        self.assertRegex(sec, r"6 submissions report this use case")
+        self.assertIn("matrix.html?q=Helper%20Models", sec)
+        self.assertNotIn("No submissions mapped", sec)
 
     # --- content verification (the task's acceptance criteria) ----------
     def test_translation_view_shows_post12_ladder(self):

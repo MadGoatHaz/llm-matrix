@@ -53,6 +53,7 @@ CATEGORY_ICONS = {
     "Multimodal": "🖼️",
     "Production Serving": "🏭",
     "Embeddings": "📌",
+    "Helper Models": "🛠️",
 }
 
 #: How many verdict quotes the "What the community said" box shows before

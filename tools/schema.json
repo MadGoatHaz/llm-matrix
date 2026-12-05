@@ -75,7 +75,7 @@
     "Agentic Coding", "Repo Editing", "Deep Reasoning", "Math/Logic",
     "RAG", "Document Ingestion", "Creative Writing", "Roleplay",
     "General Chat", "Translation", "Security Research",
-    "Multimodal", "Production Serving", "Embeddings", "Other"
+    "Multimodal", "Production Serving", "Embeddings", "Helper Models", "Other"
   ],
   "engine_modes": [
     "VRAM-only", "Hybrid (VRAM+RAM)", "Hybrid (VRAM+RAM+SSD)",

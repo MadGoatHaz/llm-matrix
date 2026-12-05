@@ -363,7 +363,7 @@
 
     <section class="uc-section" id="uc-general-chat" aria-labelledby="uc-general-chat-title">
       <h2 id="uc-general-chat-title"><span class="icon" aria-hidden="true">💬</span> General Chat</h2>
-      <p class="uc-count">9 submissions report this use case · <a href="../matrix.html?q=General%20Chat">search them in the Matrix →</a></p>
+      <p class="uc-count">10 submissions report this use case · <a href="../matrix.html?q=General%20Chat">search them in the Matrix →</a></p>
       <div class="uc-verdicts">
         <p class="uc-verdicts-title"><strong>What the community said</strong></p><blockquote class="rec-verdict rec-verdict--positive">&ldquo;I’ve had great results with just having Qwen3.&rdquo;<cite>— <a href="../matrix.html#post_6_burhan_3">Qwen3.5:9b-q8_0</a>, <a href="https://forum.level1techs.com/t/256443#post-4119262" target="_blank" rel="noopener">post #6</a></cite></blockquote>
         <blockquote class="rec-verdict rec-verdict--positive">&ldquo;Honestly, this thing is nuts.&rdquo;<cite>— <a href="../matrix.html#post_28_digitalscream_0">Swift 1.5 Flash Next</a>, <a href="https://forum.level1techs.com/t/256443#post-4128376" target="_blank" rel="noopener">post #28</a></cite></blockquote>
@@ -403,6 +403,16 @@
             <blockquote class="rec-verdict rec-verdict--comparative">&ldquo;agentic profile, 2 slots, 6343 expert slots / 12.&rdquo;<cite>— community verdict, <a href="https://forum.level1techs.com/t/256443#post-4133535" target="_blank" rel="noopener">post #37</a></cite></blockquote>
             <p class="bot-pick-why"><strong>Why:</strong> Community comparison (#37): &quot;agentic profile, 2 slots, 6343 expert slots / 12.&quot; · measured: 39.9 t/s decode</p>
             <p class="bot-pick-links"><a href="../matrix.html#post_37_kif_1">Full submission →</a> <a href="../guides/backends/">Backends guide</a> <a href="../guides/model-architectures/">Model Architectures guide</a></p>
+          </article>
+        </section>
+        <section class="bot-tier" data-tier="t4" aria-label="Best General Chat picks in the 32–47 GB tier">
+          <h3>32–47 GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Qwen3.8-Flash-Next-GGUF</strong></p>
+            <p class="bot-pick-specs">2x RX 7900 XT 20GB, Ryzen 9 5900X, 128GB DDR4 · GGUF UD-IQ4_XS · Strata</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · fastest decode in tier: 70 t/s decode · reported 2026-10-29</p>
+            <p class="bot-pick-links"><a href="../matrix.html#post_56_lambda_0">Full submission →</a> <a href="../guides/quantization/">Quantization Basics guide</a> <a href="../guides/multi-gpu/">Multi-GPU &amp; Hybrid guide</a></p>
           </article>
         </section>
         <section class="bot-tier" data-tier="t5" aria-label="Best General Chat picks in the 48–95 GB tier">
@@ -632,8 +642,49 @@
       </div>
     </section>
 
+    <section class="uc-section" id="uc-helper-models" aria-labelledby="uc-helper-models-title">
+      <h2 id="uc-helper-models-title"><span class="icon" aria-hidden="true">🛠️</span> Helper Models</h2>
+      <p class="uc-count">6 submissions report this use case · <a href="../matrix.html?q=Helper%20Models">search them in the Matrix →</a></p>
+      <div class="bot-tiers uc-picks">
+        <section class="bot-tier" data-tier="t2" aria-label="Best Helper Models picks in the 16–23 GB tier">
+          <h3>16–23 GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>LFM2.5 8B-A1B</strong></p>
+            <p class="bot-pick-specs">1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200 · Q4_K_M + DSpark draft (Q4_K_M) · llama.cpp</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · fastest decode in tier: 240 t/s decode · reported 2026-10-26</p>
+            <p class="bot-pick-links"><a href="../matrix.html#post_47_f41n_1">Full submission →</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>LFM2.5 8B-A1B</strong></p>
+            <p class="bot-pick-specs">1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200 · Q4_K_M · llama.cpp</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · measured: 221 t/s decode · reported 2026-10-26</p>
+            <p class="bot-pick-links"><a href="../matrix.html#post_47_f41n_0">Full submission →</a></p>
+          </article>
+        </section>
+        <section class="bot-tier" data-tier="t5" aria-label="Best Helper Models picks in the 48–95 GB tier">
+          <h3>48–95 GB</h3>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Gemma4:E4B</strong></p>
+            <p class="bot-pick-specs">1x AMD Instinct MI210 passed through to VM w. 32GB of RAM · Q4_K_M · llama.cpp</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · fastest decode in tier: 85 t/s decode · reported 2026-10-26</p>
+            <p class="bot-pick-links"><a href="../matrix.html#post_46_mattlach_2">Full submission →</a></p>
+          </article>
+          <article class="bot-pick">
+            <p class="bot-pick-model"><strong>Gemma4:12B</strong></p>
+            <p class="bot-pick-specs">1x AMD Instinct MI210 passed through to VM w. 32GB of RAM · Q8_0 · llama.cpp</p>
+            
+            <p class="bot-pick-why"><strong>Why:</strong> No community verdict yet · measured: 40 t/s decode · reported 2026-10-26</p>
+            <p class="bot-pick-links"><a href="../matrix.html#post_46_mattlach_1">Full submission →</a></p>
+          </article>
+        </section>
+      </div>
+    </section>
+
   <div class="card">
-    <p><strong>11 submissions
+    <p><strong>4 submissions
        don't map to a category yet</strong>
        — no use case stated, or one the keyword map doesn't recognize. The
        <a href="../matrix.html">full Matrix</a> lists every setup, and the
