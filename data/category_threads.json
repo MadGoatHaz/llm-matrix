@@ -11,9 +11,42 @@
       "posts_count": 2,
       "created_at": "2024-05-01",
       "last_posted_at": "2025-07-12",
-      "views": 1683,
+      "views": 1684,
       "like_count": 0,
       "url": "https://forum.level1techs.com/t/about-the-machine-learning-llms-ai-category/210527"
+    },
+    {
+      "id": 261515,
+      "title": "Mac Studio M5 Ultra 512 GB local AI benchmark: Native MTP (+35% to +79%), 64K caching, 4-client serving & powermetrics telemetry",
+      "slug": "mac-studio-m5-ultra-512-gb-local-ai-benchmark-native-mtp-35-to-79-64k-caching-4-client-serving-powermetrics-telemetry",
+      "posts_count": 5,
+      "created_at": "2026-12-03",
+      "last_posted_at": "2026-12-05",
+      "views": 79,
+      "like_count": 1,
+      "url": "https://forum.level1techs.com/t/mac-studio-m5-ultra-512-gb-local-ai-benchmark-native-mtp-35-to-79-64k-caching-4-client-serving-powermetrics-telemetry/261515"
+    },
+    {
+      "id": 261589,
+      "title": "Has anyone tried using Intel Optane (e.g. P1600X) for engrams instead of regular nvme SSD",
+      "slug": "has-anyone-tried-using-intel-optane-e-g-p1600x-for-engrams-instead-of-regular-nvme-ssd",
+      "posts_count": 4,
+      "created_at": "2026-12-05",
+      "last_posted_at": "2026-12-05",
+      "views": 20,
+      "like_count": 0,
+      "url": "https://forum.level1techs.com/t/has-anyone-tried-using-intel-optane-e-g-p1600x-for-engrams-instead-of-regular-nvme-ssd/261589"
+    },
+    {
+      "id": 256443,
+      "title": "The Local LLM Matrix: Best Models & Quants by VRAM Tier (<=16GB \u2013 256GB+)",
+      "slug": "the-local-llm-matrix-best-models-quants-by-vram-tier-16gb-256gb",
+      "posts_count": 75,
+      "created_at": "2026-09-18",
+      "last_posted_at": "2026-12-05",
+      "views": 5146,
+      "like_count": 87,
+      "url": "https://forum.level1techs.com/t/the-local-llm-matrix-best-models-quants-by-vram-tier-16gb-256gb/256443"
     },
     {
       "id": 261353,
@@ -22,8 +55,8 @@
       "posts_count": 16,
       "created_at": "2026-11-30",
       "last_posted_at": "2026-12-05",
-      "views": 359,
-      "like_count": 2,
+      "views": 410,
+      "like_count": 3,
       "url": "https://forum.level1techs.com/t/how-slow-is-local-ai-on-cheap-hardware/261353"
     },
     {
@@ -33,7 +66,7 @@
       "posts_count": 23,
       "created_at": "2026-11-03",
       "last_posted_at": "2026-12-04",
-      "views": 885,
+      "views": 898,
       "like_count": 24,
       "url": "https://forum.level1techs.com/t/llm-harnesses-next-level-sandboxing-security/259973"
     },
@@ -44,7 +77,7 @@
       "posts_count": 57,
       "created_at": "2026-05-26",
       "last_posted_at": "2026-12-04",
-      "views": 3096,
+      "views": 3109,
       "like_count": 32,
       "url": "https://forum.level1techs.com/t/llms-and-hermes-agent/250694"
     },
@@ -55,7 +88,7 @@
       "posts_count": 4,
       "created_at": "2026-12-03",
       "last_posted_at": "2026-12-04",
-      "views": 149,
+      "views": 171,
       "like_count": 1,
       "url": "https://forum.level1techs.com/t/looped-qwen3-8-flash-next-running-on-strix-halo-gfx1151-with-strata-47-tok-s/261490"
     },
@@ -66,7 +99,7 @@
       "posts_count": 5,
       "created_at": "2026-12-02",
       "last_posted_at": "2026-12-04",
-      "views": 130,
+      "views": 134,
       "like_count": 2,
       "url": "https://forum.level1techs.com/t/hosting-hermes-on-a-server-how-can-i-have-it-replace-claude-desktop-code-apps-on-my-desktop/261434"
     },
@@ -77,7 +110,7 @@
       "posts_count": 19,
       "created_at": "2026-11-29",
       "last_posted_at": "2026-12-03",
-      "views": 387,
+      "views": 396,
       "like_count": 14,
       "url": "https://forum.level1techs.com/t/halo-strix-or-r9700/261317"
     },
@@ -88,20 +121,9 @@
       "posts_count": 7,
       "created_at": "2026-11-19",
       "last_posted_at": "2026-12-03",
-      "views": 403,
+      "views": 404,
       "like_count": 1,
       "url": "https://forum.level1techs.com/t/dual-16gb-vs-dual-32gb-gpus-for-local-ai/260829"
-    },
-    {
-      "id": 261515,
-      "title": "Mac Studio M5 Ultra 512 GB local AI benchmark: Native MTP (+35% to +79%), 64K caching, 4-client serving & powermetrics telemetry",
-      "slug": "mac-studio-m5-ultra-512-gb-local-ai-benchmark-native-mtp-35-to-79-64k-caching-4-client-serving-powermetrics-telemetry",
-      "posts_count": 2,
-      "created_at": "2026-12-03",
-      "last_posted_at": "2026-12-03",
-      "views": 60,
-      "like_count": 0,
-      "url": "https://forum.level1techs.com/t/mac-studio-m5-ultra-512-gb-local-ai-benchmark-native-mtp-35-to-79-64k-caching-4-client-serving-powermetrics-telemetry/261515"
     },
     {
       "id": 259579,
@@ -110,7 +132,7 @@
       "posts_count": 17,
       "created_at": "2026-10-27",
       "last_posted_at": "2026-12-03",
-      "views": 1053,
+      "views": 1065,
       "like_count": 10,
       "url": "https://forum.level1techs.com/t/anyone-try-xestrata-on-intel-arc/259579"
     },
@@ -121,7 +143,7 @@
       "posts_count": 1,
       "created_at": "2026-12-03",
       "last_posted_at": "2026-12-03",
-      "views": 58,
+      "views": 65,
       "like_count": 0,
       "url": "https://forum.level1techs.com/t/it-appears-i-got-looping-working-on-intel-xpus-with-qwen-3-8-flash-next/261510"
     },
@@ -132,7 +154,7 @@
       "posts_count": 14,
       "created_at": "2026-11-01",
       "last_posted_at": "2026-12-02",
-      "views": 356,
+      "views": 359,
       "like_count": 3,
       "url": "https://forum.level1techs.com/t/have-any-of-you-had-success-with-few-shot-prompting/259887"
     },
@@ -143,7 +165,7 @@
       "posts_count": 6,
       "created_at": "2026-12-01",
       "last_posted_at": "2026-12-02",
-      "views": 390,
+      "views": 394,
       "like_count": 13,
       "url": "https://forum.level1techs.com/t/turnstone-lambda-or-the-persona-model-series-does-reinforcement-learning/261378"
     },
@@ -154,7 +176,7 @@
       "posts_count": 49,
       "created_at": "2026-08-16",
       "last_posted_at": "2026-12-01",
-      "views": 5792,
+      "views": 5805,
       "like_count": 23,
       "url": "https://forum.level1techs.com/t/couldnt-resist-grabbing-a-cmp-170hx-and-now-im-in-a-sticky-position/253947"
     },
@@ -165,7 +187,7 @@
       "posts_count": 11,
       "created_at": "2026-11-21",
       "last_posted_at": "2026-11-30",
-      "views": 395,
+      "views": 397,
       "like_count": 5,
       "url": "https://forum.level1techs.com/t/2x-gmktec-gorgon-halo-local-ai-setup/260921"
     },
@@ -176,7 +198,7 @@
       "posts_count": 58,
       "created_at": "2026-09-10",
       "last_posted_at": "2026-11-30",
-      "views": 2001,
+      "views": 2002,
       "like_count": 152,
       "url": "https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709"
     },
@@ -187,7 +209,7 @@
       "posts_count": 19,
       "created_at": "2026-11-20",
       "last_posted_at": "2026-11-29",
-      "views": 638,
+      "views": 647,
       "like_count": 6,
       "url": "https://forum.level1techs.com/t/inkling-mini-26b-a3b/260913"
     },
@@ -209,7 +231,7 @@
       "posts_count": 5,
       "created_at": "2026-11-27",
       "last_posted_at": "2026-11-27",
-      "views": 197,
+      "views": 201,
       "like_count": 0,
       "url": "https://forum.level1techs.com/t/cost-efficient-local-ai-h-w-recommendations-nov26/261231"
     },
@@ -220,7 +242,7 @@
       "posts_count": 30,
       "created_at": "2026-06-24",
       "last_posted_at": "2026-11-27",
-      "views": 1667,
+      "views": 1671,
       "like_count": 24,
       "url": "https://forum.level1techs.com/t/open-source-models-for-coding/251758"
     },
@@ -231,7 +253,7 @@
       "posts_count": 2,
       "created_at": "2026-11-26",
       "last_posted_at": "2026-11-26",
-      "views": 59,
+      "views": 61,
       "like_count": 1,
       "url": "https://forum.level1techs.com/t/can-a-mac-mini-m4-run-deepseek-r1-locally/261175"
     },
@@ -264,20 +286,9 @@
       "posts_count": 1,
       "created_at": "2026-11-24",
       "last_posted_at": "2026-11-24",
-      "views": 66,
+      "views": 67,
       "like_count": 0,
       "url": "https://forum.level1techs.com/t/victors-werkbank-v0-4-0-an-open-source-benchmark-for-local-llm-agents/261114"
-    },
-    {
-      "id": 256443,
-      "title": "The Local LLM Matrix: Best Models & Quants by VRAM Tier (<=16GB \u2013 256GB+)",
-      "slug": "the-local-llm-matrix-best-models-quants-by-vram-tier-16gb-256gb",
-      "posts_count": 74,
-      "created_at": "2026-09-18",
-      "last_posted_at": "2026-11-24",
-      "views": 5120,
-      "like_count": 87,
-      "url": "https://forum.level1techs.com/t/the-local-llm-matrix-best-models-quants-by-vram-tier-16gb-256gb/256443"
     },
     {
       "id": 261057,
@@ -319,20 +330,9 @@
       "posts_count": 10,
       "created_at": "2026-10-20",
       "last_posted_at": "2026-11-19",
-      "views": 670,
+      "views": 672,
       "like_count": 23,
       "url": "https://forum.level1techs.com/t/turnstone-designing-electronics-its-more-likely-than-you-think-a-preview-of-more-mad-science-coming-soon/259031"
-    },
-    {
-      "id": 251129,
-      "title": "Generic PEX88048 cards may ship with misconfigured EEPROM (Gen1 x4 upstream)",
-      "slug": "generic-pex88048-cards-may-ship-with-misconfigured-eeprom-gen1-x4-upstream",
-      "posts_count": 10,
-      "created_at": "2026-06-06",
-      "last_posted_at": "2026-11-19",
-      "views": 460,
-      "like_count": 1,
-      "url": "https://forum.level1techs.com/t/generic-pex88048-cards-may-ship-with-misconfigured-eeprom-gen1-x4-upstream/251129"
     }
   ]
 }
