@@ -11,6 +11,12 @@
 // window.parseContext from js/main.js (which always loads first) — this file
 // carries no private copies.
 //
+// P0 FIX 1: the VRAM estimate is the SHARED window.estimateVramGb from
+// js/main.js for the same reason — the old private notes-first findGb
+// published wrong figures on 23/68 live rows (worst case: post_12's
+// "1024 GB" system RAM shown as VRAM). main.js always loads before this
+// file on every page that carries the island (verified script order).
+//
 // Every command is clearly labeled an *example* (not a guarantee): the model
 // path and a few flags will differ on your machine. Backends we have a solid
 // template for (llama.cpp, llama-swap, Ollama, vLLM, Radiance, MLX, …) get a
@@ -133,21 +139,29 @@
     return '';
   }
 
-  // A specific "N GB" figure from the notes (usage), else the hardware line.
-  function findGb(s) {
-    if (!s) return null;
-    var m = String(s).match(/(\d+(?:\.\d+)?)\s*GB\b/i);
-    return m ? parseFloat(m[1]) : null;
-  }
-
+  // P0 FIX 1: the VRAM estimate delegates to the SHARED
+  // window.estimateVramGb (js/main.js — the client port of the generator's
+  // estimate_vram_gb). Precedence: hardware (trusted rig spec) > notes
+  // (system-RAM-cued figures excluded; Mac unified memory counts) >
+  // tier-band ceiling. The old private notes-first findGb read the notes
+  // BEFORE the hardware and carried no RAM exclusion, so it published
+  // wrong figures on 23/68 live rows — worst case post_12's "1024 GB"
+  // system RAM as VRAM — while the compare view and the recommend gate
+  // (both already on the shared estimator) disagreed with this dialog.
+  //
+  // The dialog keeps the honest phrasing when the estimate is only the
+  // tier-band bound (not a reported figure): a second, data-only call
+  // (empty tier list) returns null exactly when hardware AND notes carry
+  // no clean figure — then the text stays "Fits the <tier> tier" instead
+  // of printing the band sentinel (999) as a measurement.
   function estimateVram(sub) {
     var tierInfo = null;
     (config.tiers || []).forEach(function (t) { if (t.id === sub.tier) tierInfo = t; });
     var label = tierInfo ? tierInfo.label : (sub.tier || '');
-    var n = findGb(sub.notes);
-    if (n == null) n = findGb((sub.hardware || {}).description);
+    var n = window.estimateVramGb(sub, config.tiers);
+    var reported = window.estimateVramGb(sub, []);
     var text;
-    if (n != null) text = '~' + n + ' GB (community-reported)';
+    if (reported != null) text = '~' + reported + ' GB (community-reported)';
     else if (label) text = 'Fits the ' + label + ' tier';
     else text = 'Not specified';
     return { text: text, gb: n, label: label };
