@@ -7,7 +7,11 @@ Runs the generator into a temp workspace and verifies:
   ``aria-hidden`` + ``inert``) plus the ``#detail-scrim``;
 * every real row is a clickable, keyboard-focusable affordance:
   ``class="data-row"``, ``tabindex="0"``, ``aria-haspopup="dialog"``,
-  and an ⓘ ``data-detail-sub`` button in the Actions cell;
+  and an ⓘ ``data-detail-sub`` button in the Actions cell — Wave 3C:
+  the rows render client-side (js/matrix-rows.js), so this file checks
+  the island contract + load order the builder consumes, and
+  tests/test_matrix_rows.py pins the rendered affordances against the
+  real JS;
 * the ``#commands-config`` island carries ``source.post_id`` +
   ``username`` for every submission (the forum deep-link data);
 * ``js/main.js`` implements the panel behavior: open/populate/close,
@@ -95,18 +99,34 @@ class TestDetailPanel(unittest.TestCase):
 
     # --- per-row affordances ------------------------------------------------------
     def test_every_row_is_clickable_and_focusable(self):
+        # Wave 3C: the rows render client-side (js/matrix-rows.js builds
+        # them from the island at evaluation time); the rendered
+        # affordance contract — class="data-row", tabindex="0",
+        # aria-haspopup="dialog", one ⓘ data-detail-sub button per row —
+        # is pinned against the REAL JS by tests/test_matrix_rows.py
+        # (test_row_affordances_for_a11y_and_tools + the cell contract).
+        # What this file verifies is the data + wiring the builder
+        # consumes: the island carries every real submission (one row
+        # each, with its Wave 3C "row" meta), and the load order puts the
+        # row builder before the tools that consume the rows.
         text = self._page("matrix.html")
         real = self._real_subs()
-        for sub in real:
-            with self.subTest(sub=sub["id"]):
-                m = re.search(r'<tr id="' + re.escape(sub["id"]) + r'"[^>]*>', text)
-                self.assertIsNotNone(m, f"row for {sub['id']} not found")
-                tag = m.group(0)
-                self.assertIn('class="data-row', tag)
-                self.assertIn('tabindex="0"', tag)
-                self.assertIn('aria-haspopup="dialog"', tag)
-        self.assertEqual(text.count("data-detail-sub="), len(real),
-                         "one ⓘ detail button per real row")
+        config = self._island(text)
+        self.assertEqual({s["id"] for s in config["submissions"]},
+                         {s["id"] for s in real},
+                         "one island entry per real submission")
+        for s in config["submissions"]:
+            with self.subTest(sub=s["id"]):
+                self.assertIn("row", s,
+                              "island entry missing the Wave 3C row meta")
+        i_main = text.index("js/main.js")
+        i_rows = text.index("js/matrix-rows.js")
+        i_compare = text.index("js/compare.js")
+        self.assertLess(i_main, i_rows,
+                        "the row builder loads after the shared block")
+        self.assertLess(i_rows, i_compare,
+                        "the row builder must render before compare.js "
+                        "wires the row checkboxes")
 
     # --- island carries the forum deep-link data -----------------------------------
     def test_island_carries_source_for_forum_link(self):

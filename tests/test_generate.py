@@ -33,6 +33,9 @@ REQUIRED_INPUTS = (
     "tools/schema.json",
     "css/style.css",
     "js/main.js",
+    # Wave 3C: the matrix page references it (client-side row builder);
+    # a faithful build workspace carries it.
+    "js/matrix-rows.js",
 )
 
 

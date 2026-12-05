@@ -97,9 +97,20 @@ class TestCommands(unittest.TestCase):
                                  {s["id"] for s in real})
 
     def test_matrix_has_a_launch_button_per_row(self):
+        # Wave 3C: the launch buttons render client-side (js/matrix-rows.js
+        # builds one per island submission at evaluation time); the 1:1
+        # markup contract is pinned against the REAL JS by
+        # tests/test_matrix_rows.py. This verifies the data contract the
+        # builder consumes + that the builder emits the button at all.
         text = (self.tmp / "matrix.html").read_text(encoding="utf-8")
         real = self._real_subs()
-        self.assertEqual(text.count('data-launch-sub='), len(real))
+        config = self._island(text)
+        self.assertEqual(len(config["submissions"]), len(real),
+                         "one island entry per real submission")
+        js = (ROOT / "js" / "matrix-rows.js").read_text(encoding="utf-8")
+        self.assertIn("data-launch-sub", js,
+                      "the row builder must emit the launch button")
+        self.assertIn("js/matrix-rows.js", text)
 
     def test_recommend_loads_commands_after_recommend_js(self):
         text = (self.tmp / "recommend/index.html").read_text(encoding="utf-8")

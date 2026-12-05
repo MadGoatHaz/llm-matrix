@@ -22,6 +22,7 @@ The client-side rendering (detail panel) is exercised separately by
 ``js/main.js`` against synthetic confidence/lifecycle states).
 """
 
+import json
 import re
 import shutil
 import sys
@@ -149,53 +150,86 @@ class TestVerificationBadges(unittest.TestCase):
     def _real_subs(self):
         return self._utils.real_submissions(load_json("data/submissions.json"))
 
-    # --- matrix rows ------------------------------------------------------
+    # --- matrix rows (Wave 3C: the dots/tags render client-side from the
+    # island — js/matrix-rows.js; the rendered markup is pinned against
+    # this file's canonical Python helpers by tests/test_matrix_rows.py's
+    # badge layer, so the contracts below verify the DATA the builder
+    # consumes + the source-level markup contract) ----------------------
     def test_matrix_has_one_dot_per_real_row(self):
+        # One island entry per real submission, each carrying its
+        # confidence — the JS builder renders exactly one dot per entry
+        # whose confidence is a known state (1:1, pinned by
+        # tests/test_matrix_rows.py's cell + badge contracts).
         text = self._page("matrix.html")
         real = self._real_subs()
-        dots = DOT_RE.findall(text)
-        self.assertEqual(len(dots), len(real),
-                         "one confidence dot per real row")
+        config = self._island(text)
+        self.assertEqual({s["id"] for s in config["submissions"]},
+                         {s["id"] for s in real},
+                         "one island entry per real submission")
+        for s in config["submissions"]:
+            self.assertIn("confidence", s,
+                          "island entry missing the confidence field")
+        js = (ROOT / "js" / "matrix-rows.js").read_text(encoding="utf-8")
+        self.assertIn("confidenceDot(", js,
+                      "the row builder must render the confidence dot")
+
+    def _island(self, text: str) -> dict:
+        m = re.search(
+            r'<script type="application/json" id="commands-config">(.*?)'
+            r'</script>', text, re.DOTALL)
+        self.assertIsNotNone(m, "commands-config island missing")
+        return json.loads(m.group(1))
 
     def test_matrix_dots_match_submission_confidence(self):
+        # The island carries every submission's confidence (the builder's
+        # dot input); the rendered dot class follows from the JS map sync
+        # (tests/test_matrix_rows.py: CONFIDENCE_DOTS == matrix.py's, and
+        # confidenceDot markup == confidence_dot markup for every state).
         text = self._page("matrix.html")
+        config = self._island(text)
+        by_id = {s["id"]: s for s in config["submissions"]}
         for s in self._real_subs():
             with self.subTest(sub=s["id"]):
-                m = re.search(r'<tr id="' + re.escape(s["id"]) + r'"[^>]*>(.*?)</tr>',
-                              text, re.DOTALL)
-                self.assertIsNotNone(m, f"row for {s['id']} not found")
-                row = m.group(1)
-                expected = DOT_CLASS.get(s.get("confidence") or "")
-                if not expected:
-                    self.assertNotIn("confidence-dot", row,
-                                     "unknown confidence must render no dot")
-                    continue
-                d = DOT_RE.search(row)
-                self.assertIsNotNone(d, f"row for {s['id']} has no dot")
-                self.assertEqual(d.group(1), expected,
-                                 f"row {s['id']}: dot class {d.group(1)} "
-                                 f"!= {expected} for confidence "
-                                 f"{s.get('confidence')}")
+                entry = by_id.get(s["id"])
+                self.assertIsNotNone(entry,
+                                     f"island entry for {s['id']} missing")
+                # trim_for_client: missing confidence defaults to
+                # "community-reported" (the stable-shape contract).
+                expected = s.get("confidence") or "community-reported"
+                self.assertEqual(entry["confidence"], expected,
+                                 f"{s['id']}: island confidence != the "
+                                 f"submission's ({expected!r})")
 
     def test_matrix_dots_are_accessible(self):
-        text = self._page("matrix.html")
-        dots = DOT_RE.findall(text)
-        self.assertTrue(dots)
-        # every dot in the file (not just the well-formed sample) carries
-        # role="img" + aria-label + title
-        self.assertEqual(
-            text.count('class="confidence-dot'),
-            len(re.findall(
-                r'class="confidence-dot [^"]+" role="img" '
-                r'aria-label="[^"]+" title="[^"]*"', text)))
+        # The accessible dot markup (role="img" + aria-label + title) is
+        # the canonical Python helper's output — asserted for every
+        # state by TestMatrixHelpers.test_confidence_dot_all_states
+        # (DOT_RE requires all three), and the JS builder's copy is
+        # pinned to it byte-for-byte by tests/test_matrix_rows.py. The
+        # source-level contract here: the builder carries the dot markup
+        # with its ARIA attributes.
+        js = (ROOT / "js" / "matrix-rows.js").read_text(encoding="utf-8")
+        self.assertIn('class="confidence-dot ', js)
+        self.assertIn('role="img"', js)
+        self.assertIn("aria-label=", js)
 
     def test_matrix_lifecycle_tags_are_data_driven(self):
+        # Wave 3C: the "older"/"retired" tags render client-side; the
+        # markup for superseded/discontinued is pinned by
+        # tests/test_matrix_rows.py's badge layer (lifecycleTag ==
+        # lifecycle_tag for every state). The data contract: the island
+        # carries every submission's lifecycle (the builder's tag input).
         text = self._page("matrix.html")
-        real = self._real_subs()
-        expected_older = sum(1 for s in real if s.get("lifecycle") == "superseded")
-        expected_retired = sum(1 for s in real if s.get("lifecycle") == "discontinued")
-        self.assertEqual(text.count("lifecycle-tag-superseded"), expected_older)
-        self.assertEqual(text.count("lifecycle-tag-discontinued"), expected_retired)
+        config = self._island(text)
+        by_id = {s["id"]: s for s in config["submissions"]}
+        for s in self._real_subs():
+            with self.subTest(sub=s["id"]):
+                entry = by_id.get(s["id"])
+                self.assertIsNotNone(entry)
+                expected = s.get("lifecycle") or "current"
+                self.assertEqual(entry["lifecycle"], expected,
+                                 f"{s['id']}: island lifecycle != the "
+                                 f"submission's ({expected!r})")
 
     # --- detail panel (js/main.js) ----------------------------------------
     def test_detail_panel_confidence_and_lifecycle_lines(self):

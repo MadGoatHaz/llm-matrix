@@ -4,6 +4,22 @@ A filterable, sortable table of every real submission, grouped under VRAM-tier
 headers. Cells render the full value and rely on CSS ellipsis + a ``title``
 tooltip for overflow (no Python-side string slicing).
 
+Wave 3C (budget mitigation): the table rows are NO LONGER baked into the
+HTML. They were 54% of matrix.html (170KB of the 310KB page at 68
+submissions) and the dominant per-submission growth driver — the budget
+tripwire projected a breach at ~76 submissions (runway 8). The rows now
+render client-side from the ``#commands-config`` island via
+``js/matrix-rows.js`` (the tier-lazy-render step of the pagination plan:
+the full dataset stays in the island for search/sort/filter/detail, only
+the initial HTML render is lazy). The gen-time-normalized row attributes
+(vendor/backend/use-case/mode + the sort hints) ride along under each
+island submission's ``row`` key (:func:`tools.site.utils.row_meta`), so
+the client renders with no duplicated normalization logic; the search
+haystack is a pinned port of ``utils.search_blob`` (see
+``tests/test_matrix_rows.py``). The page markup around the table — the
+curation panel, the filter bar, the charts — is unchanged; the visible
+result is identical, the payload is roughly half.
+
 P4-2 advanced filtering: Backend and Use Case are **multi-select** dropdowns
 (OR within an axis, AND across axes), the text search covers every field
 (including notes, via each row's ``data-search`` blob), rows carry numeric
@@ -33,11 +49,19 @@ MATRIX_COLUMNS = [
 #: per row, P2-2/P2-3). It is never a sort target.
 ACTIONS_LABEL = "Actions"
 #: Total columns (data + actions) — the ``colspan`` for tier headers.
+#: Wave 3C: the tier headers render client-side (js/matrix-rows.js); the
+#: JS builder carries the same figure and the parity test pins the two.
 TOTAL_COLUMNS = len(MATRIX_COLUMNS) + 1
 
 
 def td(value) -> str:
-    """A table cell: full escaped value with a matching hover tooltip."""
+    """A table cell: full escaped value with a matching hover tooltip.
+
+    Wave 3C reference markup: the generator no longer bakes rows (they
+    render client-side from the island), but this stays the canonical cell
+    convention — ``tests/test_matrix_rows.py`` pins ``js/matrix-rows.js``
+    against it (and against the :func:`utils` primitives it composes).
+    """
     v = utils.html_escape(utils.clean_value(value))
     return f'<td title="{v}">{v}</td>'
 
@@ -47,7 +71,8 @@ def td_extra(value, extra_html: str) -> str:
 
     Used for the B4/C4 verification indicators: the confidence dot after
     the contributor name and the lifecycle tag after the model name. The
-    tooltip keeps the bare value, so hover text stays clean.
+    tooltip keeps the bare value, so hover text stays clean. Wave 3C
+    reference markup, as above.
     """
     v = utils.html_escape(utils.clean_value(value))
     return f'<td title="{v}">{v}{extra_html}</td>'
@@ -56,6 +81,9 @@ def td_extra(value, extra_html: str) -> str:
 #: B4/C4: confidence level -> (dot class, accessible label). Both
 #: "verified" levels render as the green dot; the label names who verified.
 #: An unknown/missing confidence renders NO dot (honest: no claim).
+#: Wave 3C: ``js/matrix-rows.js`` mirrors this map (and LIFECYCLE_TAGS) for
+#: the client-side row builder; the sync is pinned by
+#: ``tests/test_matrix_rows.py`` (one semantics, two surfaces).
 CONFIDENCE_DOTS = {
     "op-verified": ("verified", "Verified by maintainer"),
     "community-verified": ("verified", "Verified by community"),
@@ -239,7 +267,6 @@ def render(subs: list[dict], schema: dict, stats: dict,
         The full ``matrix.html`` document.
     """
     tiers = schema.get("tiers", [])
-    labels = {t["id"]: t["label"] for t in tiers}
 
     # --- Filter options ---
     vendor_set = set()
@@ -264,40 +291,13 @@ def render(subs: list[dict], schema: dict, stats: dict,
     # backend_set (above) and the schema use-case list feed the P4-2
     # multi-select dropdowns further down.
 
-    # --- Table body: tier groups ---
-    body_rows = []
-    for tier_id, tier_label, tier_subs in utils.group_by_tier(subs, tiers):
-        body_rows.append(
-            f'        <tr class="tier-header" data-tier="{utils.html_escape(tier_id)}">'
-            f'<td colspan="{TOTAL_COLUMNS}">{utils.html_escape(tier_label)}</td></tr>'
-        )
-        for s in tier_subs:
-            highlight = ' highlighted' if s.get("highlight") else ''
-            vendor = utils.clean_value(utils.hw(s).get("vendor"))
-            backend = utils.normalize_backend(s.get("backend", ""), schema)
-            use_case = utils.match_use_cases(s.get("use_cases"), schema)
-            use_case_attr = use_case[0] if use_case else ''
-            mode = utils.clean_value(s.get("engine_mode"))
-            label = utils.html_escape(utils.short_model(utils.model_name(s)))
-            body_rows.append(f'''        <tr id="{utils.html_escape(s["id"])}" class="data-row {utils.html_escape(tier_id)}{highlight}" tabindex="0" aria-haspopup="dialog" aria-label="View full details for {label}" data-tier="{utils.html_escape(tier_id)}" data-vendor="{utils.html_escape(vendor)}" data-backend="{utils.html_escape(backend)}" data-use-case="{utils.html_escape(use_case_attr)}" data-mode="{utils.html_escape(mode)}" data-search="{utils.html_escape(utils.search_blob(s))}" {utils.row_sort_attrs(s, schema)}>
-          {td_extra(s["source"]["username"], confidence_dot(s))}
-          {td(utils.hw(s).get("description"))}
-          {td(utils.hw(s).get("vendor"))}
-          {td(s.get("backend"))}
-          {td_extra(utils.model_name(s), lifecycle_tag(s))}
-          {td(s.get("quant"))}
-          {td(s.get("use_cases"))}
-          {td(utils.perf(s).get("decode_tps"))}
-          {td(utils.ctx(s).get("stable"))}
-          {td(utils.ctx(s).get("kv_cache"))}
-          {td(utils.perf(s).get("power_w"))}
-          {td(s.get("engine_mode"))}
-          <td class="cell-actions">
-            <button class="detail-btn" data-detail-sub="{utils.html_escape(s["id"])}" aria-label="View full details for {label}" title="View full details">ⓘ</button>
-            <label class="compare-check-wrap"><input type="checkbox" class="compare-check" data-sub-id="{utils.html_escape(s["id"])}" aria-label="Compare {label}"></label>
-            <button class="launch-btn" data-launch-sub="{utils.html_escape(s["id"])}" aria-label="Copy launch command for {label}" title="Copy launch command">🚀</button>
-          </td>
-        </tr>''')
+    # Wave 3C: the table body is NO LONGER baked here — js/matrix-rows.js
+    # renders the tier-grouped rows client-side from the #commands-config
+    # island (the per-submission row attributes ride under each entry's
+    # "row" key via utils.row_meta; the search haystack is a pinned port of
+    # utils.search_blob). The tbody below is the empty mount point; the
+    # parity of the client markup with the old baked rows is pinned by
+    # tests/test_matrix_rows.py.
 
     # P2-6: sortable columns carry a real <button> (keyboard focusable,
     # Enter/Space activates) inside the <th>; the <th> keeps the ARIA state
@@ -371,9 +371,11 @@ def render(subs: list[dict], schema: dict, stats: dict,
         <tr>{header_cells}</tr>
       </thead>
       <tbody>
-{chr(10).join(body_rows)}
       </tbody>
     </table>
+    <noscript>
+      <p class="filter-empty"><strong>JavaScript is required to render the table.</strong> The complete dataset — every submission, benchmark, and community verdict — stays available through the <a href="api/">Data API</a>.</p>
+    </noscript>
   </div>
 
   <div class="detail-scrim" id="detail-scrim" aria-hidden="true"></div>
@@ -419,12 +421,19 @@ def render(subs: list[dict], schema: dict, stats: dict,
        tick the checkbox to add a row to a <a href="compare/">comparison</a>, or hit <strong>🚀</strong> to copy a
        launch command for that setup.</p>
   </div>
-  {utils.commands_config_island(subs, schema)}'''
+  {utils.commands_config_island(subs, schema, with_row_meta=True)}'''
 
     title = "The Matrix — The Local AI Stack"
     desc = ("All community submissions, filterable and sortable: VRAM tier, hardware, vendor, "
             "backend, model, quant, use case, speed, context, KV cache, power, engine mode. "
             "Filter views are shareable via the URL, every row opens a full detail panel, "
             "compare 2–4 setups side by side, and copy a launch command for any of them.")
+    # Wave 3C script order is a contract: main.js first (the shared
+    # block), then js/matrix-rows.js — it renders the rows at EVALUATION
+    # time (defer guarantees the document is parsed), which is BEFORE
+    # js/compare.js boots (it wires the rows' compare checkboxes at
+    # evaluation too) and before main.js's DOMContentLoaded handlers run
+    # (sorting/filters/detail capture the rows then).
     return page_shell(title, desc, body, guides_menu=guides_menu,
-                      extra_scripts=["js/compare.js", "js/commands.js"])
+                      extra_scripts=["js/matrix-rows.js", "js/compare.js",
+                                     "js/commands.js"])

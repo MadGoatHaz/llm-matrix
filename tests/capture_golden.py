@@ -41,6 +41,9 @@ REQUIRED_FILES = (
     "tools/schema.json",
     "css/style.css",
     "js/main.js",
+    # Wave 3C: the matrix page references it (client-side row builder);
+    # a faithful capture workspace carries it.
+    "js/matrix-rows.js",
 )
 REQUIRED_DIRS = ("content",)
 

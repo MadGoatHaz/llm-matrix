@@ -180,12 +180,26 @@ class TestRecommendPage(unittest.TestCase):
 
     # --- matrix row anchors (deep-link targets) -----------------------
     def test_matrix_rows_have_id_anchors(self):
+        # Wave 3C: the rows (and their #id anchors) render client-side
+        # from the #commands-config island. The deep-link targets
+        # resolve because every submission id is in the island — the JS
+        # builder renders one row per entry with that id (pinned by
+        # tests/test_matrix_rows.py's attribute contract), and the detail
+        # panel opens from the island's byId map independently of the
+        # visible rows.
         text = (self.tmp / "matrix.html").read_text(encoding="utf-8")
+        m = re.search(
+            r'<script type="application/json" id="commands-config">(.*?)'
+            r'</script>', text, re.DOTALL)
+        self.assertIsNotNone(m, "matrix commands-config island missing")
+        config = json.loads(m.group(1))
+        island_ids = {s["id"] for s in config["submissions"]}
         data = load_json("data/submissions.json")
         for s in data["submissions"]:
             with self.subTest(sub=s["id"]):
-                self.assertIn(f'<tr id="{s["id"]}"', text,
-                              f"matrix row for {s['id']} has no id anchor")
+                self.assertIn(s["id"], island_ids,
+                              f"matrix row anchor for {s['id']} has no "
+                              f"island entry to render it")
 
     # --- homepage CTA -------------------------------------------------
     def test_homepage_has_find_my_model_cta(self):

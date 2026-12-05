@@ -182,7 +182,9 @@ jobs:
           import pathlib, sys
           root = pathlib.Path(".")
           # Authored shared assets the generator requires (must already exist).
-          authored = ["css/style.css", "js/main.js"]
+          # js/matrix-rows.js: the Wave 3C client-side matrix row builder
+          # (the matrix page references it; without it the table is empty).
+          authored = ["css/style.css", "js/main.js", "js/matrix-rows.js"]
           # Generated outputs the site depends on.
             generated = [
               "index.html", "matrix.html", "community.html",

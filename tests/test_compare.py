@@ -193,12 +193,28 @@ class TestComparePage(unittest.TestCase):
 
     # --- matrix cross-page changes ------------------------------------
     def test_matrix_has_checkboxes_launch_buttons_and_bar(self):
+        # Wave 3C: the checkboxes/launch buttons render client-side
+        # (js/matrix-rows.js builds them from the island at evaluation
+        # time, BEFORE compare.js boots and wires them); the 1:1-per-row
+        # markup contract is pinned against the REAL JS by
+        # tests/test_matrix_rows.py. This verifies the wiring + the
+        # island data the builder consumes.
         text = (self.tmp / "matrix.html").read_text(encoding="utf-8")
         real = self._real_subs()
-        self.assertEqual(text.count('class="compare-check"'), len(real),
-                         "one compare checkbox per real row")
-        self.assertEqual(text.count('data-launch-sub='), len(real),
-                         "one launch button per real row")
+        config = self._island(text)
+        self.assertEqual(len(config["submissions"]), len(real),
+                         "one island entry per real submission")
+        i_rows = text.index("js/matrix-rows.js")
+        i_compare = text.index("js/compare.js")
+        self.assertLess(i_rows, i_compare,
+                        "the row builder must render before compare.js "
+                        "wires the row checkboxes")
+        cmp_js = (ROOT / "js" / "compare.js").read_text(encoding="utf-8")
+        self.assertIn(".compare-check", cmp_js,
+                      "compare.js must still query the rendered checkboxes")
+        rows_js = (ROOT / "js" / "matrix-rows.js").read_text(encoding="utf-8")
+        self.assertIn("compare-check", rows_js)
+        self.assertIn("data-launch-sub", rows_js)
         self.assertIn('id="compare-bar"', text)
         self.assertIn("data-nosort", text, "Actions header must be non-sortable")
 

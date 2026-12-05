@@ -405,7 +405,46 @@ def match_use_cases(raw: Any, schema: dict | None = None) -> list[str]:
     return out
 
 
-def commands_config_island(subs: list[dict], schema: dict) -> str:
+def row_meta(s: dict, schema: dict) -> dict:
+    """The gen-time-normalized attributes a Matrix row carries (Wave 3C).
+
+    Wave 3C moved the Matrix table rows out of the baked HTML and into
+    ``js/matrix-rows.js`` (client-side rendering from the island — the
+    tier-lazy-render strategy of the budget tripwire's pagination plan:
+    the rows were 54% of matrix.html). Everything the row builder needs
+    that is *computed* at gen time — the schema/regex-driven normalizations
+    and the sort hints — is baked here per submission under the island's
+    ``row`` key, so the client renders with ZERO duplicated normalization
+    logic (the E7 "one semantics" rule: Python computes, the island
+    carries, the JS renders). The search haystack is the one deliberate
+    exception: it is a redundant concatenation of fields the island
+    already carries (~700B/submission), so ``js/matrix-rows.js`` ports
+    :func:`search_blob` and ``tests/test_matrix_rows.py`` pins the two
+    implementations against each other on the whole live dataset.
+
+    Keys mirror the row's ``data-*`` attributes exactly (``vendor`` ->
+    ``data-vendor``, ``sort_vram`` -> ``data-sort-vram``, ...). The values
+    are RAW strings — escaping happens at the markup layer (Python's
+    :func:`html_escape` reference, the JS builder's ``esc()``).
+    """
+    vram = estimate_vram_gb(s, schema)
+    size = parse_model_size(model_name(s))
+    speed = parse_speed(perf(s).get("decode_tps"))
+    use_cases = match_use_cases(s.get("use_cases"), schema)
+    return {
+        "vendor": clean_value(hw(s).get("vendor")),
+        "backend": normalize_backend(s.get("backend", ""), schema),
+        "use_case": use_cases[0] if use_cases else "",
+        "mode": clean_value(s.get("engine_mode")),
+        "sort_vram": f"{vram:g}" if vram is not None else "",
+        "sort_size": f"{size:g}" if size is not None else "",
+        "sort_speed": f"{speed:g}" if speed is not None else "",
+        "sort_date": str((s.get("source") or {}).get("submitted_at", ""))[:10],
+    }
+
+
+def commands_config_island(subs: list[dict], schema: dict,
+                           with_row_meta: bool = False) -> str:
     """Embed the trimmed submission set + schema pick-lists as a JSON island.
 
     The launch-command generator (``js/commands.js``) and the comparison
@@ -416,14 +455,28 @@ def commands_config_island(subs: list[dict], schema: dict) -> str:
     means these tools make **no network request**: the page works offline
     straight from disk and stays fast.
 
+    ``with_row_meta`` (Wave 3C) attaches the per-submission :func:`row_meta`
+    under each entry's ``row`` key — the gen-time-normalized attributes the
+    Matrix row builder (``js/matrix-rows.js``) renders. Only the Matrix page
+    sets it (it is the only page with data rows); the Compare / Recommend /
+    guide islands stay byte-identical, so their pages and budgets do not
+    move. Additive by design: the other island consumers read specific keys
+    and ignore the extra one.
+
     The payload is compact (P2-7: halves the island size vs ``indent=2``)
     and brace-safe (no ``{{``/``}}`` for the template-leak check) via
     :func:`compact_json`.
     """
+    entries = []
+    for s in subs:
+        entry = trim_for_client(s)
+        if with_row_meta:
+            entry["row"] = row_meta(s, schema)
+        entries.append(entry)
     config = {
         "backends": schema.get("backends", []),
         "tiers": schema.get("tiers", []),
-        "submissions": [trim_for_client(s) for s in subs],
+        "submissions": entries,
     }
     payload = compact_json(config)
     return (
@@ -1208,18 +1261,18 @@ def row_sort_attrs(s: dict, schema: dict) -> str:
     ``data-sort-date`` = the submission's ISO date (lexicographically
     sortable). Empty attribute when a value is unknown — the client
     orders unknowns last.
+
+    Wave 3C: derived from :func:`row_meta` so the attribute string and the
+    baked island ``row`` meta can never drift (one computation, two
+    surfaces — the same rule the JS row builder follows).
     """
-    vram = estimate_vram_gb(s, schema)
-    size = parse_model_size(model_name(s))
-    speed = parse_speed(perf(s).get("decode_tps"))
-    date = str((s.get("source") or {}).get("submitted_at", ""))[:10]
+    m = row_meta(s, schema)
     return (
-        f'data-sort-vram="{vram:g}"' if vram is not None else 'data-sort-vram=""'
-    ) + (
-        f' data-sort-size="{size:g}"' if size is not None else ' data-sort-size=""'
-    ) + (
-        f' data-sort-speed="{speed:g}"' if speed is not None else ' data-sort-speed=""'
-    ) + f' data-sort-date="{html_escape(date)}"'
+        f'data-sort-vram="{m["sort_vram"]}"'
+        f' data-sort-size="{m["sort_size"]}"'
+        f' data-sort-speed="{m["sort_speed"]}"'
+        f' data-sort-date="{html_escape(m["sort_date"])}"'
+    )
 
 
 def trending_models(subs: list[dict], n: int = 3) -> list[tuple[str, int, str]]:

@@ -42,13 +42,31 @@ from tests.util import ROOT, load_json
 # HTML_BUDGET was 100KB when the dataset held 12 submissions; the pull
 # pipeline's post-stream backfill grew matrix.html to ~104KB (27 subs),
 # then 128KB when it hit ~128KB headroom territory. The dataset has
-# since grown 27 -> 66 submissions: matrix.html is now ~275KB (the
-# commands-config island carries one trimmed row per submission) and
-# data.json ~152KB. 350KB keeps ~27% headroom over the current page
-# (room to ~80 submissions) while still bounding data-driven bloat
-# (every page gzips to well under half its raw size). DATA_JSON_BUDGET
-# scales the same way: 152KB current -> 200KB (~30% headroom).
-HTML_BUDGET = 350 * 1024      # per page
+# since grown 27 -> 68 submissions and the rows (+ the commands-config
+# island) took the page to ~310KB — the Wave 1B tripwire projected a
+# 350KB breach at ~76 submissions (runway 8, warning live).
+# Wave 3C executed the pagination plan's step 1 (tier-lazy render): the
+# rows moved out of the baked HTML into js/matrix-rows.js (client-side
+# render from the island), taking matrix.html to ~154KB — the same
+# visible table, half the payload, and the per-submission growth is now
+# the island entry (~1.6KB) instead of the island entry + a ~2.5KB row.
+#
+# The budget comes back DOWN 350KB -> 224KB with the page (the
+# pagination plan's documented rule: "HTML_BUDGET comes back down to
+# the post-pagination measured size so the budget keeps biting"). The
+# math: 224KB over the 154KB page is ~46% headroom — enough for a
+# legitimate feature wave (Wave 3B's curation panel was +19KB; a future
+# panel wave still fits) while a runaway regression (e.g. someone
+# re-bakes the rows: +170KB -> ~324KB) fails the dedicated budget test
+# immediately instead of hiding under a 127%-headroom cap. The tripwire
+# then projects a breach at ~98 submissions (runway 30 at 68 today):
+# the warning stays quiet for now and fires with ~15 submissions of
+# lead time when the next growth cycle brings runway to 20 — advance
+# notice for strategy step 2 (tier-partition the island), not an alarm.
+# Every other page is far under the figure (the largest after matrix:
+# recommend ~115KB, compare ~101KB), and every page gzips to well under
+# a third of its raw size (matrix: ~32KB gzip), so the 4G intent holds.
+HTML_BUDGET = 224 * 1024      # per page
 # CSS_BUDGET was 60KB with the 7-slot chart palette; the 14-slot palette
 # (2026-12: 7 new --chart-N tokens + seg/swatch/circle rules for the
 # one-off backend tail) grew style.css to ~62.4KB raw. 64KB kept the
@@ -107,20 +125,31 @@ TRIPWIRE_RUNWAY = 20
 # linearly with submissions and the budgets exist to keep 4G loads fast
 # (PLAN §5.6). Execute the plan below, in this order of preference:
 #
-# 1. TIER-LEVEL LAZY RENDER (first move — biggest win, least churn): the
-#    matrix page bakes every submission row into one HTML file (the table
-#    rows and the commands-config island are the per-submission growth
-#    drivers), while visitors almost always browse one tier at a time.
-#    Partition the baked rows by tier — render/reveal only the selected
-#    tier(s)' rows (build-time partition, or a tier-grouped island the
-#    client reveals per filter). Cuts the per-submission growth of the
-#    largest page by the tier fan-out without changing any URL.
+# 1. TIER-LEVEL LAZY RENDER — EXECUTED (Wave 3C, 2026-12): the matrix
+#    page baked every submission row into one HTML file (the table rows
+#    were 170KB — 54% of the 310KB page — and the commands-config island
+#    the other per-submission growth driver). js/matrix-rows.js now
+#    renders the rows client-side from the island: the baked HTML
+#    carries the table shell only, the gen-time-normalized row
+#    attributes ride under each island submission's "row" key
+#    (utils.row_meta), and the search haystack is a test-pinned port of
+#    utils.search_blob. matrix.html: 310KB -> 154KB (-50%), the same
+#    visible table (search/sort/filter/detail/compare/share/deep-links
+#    all operate on the DOM rows exactly as before — the parity is
+#    pinned by tests/test_matrix_rows.py), no URL change. HTML_BUDGET
+#    came back down 350KB -> 224KB (the documented rule below). The
+#    island (~108KB with the row meta) is now the largest per-submission
+#    HTML component — it stays WHOLE for now (search/detail/compare all
+#    read it); if it becomes the binding constraint, partition it
+#    tier-grouped next (the client reveals per filter — the row builder
+#    already groups by tier).
 # 2. VIRTUAL SCROLLING for the matrix table: keep every row in data.json
 #    (the API contract stays whole) but render only the visible
 #    viewport's rows client-side — the row data already ships in the
 #    baked island. Caps DOM size and page HTML at the cost of JS
 #    complexity; pair with (1) if DOM performance, not payload, becomes
-#    the binding constraint.
+#    the binding constraint. (Wave 3C made this cheaper: the row builder
+#    is already client-side — the change is which rows it inserts.)
 # 3. SPLIT THE MATRIX INTO PER-TIER PAGES (matrix/t1/ ... matrix/t6/ + a
 #    hub page): the cleanest payload bound and best for sharing/SEO, but
 #    it changes URLs, nav, and every inbound link — do it last, and only
@@ -129,6 +158,11 @@ TRIPWIRE_RUNWAY = 20
 # Whatever route is taken: data.json stays whole (API contract), the
 # goldens are re-captured (make golden), and HTML_BUDGET comes back down
 # to the post-pagination measured size so the budget keeps biting.
+# NOTE (2026-12, Wave 3C): data.json's OWN tripwire is live and ahead of
+# the matrix's (projected breach ~74 subs, runway 6 at 204.5KB/224KB) —
+# data.json cannot be paginated without breaking the API contract, so
+# its next step is a documented budget decision (or per-submission field
+# trimming), owned by whichever wave faces it first.
 
 
 def project_breach(current_size: int, budget: int, count: int) -> tuple[int, int]:
@@ -167,6 +201,9 @@ REQUIRED_INPUTS = (
     "tools/schema.json",
     "css/style.css",
     "js/main.js",
+    # Wave 3C: the matrix page references it (client-side row builder);
+    # a faithful build workspace carries it.
+    "js/matrix-rows.js",
     "content/recommend.md",
     "content/submit.md",
     "content/api.md",
@@ -239,12 +276,16 @@ class TestPerformanceBudget(unittest.TestCase):
         # looser anti-bloat cap (the source is committed unminified).
         js_sizes = {
             name: (ROOT / "js" / name).read_bytes()
-            for name in ("main.js", "recommend.js", "wizard.js", "compare.js",
-                         "commands.js", "submit.js")
+            for name in ("main.js", "matrix-rows.js", "recommend.js",
+                         "wizard.js", "compare.js", "commands.js",
+                         "submit.js")
         }
         page_scripts = {
             "index.html": ["main.js"],
-            "matrix.html": ["main.js", "compare.js", "commands.js"],
+            # Wave 3C load order: main.js -> matrix-rows.js (renders the
+            # rows at evaluation) -> compare.js (wires them) -> commands.js.
+            "matrix.html": ["main.js", "matrix-rows.js", "compare.js",
+                            "commands.js"],
             "community.html": ["main.js"],
             "guides.html": ["main.js"],
             "about.html": ["main.js"],
@@ -359,11 +400,16 @@ class TestPerformanceBudget(unittest.TestCase):
         This test never fails on the projection — it prints a WARNING in
         the test output when a budget's runway drops to TRIPWIRE_RUNWAY
         (20) submissions or fewer. The two per-submission growth drivers
-        are watched: matrix.html (table rows + commands-config island) and
-        data.json. At ~66 submissions matrix.html projects a breach at
-        ~84 (runway ~18 — the warning is live today) and data.json at ~87
-        (runway ~21 — just outside the threshold, inside it within one
-        growth cycle). When the warning fires, the pagination plan in this
+        are watched: matrix.html (the commands-config island + its row
+        meta — the table rows moved client-side in Wave 3C) and
+        data.json. Wave 3C (pagination plan step 1, EXECUTED): matrix.html
+        310KB -> 154KB, projecting a breach at ~98 submissions (runway
+        ~30 at 68 today — quiet now; the warning fires with lead time
+        when runway hits 20, for step 2). data.json (~204.5KB against
+        224KB) projects ~74 (runway ~6 — its warning is live today;
+        data.json stays whole by API contract, so its next step is a
+        documented budget decision — see the pagination plan's closing
+        note). When a warning fires, the pagination plan in this
         module's header comment is the job.
         """
         data = load_json("data/submissions.json")

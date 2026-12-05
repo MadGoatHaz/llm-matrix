@@ -67,6 +67,16 @@ def _option_values(block: str) -> list[str]:
     return re.findall(r'<option value="([^"]*)">', block)
 
 
+def _island_meta(text: str) -> dict:
+    """The island's per-submission Wave 3C "row" meta, keyed by id."""
+    m = re.search(
+        r'<script type="application/json" id="commands-config">(.*?)'
+        r'</script>', text, re.DOTALL)
+    assert m, "commands-config island missing"
+    config = json.loads(m.group(1))
+    return {s["id"]: s.get("row") for s in config["submissions"]}
+
+
 class TestShareableFilters(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -145,23 +155,26 @@ class TestShareableFilters(unittest.TestCase):
         self.assertEqual(sorted(values), expected,
                          "backend multi-select must offer the dataset's backends")
 
-    # --- Row data attributes (normalized at gen time) ----------------------
+    # --- Row data attributes (normalized at gen time, Wave 3C: carried by
+    # the island's "row" meta — js/matrix-rows.js renders them onto the
+    # client-side rows; tests/test_matrix_rows.py pins the rendered
+    # markup against these same computations) ------------------------------
     def test_every_row_carries_use_case_and_mode_attrs(self):
-        text = self._page("matrix.html")
+        meta_by_id = _island_meta(self._page("matrix.html"))
+        schema = load_json("tools/schema.json")
         for sub in self._real_subs():
             with self.subTest(sub=sub["id"]):
-                m = re.search(
-                    r'<tr id="' + re.escape(sub["id"]) + r'"[^>]*>', text)
-                self.assertIsNotNone(m, f"row for {sub['id']} not found")
-                tag = m.group(0)
+                meta = meta_by_id.get(sub["id"])
+                self.assertIsNotNone(
+                    meta, f"no island row meta for {sub['id']}")
                 expected_uc = self._utils.match_use_cases(sub.get("use_cases"),
-                                                          load_json("tools/schema.json"))
+                                                          schema)
                 uc = expected_uc[0] if expected_uc else ""
                 mode = self._utils.clean_value(sub.get("engine_mode"))
-                self.assertIn(f'data-use-case="{uc}"', tag,
-                              f"{sub['id']}: data-use-case should be {uc!r}")
-                self.assertIn(f'data-mode="{mode}"', tag,
-                              f"{sub['id']}: data-mode should be {mode!r}")
+                self.assertEqual(meta["use_case"], uc,
+                                 f"{sub['id']}: data-use-case should be {uc!r}")
+                self.assertEqual(meta["mode"], mode,
+                                 f"{sub['id']}: data-mode should be {mode!r}")
 
     def test_known_free_text_normalizations(self):
         # Data-driven: every rendered row's data-use-case / data-mode must
@@ -169,24 +182,24 @@ class TestShareableFilters(unittest.TestCase):
         # dataset must contain at least one genuinely free-text use case so
         # the normalization path is exercised. (The old hardcoded
         # post_2_madgoat_* rows were deleted from the forum thread.)
-        text = self._page("matrix.html")
+        meta_by_id = _island_meta(self._page("matrix.html"))
         schema = load_json("tools/schema.json")
         checked = free_text = 0
         for sub in self._real_subs():
-            m = re.search(r'<tr id="' + re.escape(sub["id"]) + r'"[^>]*>', text)
-            if m is None:
+            meta = meta_by_id.get(sub["id"])
+            if meta is None:
                 continue
             uc = self._utils.match_use_cases(sub.get("use_cases"), schema)
             expected_uc = uc[0] if uc else ""
             expected_mode = self._utils.clean_value(sub.get("engine_mode"))
             with self.subTest(sub=sub["id"]):
-                self.assertIn(f'data-use-case="{expected_uc}"', m.group(0))
-                self.assertIn(f'data-mode="{expected_mode}"', m.group(0))
+                self.assertEqual(meta["use_case"], expected_uc)
+                self.assertEqual(meta["mode"], expected_mode)
             checked += 1
             raw_uc = (sub.get("use_cases") or "").strip()
             if raw_uc and raw_uc not in set(schema["use_cases"]):
                 free_text += 1
-        self.assertGreater(checked, 0, "no matrix rows rendered")
+        self.assertGreater(checked, 0, "no island row meta")
         self.assertGreater(
             free_text, 0,
             "dataset must contain a free-text use case to normalize")
@@ -332,49 +345,56 @@ class TestAdvancedFiltering(unittest.TestCase):
             r'aria-label="Toggle sort direction[^"]*" aria-pressed="false">')
 
     # --- row data attributes for search + sort -------------------------------
+    # Wave 3C: the rows render client-side (js/matrix-rows.js) — the
+    # search haystack is a pinned port of utils.search_blob and the sort
+    # hints ride under each island entry's "row" meta. The blob assertions
+    # (lowercase, notes coverage) and the rendered data-search/data-sort-*
+    # attributes are pinned against the REAL JS by
+    # tests/test_matrix_rows.py; this file verifies the island contract +
+    # the page wiring.
     def test_rows_carry_search_blob_and_sort_hints(self):
         text = self._page("matrix.html")
+        # The page loads the row builder (the search blob + sort hints
+        # are built client-side from the island).
+        self.assertIn("js/matrix-rows.js", text)
+        meta_by_id = _island_meta(self._page("matrix.html"))
         for sub in self._utils.real_submissions(load_json("data/submissions.json")):
             with self.subTest(sub=sub["id"]):
-                m = re.search(r'<tr id="' + re.escape(sub["id"]) + r'"[^>]*>', text)
-                self.assertIsNotNone(m, f"row for {sub['id']} not found")
-                tag = m.group(0)
-                # full-field search blob (lowercase, escaped)
-                self.assertIn("data-search=", tag)
-                blob = re.search(r'data-search="([^"]*)"', tag).group(1)
-                self.assertEqual(blob, blob.lower(), "data-search must be lowercase")
-                self.assertGreater(len(blob), 10)
-                # the notes are in the blob (they are not a table column)
-                notes = self._utils.clean_value(sub.get("notes"))
-                if notes:
-                    self.assertIn(notes.lower()[:20], blob)
-                # sort hints
-                for attr in ("data-sort-vram", "data-sort-size",
-                             "data-sort-speed", "data-sort-date"):
-                    self.assertIn(attr, tag, f"{sub['id']} missing {attr}")
-                # ISO date always present
-                date = re.search(r'data-sort-date="([^"]*)"', tag).group(1)
-                self.assertRegex(date, r"^\d{4}-\d{2}-\d{2}$")
+                meta = meta_by_id.get(sub["id"])
+                self.assertIsNotNone(meta,
+                                     f"no island row meta for {sub['id']}")
+                # sort hints (all four, ISO date always present)
+                for key in ("sort_vram", "sort_size", "sort_speed",
+                            "sort_date"):
+                    self.assertIn(key, meta,
+                                  f"{sub['id']} missing row meta {key}")
+                self.assertRegex(meta["sort_date"], r"^\d{4}-\d{2}-\d{2}$")
 
     def test_sort_hints_match_known_rows(self):
-        # Data-driven: each rendered row's data-sort-* hints must equal the
-        # values the generator computes from that row's own data (VRAM from
-        # the notes/hardware/tier chain, size from the model name, speed
-        # from the decode figure, date from submitted_at). (The old
-        # hardcoded post_2_madgoat_* rows were deleted from the thread.)
-        text = self._page("matrix.html")
+        # Data-driven: each island entry's sort hints must equal the
+        # values the generator computes from that submission's own data
+        # (VRAM from the notes/hardware/tier chain, size from the model
+        # name, speed from the decode figure, date from submitted_at).
+        # (The old hardcoded post_2_madgoat_* rows were deleted from the
+        # thread.)
+        meta_by_id = _island_meta(self._page("matrix.html"))
         schema = load_json("tools/schema.json")
         checked = 0
         for sub in self._utils.real_submissions(load_json("data/submissions.json")):
-            m = re.search(r'<tr id="' + re.escape(sub["id"]) + r'"[^>]*>', text)
-            if m is None:
+            meta = meta_by_id.get(sub["id"])
+            if meta is None:
                 continue
             with self.subTest(sub=sub["id"]):
-                for attr in re.findall(r'data-sort-\w+="[^"]*"',
-                                       self._utils.row_sort_attrs(sub, schema)):
-                    self.assertIn(attr, m.group(0))
+                want = dict(re.findall(
+                    r'(data-sort-\w+)="([^"]*)"',
+                    self._utils.row_sort_attrs(sub, schema)))
+                self.assertEqual(meta["sort_vram"],
+                                 want["data-sort-vram"])
+                self.assertEqual(meta["sort_size"], want["data-sort-size"])
+                self.assertEqual(meta["sort_speed"], want["data-sort-speed"])
+                self.assertEqual(meta["sort_date"], want["data-sort-date"])
             checked += 1
-        self.assertGreater(checked, 0, "no matrix rows rendered")
+        self.assertGreater(checked, 0, "no island row meta")
 
     # --- main.js implements the extended contract ----------------------------
     def test_main_js_extended_url_contract(self):
