@@ -52,16 +52,27 @@ function parseContext(stable) {
 }
 
 // ---------------------------------------------------------------------------
-// Shared VRAM estimator (robustness FIX 4) — the ONE client-side port of
-// estimate_vram_gb (tools/site/utils.py); recommend.js + compare.js consume
-// it via window so the fit gate and the compare view rank VRAM identically
-// (E7). Precedence: hardware description first (the trusted rig spec — its
-// first "N GB" as-is), then the notes EXCLUDING system-RAM-cued figures
-// (RAM / DDR / memory / swap / pagefile within ±25 chars, clause-clipped;
-// on a Mac unified memory IS the VRAM, so a "memory" cue does not
-// disqualify), then the tier band ceiling. Null = no estimate, no fit
-// guarantee. The old per-page version took the first "N GB" in the notes —
-// system RAM ("512 GB DDR4", "96 GB RAM") hid rigs from tiers they fit.
+// Shared VRAM estimator (robustness FIX 4 + P0 FIX 2) — the ONE client-side
+// port of estimate_vram_gb (tools/site/utils.py); recommend.js + compare.js +
+// commands.js consume it via window so the fit gate, the compare view, and
+// the launch dialog rank VRAM identically (E7). Precedence:
+//
+//   0. a CPU-only hardware line ("no GPU" / "CPU only") has NO VRAM —
+//      null, never the system RAM;
+//   1. the hardware description, read MULTI-GPU-AWARE: the first clause
+//      with a clean "N GB" figure wins, multiplied by a clause-initial
+//      "Nx" GPU count when the clause names a GPU family ("2x RTX 5060 Ti
+//      16GB" -> 32, "2 x R9700 32GB" -> 64), with the system-RAM exclusion
+//      applied here too ("... w. 32GB of RAM" -> skipped);
+//   2. the notes EXCLUDING system-RAM-cued figures (RAM / DDR / memory /
+//      swap / pagefile within ±25 chars, clause-clipped; on a Mac unified
+//      memory IS the VRAM, so a "memory" cue does not disqualify);
+//   3. the tier band ceiling.
+//
+// Null = no estimate, no fit guarantee. The old per-page version took the
+// first "N GB" in the notes — system RAM ("512 GB DDR4", "96 GB RAM") hid
+// rigs from tiers they fit. FIX 4 moved the hardware field ahead of the
+// notes; FIX 2 made the hardware field itself multi-GPU- and RAM-aware.
 // ---------------------------------------------------------------------------
 
 // Words that mark an "N GB" figure as system memory (not VRAM).
@@ -71,12 +82,20 @@ var APPLE_SILICON_RE = /\b(macbook|imac|mac\s+mini|mac\s+pro|apple\s+silicon)\b|
 // Clause breaks: a cue from a PREVIOUS clause must not reach the figure.
 var SYSRAM_BREAK_RE = /[.,;!?–—\n]/;
 
-// The first "N GB" figure in a string, taken as-is (hardware is trusted).
-function firstGbFigure(text) {
-    if (!text) return null;
-    var m = String(text).match(/(\d+(?:\.\d+)?)\s*GB/i);
-    return m ? parseFloat(m[1]) : null;
-}
+// P0 FIX 2 — a CPU-only rig: the hardware line says there is NO GPU (or
+// "CPU only"). Such a rig has no VRAM — null, never the system RAM
+// ("LXC container with 128GB of RAM (no GPU)" used to estimate 128 GB).
+var CPU_ONLY_RE = /\b(?:no|none|without|lacking|missing)\b[^,.;+]{0,24}?\b(?:gpu|graphics|discrete)\b|\bcpu[\s-]?only\b|\b(?:gpu|graphics)\b[^,.;+]{0,12}?\b(?:none|absent)\b/i;
+// Hardware clause separators: "+" joins components, ","/";"/newline join
+// spec clauses. "/" is NOT a separator ("4GB/12GB split" stays whole).
+var HW_CLAUSE_SPLIT_RE = /[+,;\n]/;
+// A GPU-count multiplier at a clause START ("2x RTX 5060 Ti 16GB"). One or
+// two digits only — a CPU model number is never clause-initial
+// digits-then-x (the audit's latent countGpus bug matched "Ryzen 7 7700X "
+// and returned 7700 GPUs). The clause must ALSO name a GPU family, so a
+// RAM-stick clause ("4x32GB double-rank") is never read as 4 GPUs.
+var GPU_COUNT_RE = /^\s*(\d{1,2})\s*[x×]\s*/i;
+var GPU_FAMILY_RE = /\b(?:rtx|gtx|geforce|radeon|rx|instinct|mi\s?\d{2,3}|r9\s?\d{3}|w\s?\d{4}|v\d{3}|tesla|quadro|firepro|apple\s+silicon|macbook|imac|steam\s+deck)\b/i;
 
 // The system-RAM cue (if any) in a figure's clause-clipped ±25-char window.
 function sysramWindow(text, start, end) {
@@ -108,17 +127,39 @@ function firstVramGb(text, isMac) {
     return null;
 }
 
+// P0 FIX 2 — the multi-GPU-aware VRAM figure from a hardware description
+// (the client port of utils._hardware_vram_gb): the first clause with a
+// clean figure wins, multiplied by a clause-initial "Nx" GPU count when the
+// clause names a GPU family. A count with no figure ("2 x R9700") is not
+// multiplied by a guessed VRAM — the caller falls through to notes / band.
+function hardwareVramGb(desc, isMac) {
+    var clauses = String(desc || '').split(HW_CLAUSE_SPLIT_RE);
+    for (var i = 0; i < clauses.length; i++) {
+        var clause = clauses[i];
+        var mult = 1;
+        var cm = GPU_COUNT_RE.exec(clause);
+        if (cm && GPU_FAMILY_RE.test(clause)) mult = parseInt(cm[1], 10);
+        var fig = firstVramGb(clause, isMac);
+        if (fig !== null) return mult * fig;
+    }
+    return null;
+}
+
 // Best-known VRAM footprint of a submission, in GB (see the section
 // comment). ``tiers`` is the schema tier list (for the ceiling fallback).
 function estimateVramGb(sub, tiers) {
     sub = sub || {};
     var hardware = (sub.hardware && sub.hardware.description) || '';
     var vendor = (sub.hardware && sub.hardware.vendor) || '';
-    var gb = firstGbFigure(hardware);          // 1. trusted rig spec
-    if (gb !== null) return gb;
-    var notes = sub.notes || '';               // 2. clean notes figures
+    var notes = sub.notes || '';
     var isMac = vendor === 'Apple' || APPLE_SILICON_RE.test(hardware) ||
         APPLE_SILICON_RE.test(notes);
+    // 0. CPU-only rig: no GPU -> no VRAM (never the system RAM).
+    if (CPU_ONLY_RE.test(hardware)) return null;
+    // 1. Hardware: multi-GPU aware, system-RAM-cued figures excluded.
+    var gb = hardwareVramGb(hardware, isMac);
+    if (gb !== null) return gb;
+    // 2. Notes: clean figures only.
     gb = firstVramGb(notes, isMac);
     if (gb !== null) return gb;
     var list = tiers || [];                    // 3. tier band ceiling

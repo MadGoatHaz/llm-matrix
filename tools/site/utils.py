@@ -1194,14 +1194,102 @@ def _first_vram_gb(text: str, is_mac: bool) -> float | None:
     return None
 
 
+# ---------------------------------------------------------------------------
+# P0 FIX 2: multi-GPU summation + RAM exclusion in the HARDWARE field.
+#
+# FIX 4 took the hardware description's FIRST "N GB" figure as-is (the
+# "trusted rig spec"). Two failure classes survived that (the post-audit
+# synthesis found >=14 of 68 rows misdescribed):
+#
+# * multi-GPU undercount — "2x RTX 5060 Ti 16GB" estimated 16, not 32
+#   (9 rows; the four post_75_zandobob rows ranked for 16 GB single-card
+#   users as "In your 16-23 GB VRAM class" despite needing two GPUs);
+# * RAM-cued figures read as VRAM — the exclusion applied to the NOTES
+#   only, so "2 x w7900 + 128Gb ram" estimated 128 (the system RAM),
+#   "1x AMD Instinct MI210 ... w. 32GB of RAM" estimated 32 (the VM's
+#   RAM; the MI210 is 64 GB), and a CPU-only rig — "LXC container with
+#   128GB of RAM (no GPU)" — estimated 128 GB of VRAM.
+# ---------------------------------------------------------------------------
+
+#: A CPU-only rig: the hardware line says there is NO GPU (or "CPU only").
+#: Such a rig has no VRAM — the estimate must be None, never the system
+#: RAM. The negation may sit a few chars before the GPU noun ("no GPU",
+#: "without a discrete GPU"); the second/third forms catch "GPU: none".
+_CPU_ONLY_RE = re.compile(
+    r"(?i)\b(?:no|none|without|lacking|missing)\b[^,.;+]{0,24}?\b"
+    r"(?:gpu|graphics|discrete)\b"
+    r"|\bcpu[\s\-]?only\b"
+    r"|\b(?:gpu|graphics)\b[^,.;+]{0,12}?\b(?:none|absent)\b"
+)
+
+#: Hardware-description clause separators. "+" joins the rig's components
+#: ("2x RTX 5060 Ti 16GB + 96GB DDR5"), "," / ";" / newline join spec
+#: clauses. "/" is NOT a separator — "4GB/12GB split" is one clause.
+_HW_CLAUSE_SPLIT_RE = re.compile(r"[+,;\n]")
+
+#: A GPU-count multiplier at the START of a clause ("2x RTX 5060 Ti 16GB",
+#: "2 x R9700 32GB", "1xRX 6800 XT 16GB"). One or two digits only — a CPU
+#: model number is never clause-initial digits-then-x ("Ryzen 7 7700X" is
+#: not clause-initial at all, and 7700 is 4 digits), which also closes the
+#: audit's latent countGpus bug (that regex matched "Ryzen 7 7700X " and
+#: returned 7700 GPUs). The clause must ALSO name a GPU family, so a
+#: RAM-stick clause ("4x32GB double-rank") is never read as 4 GPUs.
+_GPU_COUNT_RE = re.compile(r"^\s*(\d{1,2})\s*[x×]\s*", re.I)
+_GPU_FAMILY_RE = re.compile(
+    r"(?i)\b(?:rtx|gtx|geforce|radeon|rx|instinct|mi\s?\d{2,3}|"
+    r"r9\s?\d{3}|w\s?\d{4}|v\d{3}|tesla|quadro|firepro|"
+    r"apple\s+silicon|macbook|imac|steam\s+deck)\b"
+)
+
+
+def _hardware_vram_gb(desc: str, is_mac: bool) -> float | None:
+    """The multi-GPU-aware VRAM figure from a hardware description.
+
+    The description is split into clauses; the FIRST clause carrying a
+    clean (non-system-RAM-cued) "N GB" figure decides the estimate,
+    multiplied by a GPU count when the clause opens with "Nx" AND names a
+    GPU family:
+
+    * "2x RTX 5060 Ti 16GB + 96GB DDR5-6000" -> 2 x 16 = 32 (the DDR5
+      clause is RAM-cued and the figure is in the GPU clause);
+    * "2 x R9700 32GB, Threadripper 3960X, 128GB DDR4" -> 2 x 32 = 64;
+    * "1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200" -> 1 x 16
+      (the first clause wins; the CPU/RAM clauses are never consulted);
+    * "1x AMD Instinct MI210 ... w. 32GB of RAM" -> None (the 32 is the
+      VM's RAM — the exclusion now applies to the hardware field too);
+    * "M4 Max, 128 GB unified memory" (is_mac) -> 128 (the unified-memory
+      exception still counts).
+
+    A clause with a count but no figure ("2 x R9700", "4x AMD v620")
+    contributes nothing — the VRAM is not invented from a GPU model name;
+    the caller falls through to the notes / tier band. ``None`` when no
+    clause carries a clean figure.
+    """
+    for clause in _HW_CLAUSE_SPLIT_RE.split(desc or ""):
+        mult = 1
+        m = _GPU_COUNT_RE.match(clause)
+        if m and _GPU_FAMILY_RE.search(clause):
+            mult = int(m.group(1))
+        fig = _first_vram_gb(clause, is_mac)
+        if fig is not None:
+            return mult * fig
+    return None
+
+
 def estimate_vram_gb(s: dict, schema: dict) -> float | None:
     """Best-known VRAM footprint of a submission, in GB.
 
-    Precedence (robustness FIX 4):
+    Precedence (robustness FIX 4 + P0 FIX 2):
 
+    0. a CPU-only hardware line ("no GPU" / "CPU only") has NO VRAM —
+       None, never the system RAM ("LXC container with 128GB of RAM (no
+       GPU)" used to estimate 128 GB of VRAM);
     1. the hardware description — the structured rig spec is the trusted
-       source, so its first figure is taken as-is ("1x RTX 4090 24GB" ->
-       24; a Mac's "128 GB unified memory" -> 128);
+       source, read multi-GPU-aware (:func:`_hardware_vram_gb`): a
+       clause-initial "Nx" GPU count multiplies the clause's figure
+       ("2x RTX 5060 Ti 16GB" -> 32), and system-RAM cues are excluded
+       here now, not just in the notes ("... w. 32GB of RAM" -> skipped;
+       a Mac's "128 GB unified memory" -> 128);
     2. the submitter's notes ("fits 12.7GB incl. KV"), but only figures
        NOT tied to a system-RAM keyword — "512 GB DDR4" / "96 GB RAM" /
        "system memory" / "swap" / "pagefile" are the machine's system
@@ -1210,23 +1298,29 @@ def estimate_vram_gb(s: dict, schema: dict) -> float | None:
     3. the tier's range maximum (a documented fallback — the tier band's
        ceiling).
 
-    ``None`` when none of the three yield a number.
+    ``None`` when none of the four yield a number.
 
     The old version grabbed the FIRST "N GB" in the notes, which often
     picked up system RAM and hid the rig from tiers it actually fit:
     post 46's "512GB Registered DDR4" notes hid a 32 GB MI210 rig from
     t4-t6, and post 68's "96GB RAM" hid a 48 GB M5 Pro MacBook from t5.
+    FIX 4 moved the hardware field ahead of the notes; FIX 2 made the
+    hardware field itself multi-GPU- and RAM-aware.
     """
     desc = clean_value(hw(s).get("description"))
-    # 1. Hardware field: the trusted rig spec, first figure as-is.
-    m = _GB_RE.search(desc)
-    if m:
-        return float(m.group(1))
-    # 2. Notes: system-RAM figures excluded; Mac unified memory counts.
+    notes = clean_value(s.get("notes"))
     is_mac = (hw(s).get("vendor") == "Apple"
               or bool(_APPLE_SILICON_RE.search(desc))
-              or bool(_APPLE_SILICON_RE.search(clean_value(s.get("notes")))))
-    m = _first_vram_gb(clean_value(s.get("notes")), is_mac)
+              or bool(_APPLE_SILICON_RE.search(notes)))
+    # 0. CPU-only rig: no GPU -> no VRAM estimate (never the system RAM).
+    if _CPU_ONLY_RE.search(desc):
+        return None
+    # 1. Hardware field: multi-GPU aware, system-RAM-cued figures excluded.
+    gb = _hardware_vram_gb(desc, is_mac)
+    if gb is not None:
+        return gb
+    # 2. Notes: system-RAM figures excluded; Mac unified memory counts.
+    m = _first_vram_gb(notes, is_mac)
     if m is not None:
         return m
     # 3. Tier band ceiling (documented fallback).
