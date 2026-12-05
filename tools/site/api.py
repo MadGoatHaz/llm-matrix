@@ -36,6 +36,11 @@ from pathlib import Path
 from . import utils
 
 #: The current data API version (major.minor).
+#: 1.5 (2026-12-05): Wave 2A capture enhancements (additive): submissions
+#: may carry ``quality_verdict`` — a structured {polarity, text,
+#: source_post} community quality verdict extracted from the post's prose
+#: and the submission's own notes (parse.py Enhancement G). Optional key,
+#: absent when no attributable verdict exists.
 #: 1.4 (2026-10-13): the secondary datasets (benchmarks/hardware) were
 #: upgraded from preview-only snapshots to structured entries — new
 #: fields published, plus the two authored secondary schemas. The
@@ -43,7 +48,7 @@ from . import utils
 #: has_benchmark_data / has_hardware) were never part of the documented
 #: contract (the README specified only the envelope), so this publishes
 #: as additive under the same v1/ path.
-API_VERSION = "1.4"
+API_VERSION = "1.5"
 
 #: The published, versioned data directory (relative to the repo root).
 API_DIR = "data/api"

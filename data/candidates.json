@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T12:01:56.349163",
+  "generated_at": "2026-12-05T12:25:57.986576",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_candidates": 6,
   "note": "Conservative prose-only candidates (Layer 3). Each is flagged unverified for curator review and is NOT included in submissions.json or the site until promoted.",
@@ -47,7 +47,29 @@
       "fields": {
         "vram_gb": "24, 96, 128",
         "models": "DeepSeek 4.1 Flash, Qwen 3.8 27B, Qwen 3.8 Flash Next, Gemma 4 31B"
-      }
+      },
+      "quality_verdicts": [
+        {
+          "polarity": "mixed",
+          "text": "@manoreken2 For translation, I\u2019m curious how Gemma 4 31B does (I don\u2019t know how it\u2019s ancient Chinese is, but it\u2019s Japanese is pretty top tier for its size, beating out most newer open models in my evals)\u2026\nAs for my use of local LLMs is pretty much exclusively for coding\u2026\nQwen 3.8 27B (medium) continues to be my <24GB champ, although I haven\u2019t tried Strata - it might make it possible to run decent Qwen 3.8 Flash Next quants well on some smaller GPUs (assuming you have the system memory)\nQwen 3.8 Flash Next NVFP4 (medium) - I\u2019ve run a lot of tokens through this.",
+          "source_post": 25
+        },
+        {
+          "polarity": "positive",
+          "text": "It\u2019s quite a good coder and is extremely fast.",
+          "source_post": 25
+        },
+        {
+          "polarity": "positive",
+          "text": "at the <128GB tier its my top pick (can be squeezed into 96GB if you try)\nI\u2019ve shot out qwen38fn, glm53f, and ds41f against synthetic and my own workload evals and DeepSeek 4.1 Flash actually did slightly edge out the others, both in quality and speed.",
+          "source_post": 25
+        },
+        {
+          "polarity": "negative",
+          "text": "I also compared mimo26f, and even w/ the tool-call fix, I wasn\u2019t so impressed by its perf.",
+          "source_post": 25
+        }
+      ]
     },
     {
       "id": "candidate_post_51_mattlach",
@@ -57,7 +79,14 @@
       "raw_text": "Quantization is certainly one part. Linear quantizations like Q8_0 and Q4_0 are easy, and you can easily do them yourself with a single command with llama.cpp. even K- quants (Q4_K_M and the like) are quite easy, but once you get fancier than that (GPTQ/AWQ/etc. which try to minimize the reasoning loss from more aggressive quantization like 4 bit, it requires more finesse, calibration datasets and optimization and shit can go sideways in a hurry if you don't really know what you are doing But I don't think quantization is the full extent of it. A lot of problems (in fact probably most of them) can also arise from people messing with the chat templates and other configurations. These can really take a good model and make it weird.",
       "fields": {
         "backend": "llama.cpp"
-      }
+      },
+      "quality_verdicts": [
+        {
+          "polarity": "positive",
+          "text": "These can really take a good model and make it weird.",
+          "source_post": 51
+        }
+      ]
     },
     {
       "id": "candidate_post_69_zandobob",
@@ -68,7 +97,49 @@
       "fields": {
         "vram_gb": "16, 96",
         "backend": "Strata, Unsloth"
-      }
+      },
+      "quality_verdicts": [
+        {
+          "polarity": "positive",
+          "text": "Air goes pretty good through the box regardless.",
+          "source_post": 69
+        },
+        {
+          "polarity": "comparative",
+          "text": "Tokens: at xhigh, multitask used about 3\u20134\u00d7 the low lanes\u2019 completion tokens (97K and 94K vs 32K and 24K).",
+          "source_post": 69
+        },
+        {
+          "polarity": "comparative",
+          "text": "ambiguous-pronoun-math: Basalt low repeats gave 4/8, so 9/16 combined vs Strata low\u2019s 7/8.",
+          "source_post": 69
+        },
+        {
+          "polarity": "comparative",
+          "text": "At xhigh it\u2019s 5/8 vs 6/8.",
+          "source_post": 69
+        },
+        {
+          "polarity": "comparative",
+          "text": "Basalt may be slightly weaker here; the gap is within noise at 8 samples.",
+          "source_post": 69
+        },
+        {
+          "polarity": "comparative",
+          "text": "Tokens: each xhigh lane used about 198K completion tokens on loop-battery vs about 24K at low.",
+          "source_post": 69
+        },
+        {
+          "polarity": "comparative",
+          "text": "Needle (single sample per depth)\nAt 160K, Basalt reads slightly faster than Strata; at 400K, it is slower.",
+          "source_post": 69
+        },
+        {
+          "polarity": "comparative",
+          "text": "I\u2019ve got to test the effects of preserve reasoning on vs off, and I probably should set up batch runs so I can have it chug through tests over the weekend.",
+          "source_post": 69
+        }
+      ]
     }
   ]
 }

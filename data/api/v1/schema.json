@@ -213,6 +213,28 @@
           "type": "string",
           "description": "The submitter's setup notes — quirks, tuning, what worked, what didn't."
         },
+        "quality_verdict": {
+          "type": "object",
+          "description": "Structured community quality verdict (v1.5, Wave 2A Enhancement G). Present only when the post's prose or the submission's own notes carry an attributable quality-assessment sentence: {polarity, text, source_post}. 'text' is the VERBATIM verdict sentence(s); polarity is the aggregate. Verdicts that cannot be attributed to one submission are flagged in notes with a '[VERDICT?]' marker for human review instead of landing here.",
+          "properties": {
+            "polarity": {
+              "type": "string",
+              "enum": ["positive", "negative", "comparative", "mixed"],
+              "description": "Aggregate assessment: positive / negative / comparative / mixed."
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The verbatim verdict sentence(s), space-joined when several attach to one submission."
+            },
+            "source_post": {
+              "type": "integer",
+              "description": "The forum post number the verdict was extracted from."
+            }
+          },
+          "required": ["polarity", "text", "source_post"],
+          "additionalProperties": false
+        },
         "confidence": {
           "type": "string",
           "enum": ["op-verified", "community-verified", "community-reported", "unverified"],

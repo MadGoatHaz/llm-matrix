@@ -1604,5 +1604,359 @@ class TestTagMatching(unittest.TestCase):
         self.assertTrue(self.parse.match_tag_key("post_25_lhl", "post_25_lhl"))
 
 
+class TestQualityVerdicts(unittest.TestCase):
+    """Wave 2A Enhancement G: structured quality verdicts.
+
+    Community verdicts ("Unusable, do not know Asian history", "<24GB
+    champ", "this thing is nuts", suite scores) used to sit unstructured
+    in prose/notes. ``extract_quality_verdicts`` finds the quality-
+    assessment sentences; ``attach_quality_verdicts`` attributes them to
+    the submission they clearly refer to (notes + positionally-bound
+    after-prose) and flags the unattributable ones (the shared preamble
+    before a multi-block post) in the notes with a "[VERDICT?]" marker.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+        cls.schema = load_json("tools/schema.json")
+
+    def _verdicts(self, text):
+        return self.parse.extract_quality_verdicts(text)
+
+    def _polarity(self, sentence):
+        return self.parse._sentence_polarity(
+            self.parse._normalize_verdict_text(sentence))
+
+    # --- pattern categories (unit level) ---------------------------------
+
+    def test_positive_patterns(self):
+        for s in ("Honestly, this thing is nuts.",
+                  "Qwen 3.8 27B continues to be my <24GB champ.",
+                  "It's quite a good coder and is extremely fast.",
+                  "Best \u201cleave always loaded\u201d generalist.",
+                  "This is one of the most suitable model for this task.",
+                  "The fact that it's hitting 200t/s+ is incredible."):
+            with self.subTest(s=s):
+                self.assertEqual(self._polarity(s), "positive")
+
+    def test_negative_patterns(self):
+        for s in ("Unusable, do not know Asian history, refuse to translate.",
+                  "Outputs literal translation style text and difficult to "
+                  "understand.",
+                  "not suitable for this task.",
+                  "Quite sloppy, outputs many incorrect things.",
+                  "This model does not know basic culture and history.",
+                  "I wasn't so impressed by its perf.",
+                  "It just isn't as good as Qwen3.8 dense."):
+            with self.subTest(s=s):
+                self.assertEqual(self._polarity(s), "negative")
+
+    def test_comparative_patterns(self):
+        for s in ("It's better at finding the right solution.",
+                  "Basalt reads slightly faster than Strata.",
+                  "Same weights: +32% decode, MMLU-Pro CS 165/180 vs 167.",
+                  "DeepSeek 4.1 Flash did slightly edge out the others.",
+                  "Basalt may be slightly weaker here.",
+                  "NVFP4 packs are 19-27% faster than the Q4 quant."):
+            with self.subTest(s=s):
+                self.assertEqual(self._polarity(s), "comparative")
+
+    def test_quantified_only_is_not_a_verdict(self):
+        # Bare scores / benchmark mentions with no polarity word are
+        # measurements, not verdicts — the benchmark tables carry them.
+        for s in ("Loop: the other three probes scored 8/8 on every lane.",
+                  "Reasoning: MMLU-Pro CS 167/180, agentic fixes 35/35.",
+                  "Suite score for this lane was 38/40."):
+            with self.subTest(s=s):
+                self.assertIsNone(self._polarity(s))
+
+    def test_mixed_sentence(self):
+        self.assertEqual(
+            self._polarity("It crashes sometimes, but works perfectly "
+                           "otherwise."),
+            "mixed")
+
+    # --- guards ------------------------------------------------------------
+
+    def test_negation_guard_on_positive(self):
+        # "wasn't so impressed" is NOT praise (curly apostrophe too).
+        self.assertEqual(
+            self._polarity("I wasn\u2019t so impressed by its perf."),
+            "negative")
+        self.assertEqual(
+            self._polarity("I wasn't so impressed by its perf."),
+            "negative")
+        # A negation cue far outside the 25-char window does not suppress
+        # a later genuine positive ("don't know" is about something else).
+        self.assertEqual(
+            self._polarity("I don't know how its Chinese is, but its "
+                           "Japanese is pretty top tier for its size."),
+            "mixed")
+
+    def test_double_negation_guard_on_negative(self):
+        # "never crashes" / "no crashes" are not crash verdicts (the
+        # negation-cue guard); past tense "crashed" is not a pattern at
+        # all (environmental incidents: "a power outage ... crashed it").
+        self.assertIsNone(self._polarity("It never crashes under load."))
+        self.assertIsNone(self._polarity("No crashes in 100 runs."))
+        self.assertIsNone(self._polarity("It crashed during the update."))
+
+    def test_idiom_guards(self):
+        # "as best as possible" and "for good measure" are idioms.
+        self.assertIsNone(
+            self._polarity("It's just getting the job done as best as "
+                           "possible."))
+        self.assertIsNone(
+            self._polarity("And for good measure, here a more "
+                           "size-appropriate model:"))
+
+    def test_quoted_citation_is_not_praise(self):
+        # A quoted prompt is a citation, not the writer's verdict.
+        self.assertIsNone(
+            self._polarity('The probe asks for "the single best '
+                           'general-purpose programming language '
+                           'simultaneously.'))
+        # ... but a positive OUTSIDE the quotes still counts.
+        self.assertEqual(
+            self._polarity('Best \u201cleave always loaded\u201d generalist.'),
+            "positive")
+
+    def test_curly_apostrophes_are_normalized_for_matching(self):
+        # The negative form needs the straight-apostrophe pattern; the
+        # RETURNED text stays verbatim (curly).
+        vs = self._verdicts("I wasn\u2019t so impressed by its perf.")
+        self.assertEqual(len(vs), 1)
+        self.assertEqual(vs[0]["polarity"], "negative")
+        self.assertIn("\u2019", vs[0]["text"])
+
+    def test_sentence_split_and_min_length(self):
+        vs = self._verdicts("This is also good. No verdict here at all ok? "
+                            "It works perfectly.")
+        self.assertEqual([v["text"] for v in vs],
+                         ["This is also good.", "It works perfectly."])
+
+    # --- aggregation --------------------------------------------------------
+
+    def test_aggregate_polarity(self):
+        agg = self.parse.aggregate_verdict_polarity
+        self.assertEqual(agg(["positive", "comparative"]), "positive")
+        self.assertEqual(agg(["comparative"]), "comparative")
+        self.assertEqual(agg(["negative", "comparative"]), "negative")
+        self.assertEqual(agg(["positive", "negative"]), "mixed")
+        self.assertEqual(agg(["mixed"]), "mixed")
+        self.assertIsNone(agg([]))
+
+    # --- attachment (integration level) ------------------------------------
+
+    def _post(self, cooked, num=1):
+        return {"post_number": num, "username": "tester", "id": num,
+                "created_at": "2026-01-01T00:00:00Z", "cooked": cooked}
+
+    def _entry(self, **over):
+        e = {
+            "model": {"name": over.pop("model", "")},
+            "backend": over.pop("backend", ""),
+            "quant": over.pop("quant", ""),
+            "hardware": {"description": over.pop("hardware", "")},
+            "weight_precision": "",
+            "notes": over.pop("notes", ""),
+        }
+        e.update(over)
+        return e
+
+    def _attach(self, cooked, entries, num=1):
+        """Run extract + attach over a post; entries mirror the subs."""
+        subs = self.parse.extract_submissions_from_post(self._post(cooked, num))
+        built = list(zip(subs, entries))
+        self.parse.attach_quality_verdicts(built, num, self.schema)
+        return subs
+
+    POST12_LADDER = (
+        "My task is niche: historical document translation.\n"
+        "[COMMUNITY-SUBMISSION]\n"
+        "model_name: [DeepSeek-R1:671b]\n"
+        "hardware: [RTX 5090]\n"
+        "[/COMMUNITY-SUBMISSION]\n"
+        "This is one of the most suitable model for this task.\n"
+        "[COMMUNITY-SUBMISSION]\n"
+        "model_name: [DeepSeek-V3.2:671b]\n"
+        "hardware: [RTX 5090]\n"
+        "[/COMMUNITY-SUBMISSION]\n"
+        "Outputs literal translation style text and difficult to understand.\n"
+        "[COMMUNITY-SUBMISSION]\n"
+        "model_name: [GLM-5.2]\n"
+        "hardware: [RTX 5090]\n"
+        "[/COMMUNITY-SUBMISSION]\n"
+        "Unusable, do not know Asian history, refuse to translate.\n"
+    )
+
+    def test_multi_model_ladder_each_verdict_to_its_block(self):
+        # The post-12 convention: the prose between block i and block i+1
+        # is block i's verdict — each submission gets its own.
+        subs = self.parse.extract_submissions_from_post(
+            self._post(self.POST12_LADDER, 12))
+        self.assertEqual(len(subs), 3)
+        entries = [self._entry(model="m", hardware="h") for _ in subs]
+        self._attach(self.POST12_LADDER, entries, 12)
+        self.assertEqual(entries[0]["quality_verdict"]["polarity"],
+                         "positive")
+        self.assertIn("most suitable", entries[0]["quality_verdict"]["text"])
+        self.assertEqual(entries[1]["quality_verdict"]["polarity"],
+                         "negative")
+        self.assertEqual(entries[2]["quality_verdict"]["polarity"],
+                         "negative")
+        for e in entries:
+            self.assertEqual(e["quality_verdict"]["source_post"], 12)
+
+    def test_notes_verdict_is_attached(self):
+        # The submitter's own notes are always attributable.
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: Qwen3.8-Flash-Next\n"
+                  "hardware: 2x RTX 5060 Ti\n"
+                  "setup_notes: Same rig as my Strata row: +22% decode over "
+                  "Basalt on Q4, and the same quality within noise.\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+        entries = [self._entry(model="Qwen3.8-Flash-Next",
+                               hardware="2x RTX 5060 Ti", backend="Basalt")]
+        self._attach(cooked, entries)
+        qv = entries[0]["quality_verdict"]
+        self.assertEqual(qv["polarity"], "comparative")
+        self.assertIn("+22% decode over Basalt", qv["text"])
+
+    def test_shared_preamble_is_flagged_not_attached(self):
+        # Verdicts in the prose BEFORE the first block of a multi-block
+        # post are not attributable -> [VERDICT?] marker, no field.
+        cooked = ("the 27B UD-Q2 quant is ultra slow, but has prefill around "
+                  "200t/s\n"
+                  "[COMMUNITY-SUBMISSION]\n"
+                  "model_name: A\n"
+                  "hardware: H1\n"
+                  "[/COMMUNITY-SUBMISSION]\n"
+                  "[COMMUNITY-SUBMISSION]\n"
+                  "model_name: B\n"
+                  "hardware: H1\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+        entries = [self._entry(model="A", hardware="H1",
+                               notes="the 27B UD-Q2 quant is ultra slow, "
+                                     "but has prefill around 200t/s"),
+                   self._entry(model="B", hardware="H1")]
+        self._attach(cooked, entries)
+        self.assertNotIn("quality_verdict", entries[0])
+        self.assertIn("[VERDICT?]", entries[0]["notes"])
+        self.assertNotIn("quality_verdict", entries[1])
+
+    def test_marker_is_inserted_in_place_not_duplicated(self):
+        cooked = ("ultra slow output is a real bottleneck here\n"
+                  "[COMMUNITY-SUBMISSION]\n"
+                  "model_name: A\n"
+                  "hardware: H1\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+        entries = [self._entry(model="A", hardware="H1",
+                               notes="ultra slow output is a real bottleneck "
+                                     "here")]
+        self._attach(cooked, entries)
+        self.assertIn("[VERDICT?] ultra slow output", entries[0]["notes"])
+        # Running the attacher twice must not double-mark.
+        self.parse.attach_quality_verdicts(
+            list(zip(self.parse.extract_submissions_from_post(
+                self._post(cooked)), entries)), 1, self.schema)
+        self.assertEqual(entries[0]["notes"].count("[VERDICT?]"), 1)
+
+    def test_foreign_setup_sentence_is_flagged(self):
+        # A single-submission post whose after-prose names ONLY a foreign
+        # engine (the submission is a Mac/Splash rig) -> marker, not
+        # attached.
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: Qwen3.8-27B\n"
+                  "backend: Splash\n"
+                  "hardware: MacBook Pro M5 Pro 48GB\n"
+                  "[/COMMUNITY-SUBMISSION]\n"
+                  "For long context retrieval, Basalt is 49s vs 53s for "
+                  "160K context.\n")
+        entries = [self._entry(model="Qwen3.8-27B", backend="Splash",
+                               hardware="MacBook Pro M5 Pro 48GB",
+                               notes="For long context retrieval, Basalt is "
+                                     "49s vs 53s for 160K context.")]
+        self._attach(cooked, entries)
+        self.assertNotIn("quality_verdict", entries[0])
+        self.assertIn("[VERDICT?]", entries[0]["notes"])
+
+    def test_deictic_comparison_about_the_submission_attaches(self):
+        # "put IT at the same quality as X" judges the submission even
+        # though the sentence names a foreign comparison target.
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: Inkling-2-Mini\n"
+                  "backend: Other\n"
+                  "hardware: M5 Pro 16c GPU\n"
+                  "[/COMMUNITY-SUBMISSION]\n"
+                  "My initial bench numbers put it at the same agentic work "
+                  "quality as Qwen-3.8-Flash-Next, and slightly better than "
+                  "3.8-27B dense.\n")
+        entries = [self._entry(model="Inkling-2-Mini", backend="Other",
+                               hardware="M5 Pro 16c GPU")]
+        self._attach(cooked, entries)
+        qv = entries[0].get("quality_verdict")
+        self.assertIsNotNone(qv)
+        self.assertEqual(qv["polarity"], "comparative")
+
+    def test_no_verdict_no_key(self):
+        # A post without any assessment prose gets no quality_verdict key
+        # (the field is optional — the 21-key shape is untouched).
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: A\n"
+                  "hardware: H1\n"
+                  "setup_notes: Runs at 55 tok/s decode.\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+        entries = [self._entry(model="A", hardware="H1",
+                               notes="Runs at 55 tok/s decode.")]
+        self._attach(cooked, entries)
+        self.assertNotIn("quality_verdict", entries[0])
+
+    # --- candidate queue ----------------------------------------------------
+
+    def test_candidate_gets_verdicts_list(self):
+        # A prose-only post (no blocks) carries its verdicts as a LIST on
+        # the candidate record (it typically judges several models).
+        cooked = ("<p>I run Qwen 3.8 27B daily \u2014 it continues to be "
+                  "my champ. DeepSeek 4.1 Flash did slightly edge out the "
+                  "others. I wasn\u2019t so impressed by the mimo26f "
+                  "perf.</p>")
+        post = self._post(cooked, 25)
+        post["username"] = "lhl"
+        cand = self.parse.extract_candidate(post)
+        self.assertIsNotNone(cand)
+        vs = cand.get("quality_verdicts")
+        self.assertIsNotNone(vs)
+        pols = [v["polarity"] for v in vs]
+        self.assertIn("positive", pols)     # champ
+        self.assertIn("comparative", pols)  # edge out
+        self.assertIn("negative", pols)     # wasn't so impressed
+        for v in vs:
+            self.assertEqual(v["source_post"], 25)
+
+    def test_candidate_scan_is_table_free(self):
+        # Table cells collapse into one giant unpunctuated "sentence" — a
+        # real verdict right after a table must not be swallowed into the
+        # table garbage (post 69's shape).
+        cooked = ("<p>I run 2x 5060 Ti 16GB cards. Basalt may be slightly "
+                  "weaker here.</p>"
+                  "<table><thead><tr><th>Arm</th><th>Decode tok/s</th>"
+                  "</tr></thead><tbody><tr><td>Strata</td><td>93.9</td>"
+                  "</tr><tr><td>Basalt</td><td>124.2 (+32%)</td></tr>"
+                  "</tbody></table>")
+        post = self._post(cooked, 69)
+        post["username"] = "zandobob"
+        cand = self.parse.extract_candidate(post)
+        self.assertIsNotNone(cand)
+        vs = cand.get("quality_verdicts", [])
+        texts = [v["text"] for v in vs]
+        self.assertTrue(any("slightly weaker" in t for t in texts))
+        # No verdict text may contain the table's cell garbage.
+        for t in texts:
+            self.assertNotIn("93.9", t)
+            self.assertNotIn("(+32%)", t)
+
+
 if __name__ == "__main__":
     unittest.main()

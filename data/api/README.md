@@ -34,7 +34,7 @@ Top level (all seven keys required):
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `version` | string | The API version (`major.minor`) — currently `1.4`. |
+| `version` | string | The API version (`major.minor`) — currently `1.5`. |
 | `generated_at` | string (ISO 8601) | When the pipeline last produced this dataset. |
 | `schema_version` | string | The `tools/schema.json` version the data was parsed against. |
 | `source_thread` | string (URL) | The forum thread the data came from. |
@@ -63,6 +63,7 @@ is [`v1/schema.json`](v1/schema.json)):
 | `performance` | object | `{decode_tps, prefill_tps, ttft_cold, power_w}` — strings, as reported. |
 | `engine_mode` | string | `""` (unreported) / `VRAM-only` / `Hybrid (VRAM+RAM)` / `Hybrid (VRAM+RAM+SSD)` / `CPU+GPU` / `CPU-only`. |
 | `notes` | string | The submitter's notes. |
+| `quality_verdict` | object | *(optional, v1.5)* Structured community quality verdict: `{polarity, text, source_post}`. `polarity` is `positive` / `negative` / `comparative` / `mixed`; `text` is the verbatim verdict sentence(s) from the post's prose or the submission's own notes; `source_post` is the forum post number. Present only when a verdict is attributable to this submission — unattributable verdicts are flagged in `notes` with a `[VERDICT?]` marker for human review instead. |
 | `confidence` | string | `op-verified` / `community-verified` / `community-reported` / `unverified`. |
 | `lifecycle` | string | `current` / `watch` / `superseded` / `discontinued`. |
 | `highlight` | boolean | Curator flag. |
@@ -181,6 +182,21 @@ conformance check of `data.json` against the schema on every CI run.
 
   ### Changelog
 
+  - **v1.5 — 2026-12-05** — Wave 2A capture enhancements (additive):
+    submissions may carry **`quality_verdict`** — a structured
+    `{polarity, text, source_post}` community quality verdict extracted
+    by `tools/parse.py` from the post's prose (before/after the
+    submission block) and the submission's own `setup_notes`. The
+    extractor is conservative: a verdict is attached only when it clearly
+    refers to the submission's own setup (its notes are always
+    attributable; prose after a block is positionally bound to it unless
+    the sentence names only foreign setups; the shared preamble before a
+    multi-block post's first block is never attributed — those verdicts
+    are flagged in `notes` with a `[VERDICT?]` marker for human review).
+    Quantified-only sentences (bare suite scores) are measurements, not
+    verdicts, and are skipped. Optional key — absent when no attributable
+    verdict exists; the 21-key canonical shape of v1.4 is unchanged for
+    entries without one.
   - **v1.4 — 2026-10-13** — the secondary datasets
     (`v1/benchmarks.json`, `v1/hardware.json`) were upgraded from
     300-char preview snapshots to **structured entries** (see "The

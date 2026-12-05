@@ -471,21 +471,25 @@ def extract_submissions_from_post(post):
         # P1-2: prose around the span. "Before" prose (only the first span)
         # attaches to the span's first sub-block; "after" prose (up to the
         # next span, or end of post) attaches to its last sub-block.
+        # Wave 2A (Enhancement G): the two regions are also kept SEPARATE
+        # (``prose_before`` / ``prose_after``) — the verdict attacher needs
+        # to tell the shared preamble (before the first block: not
+        # attributable to one submission) from the prose that follows a
+        # block (positionally bound to it, the post-12 ladder convention).
         before = text[:start] if idx == 0 and start > 0 else ""
         next_start = spans[idx + 1][0] if idx + 1 < len(spans) else len(text)
         after = text[end:next_start] if next_start > end else ""
         sub_blocks = split_on_separator(block)
         for j, sub_block in enumerate(sub_blocks):
-            prose = ""
-            if j == 0:
-                prose = clean_prose(before)
-            if j == len(sub_blocks) - 1:
-                tail = clean_prose(after)
-                prose = f"{prose} {tail}".strip()
+            prose_before = clean_prose(before) if j == 0 else ""
+            prose_after = clean_prose(after) if j == len(sub_blocks) - 1 else ""
+            prose = f"{prose_before} {prose_after}".strip()
             submissions.append({
                 "type": sub_type,
                 "data": apply_aliases(parse_submission_block(split_inline_fields(sub_block))),
                 "prose": prose,
+                "prose_before": prose_before,
+                "prose_after": prose_after,
                 "marked": True,
             })
 
@@ -501,6 +505,8 @@ def extract_submissions_from_post(post):
                 "type": "full",
                 "data": apply_aliases(parse_submission_block(split_inline_fields(block_text))),
                 "prose": after,
+                "prose_before": "",
+                "prose_after": after,
                 "marked": False,
             })
 
@@ -793,7 +799,7 @@ def extract_candidate(post):
     if models:
         fields["models"] = ", ".join(models)
 
-    return {
+    cand = {
         "id": f"candidate_post_{post.get('post_number', 0)}_{user.lower()}",
         "confidence": "unverified",
         "source_post": post.get("post_number", 0),
@@ -801,6 +807,27 @@ def extract_candidate(post):
         "raw_text": clean_prose(norm),
         "fields": fields,
     }
+    # Wave 2A (Enhancement G): a prose-only post has no submission block to
+    # attach a verdict to, but its prose still carries community verdicts
+    # ("my <24GB champ", "slightly weaker", "vs" comparisons). They are
+    # captured as a LIST (the post typically judges several models) under
+    # ``quality_verdicts`` for the curator — the candidate queue is not
+    # schema-constrained, so the extra key is free.
+    #
+    # The scan runs on a TABLE-FREE view of the post: Discourse table cells
+    # collapse into one giant unpunctuated "sentence", and a real verdict
+    # sitting right after a table would be swallowed into the table garbage
+    # (post 69's suite tables). ``raw_text`` itself keeps the full text —
+    # the curator needs it.
+    scan_src = re.sub(r"(?is)<table.*?</table>", " ", post.get("cooked", ""))
+    verdicts = extract_quality_verdicts(strip_html(scan_src))
+    if verdicts:
+        cand["quality_verdicts"] = [
+            {"polarity": v["polarity"], "text": v["text"],
+             "source_post": post.get("post_number", 0)}
+            for v in verdicts
+        ]
+    return cand
 
 # ---------------------------------------------------------------------------
 # Template / placeholder detection
@@ -1353,6 +1380,430 @@ def infer_engine_mode(hardware, notes, backend=""):
     return ""
 
 
+# ---------------------------------------------------------------------------
+# Wave 2A (Enhancement G): structured quality verdicts
+#
+# Community verdicts ("Unusable, do not know Asian history", "<24GB champ",
+# "this thing is nuts", suite scores) sit unstructured in post prose and
+# notes; the recommend engine's quality signal cannot see them. This module
+# scans a submission's OWN text regions — its setup_notes field and the
+# prose attached to its block — for quality-assessment sentences and
+# attaches the attributable ones as a structured ``quality_verdict``:
+# ``{polarity, text, source_post}`` (polarity: positive / negative /
+# comparative / mixed).
+#
+# Conservatism (audit rule 5): a verdict is attached only when it clearly
+# refers to the submission's own setup.
+#   * the setup_notes field is the submitter's own commentary on their own
+#     row — verdicts there are always attributable;
+#   * prose AFTER a block is positionally bound to it (the post-12
+#     ladder convention: each block is followed by its own verdict) —
+#     attached unless the sentence names ONLY foreign setups (model
+#     families / engines / quant formats the submission does not carry);
+#   * prose BEFORE the first block is a shared preamble (it can refer to
+#     anything discussed later in the post) — never attributed; the
+#     sentence is flagged in the notes with a "[VERDICT?]" marker for
+#     human review instead.
+#
+# Quantified-only sentences (bare "167/180" scores, benchmark mentions with
+# no positive/negative/comparative word) are measurements, not verdicts —
+# they are skipped (the benchmark tables, Enhancement H, carry the scores).
+# ---------------------------------------------------------------------------
+
+#: A negation cue — used as a guard so "wasn't so impressed" never scores
+#: as praise and "doesn't crash" never scores as a crash.
+_NEGATION_CUE_RE = re.compile(
+    r"\b(?:not|n't|never|no|isn't|wasn't|aren't|didn't|doesn't|don't|"
+    r"haven't|hasn't|won't|wouldn't|without|rarely|hardly)\b",
+    re.IGNORECASE)
+#: A first-person subject — "I can't prove" is about the writer, not the
+#: model, so ``cannot``/``can't`` matches preceded by I/we are dropped.
+_FIRST_PERSON_RE = re.compile(r"\b(?:i|we)\b[^.!?]{0,12}$", re.IGNORECASE)
+
+#: Positive assessment patterns. A match is dropped when a negation cue sits
+#: in the 25 characters before it (a window, not the whole sentence: "I
+#: don't know how its Chinese is, but its Japanese is top tier" IS praise —
+#: the cue there is far outside the window).
+_VERDICT_POSITIVE_RES = tuple(
+    re.compile(p, re.IGNORECASE) for p in (
+        r"this thing is nuts",
+        r"\bis nuts\b", r"\bare nuts\b",
+        r"\bexcellent\b", r"\bawesome\b", r"\bamazing\b", r"\bfantastic\b",
+        r"\bgreat\b",
+        # "as best as possible" is an idiom, not a verdict.
+        r"\bbest\b(?!\s+as\b)",
+        r"\bchamp\b",
+        r"\blove it\b", r"\bi love\b", r"\bloved it\b",
+        r"\bhighly recommend\b", r"\bstrongly recommend\b",
+        r"\bworks perfectly\b", r"\bworks great\b", r"\bworks well\b",
+        r"\bmost suitable\b", r"\bperfectly suitable\b", r"\bvery suitable\b",
+        r"\bsuitable\b",
+        # "for good measure" is an idiom, not a verdict.
+        r"\bgood\b(?!\s+measure)",
+        r"\bincredible\b",
+        r"\btop tier\b", r"\btop pick\b",
+        r"\b(?:very|extremely|super|so|pretty|quite|really|insanely)\s+fast\b",
+        r"\bimpressed\b",
+    )
+)
+
+#: Negative assessment patterns. ``(regex, guard)`` — the guard drops
+#: double-negation / first-person misfires: "negation" skips a match with a
+#: negation cue in the 12 characters before it ("doesn't crash", "no
+#: crashes", "isn't too slow"); "first_person" skips "I can't" / "we
+#: cannot". Inherently-negative forms ("do not know", "not suitable",
+#: "wasn't ... impressed") carry no guard — the negation IS the pattern.
+_VERDICT_NEGATIVE = (
+    (r"\bunusable\b", None),
+    (r"\bdo not know\b|\bdoes not know\b|\bdoesn't know\b|\bdon't know\b", None),
+    (r"\bgarbage\b|\bterrible\b|\bawful\b", None),
+    (r"\bdon't bother\b|\bdo not bother\b", None),
+    (r"\bwaste of\b", None),
+    # Present tense only (the task's pattern list): "crashed" fires on
+    # environmental incidents ("a power outage ... it crashed Splash"),
+    # not model stability.
+    (r"\bcrashes\b", "negation"),
+    (r"\btoo slow\b", "negation"),
+    (r"\b(?:ultra|very|so|extremely|unusably|maddeningly|pathologically"
+     r"|absurdly)\s+slow\b", None),
+    (r"\bdifficult to understand\b|\bhard to understand\b", None),
+    (r"\bnot suitable\b|\bisn't suitable\b|\bunsuitable\b", None),
+    (r"\bnot as good as\b|\bisn't as good\b", None),
+    (r"\bsloppy\b", None),
+    (r"\bincorrect\b", None),
+    (r"(?:wasn't|isn't|not|never)\s+(?:so\s+|all\s+|that\s+)?impressed", None),
+    # ``cannot``/``can't`` are deliberately ABSENT: they fire on tool
+    # limitations ("MTP can't run in llama-bench") and first-person asides
+    # ("I can't prove") far more often than on model verdicts, and the one
+    # real verdict that needs them (post 12's "cannot output proper
+    # Japanese") is already carried by "unusable" / "do not know". The
+    # "first_person" guard below stays wired for future negative patterns.
+)
+_VERDICT_NEGATIVE_RES = tuple(
+    (re.compile(p, re.IGNORECASE), g) for p, g in _VERDICT_NEGATIVE)
+
+#: Comparative assessment patterns — also negation-guarded (a 25-char
+#: window): "not better than" is not a comparison claim.
+_VERDICT_COMPARATIVE_RES = tuple(
+    re.compile(p, re.IGNORECASE) for p in (
+        r"\bbetter than\b", r"\bbetter at\b",
+        r"\bworse than\b", r"\bworse at\b",
+        r"\bvs\.?\b",
+        r"\bsupersedes\b", r"\bsuperseded by\b",
+        r"\bupgrade from\b", r"\bupgrade over\b",
+        r"\bfaster than\b", r"\bslower than\b",
+        r"\b\d+(?:\.\d+)?\s*%\s+(?:faster|slower|above|over)\b",
+        r"\+\s*\d+(?:\.\d+)?\s*%",
+        r"\bedge[sd]?\s+out\b",
+        r"\bweaker\b", r"\bstronger\b",
+        r"\boutperforms?\b",
+    )
+)
+
+#: Quantified references (scores, suite scores, benchmark names). Detector
+#: only — a sentence whose ONLY signal is quantified is a measurement, not
+#: a verdict, and is skipped.
+_VERDICT_QUANTIFIED_RES = tuple(
+    re.compile(p, re.IGNORECASE) for p in (
+        r"\b\d+\s*/\s*\d+\b",
+        r"\bsuite score\b", r"\bquality score\b", r"\bbench(?:ch)?\s+score\b",
+        r"\bMMLU[\w.-]*\b", r"\bHLE\b",
+    )
+)
+
+_VERDICT_SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+_VERDICT_GUARD_WINDOW = 25
+_VERDICT_DOUBLE_NEG_WINDOW = 12
+
+#: Setup tokens used by the foreign-reference check: the schema's model
+#: families, engines, and quant formats. A verdict sentence that names one
+#: of these — and NONE of the submission's own — is about a different
+#: setup and is not attributable to the submission.
+def _setup_tokens(schema):
+    tokens = list(schema.get("known_model_families", []))
+    tokens += [b for b in schema.get("backends", []) if b != "Other"]
+    tokens += list(schema.get("quant_formats", []))
+    return tokens
+
+
+_SETUP_TOKEN_CACHE = {}
+
+
+def _setup_token_res(schema):
+    """``(regex, token)`` pairs for the setup tokens (cached by schema id).
+
+    The token is stored ALONGSIDE the compiled regex — deriving it back out
+    of the pattern string is fragile (tokens like "bf16" start with a
+    letter the ``\\b`` wrapper shares).
+    """
+    key = id(schema)
+    if key not in _SETUP_TOKEN_CACHE:
+        toks = sorted({t for t in _setup_tokens(schema) if t},
+                      key=len, reverse=True)
+        _SETUP_TOKEN_CACHE[key] = tuple(
+            (re.compile(r"\b" + re.escape(t) + r"\b", re.IGNORECASE),
+             t.lower())
+            for t in toks)
+    return _SETUP_TOKEN_CACHE[key]
+
+
+#: A deictic subject — "put IT at the same quality as X" judges the
+#: submission even though the sentence names a foreign comparison target.
+_DEIXIS_RE = re.compile(
+    r"\b(?:it|its|it's|this|that|these|those)\b", re.IGNORECASE)
+
+
+def _names_only_foreign(sentence, own_text, token_res):
+    """True when the sentence names ONLY foreign setups — models/engines/
+    quant formats the submission does not carry — and so is about a
+    different setup (post 68's "Basalt is 49s vs 53s" in a post whose
+    submission is a Mac/Splash rig).
+
+    NOT foreign when: the sentence names no setup token at all (pure
+    deixis — "this thing is nuts"), or it names one of the submission's
+    OWN tokens, or it carries a deictic subject (``it/this/that`` — the
+    comparison target is foreign, but the judged subject is the
+    submission: "put it at the same quality as Qwen-3.8").
+    """
+    found_own = False
+    found_any = False
+    for rx, tok in token_res:
+        if rx.search(sentence):
+            found_any = True
+            if tok and tok in own_text:
+                found_own = True
+    if not found_any or found_own:
+        return False
+    if _DEIXIS_RE.search(sentence):
+        return False
+    return True
+
+
+def _normalize_verdict_text(s):
+    """Fold curly apostrophes/quotes to their straight forms for matching.
+
+    Discourse prose is full of curly quotes ("wasn't"), and the patterns
+    (and the negation cues) are written with straight ones. Matching runs on
+    the normalized form; the RETURNED verdict text stays verbatim.
+    """
+    return (s.replace("\u2019", "'").replace("\u2018", "'")
+             .replace("\u201c", '"').replace("\u201d", '"'))
+
+
+def _quote_spans(sentence):
+    """Quoted-span (start, end) pairs — a quoted prompt ("the single best
+    ...") is a citation, not the writer's verdict. Only curly doubles and
+    straight doubles are paired; curly SINGLES count (straight ' is an
+    apostrophe — "don't" must never open a quote span).
+
+    Sentence splitting can cut a quote in half (the closing quote lands in
+    the NEXT sentence: ``...asks for "the single best ... simultaneously.
+    Do not hedge."``) — an opening quote with no closer inside this
+    sentence extends to the sentence end, so the citation guard still
+    fires. The bias is conservative: it can only SUPPRESS a verdict, never
+    invent one.
+    """
+    spans = []
+    for open_q, close_q in (("\u201c", "\u201d"), ('"', '"'),
+                            ("\u2018", "\u2019")):
+        start = 0
+        while True:
+            i = sentence.find(open_q, start)
+            if i == -1:
+                break
+            j = sentence.find(close_q, i + len(open_q))
+            if j == -1:
+                spans.append((i, len(sentence)))  # unclosed -> to the end
+                break
+            spans.append((i, j + len(close_q)))
+            start = j + len(close_q)
+    return spans
+
+
+def _sentence_polarity(sentence):
+    """The polarity of one sentence (NORMALIZED text), or ``None`` when it
+    is not a verdict.
+
+    Positive matches are negation-guarded (a cue within 25 chars before the
+    match drops it) and quote-guarded (a match inside a quoted span is a
+    citation, not praise); negative matches may carry a double-negation /
+    first-person guard; comparative matches are negation-guarded. A sentence
+    with negative AND positive signals is "mixed"; quantified-only sentences
+    return ``None``.
+    """
+    pos = 0
+    qspans = _quote_spans(sentence)
+    for rx in _VERDICT_POSITIVE_RES:
+        m = rx.search(sentence)
+        if not m:
+            continue
+        window = sentence[max(0, m.start() - _VERDICT_GUARD_WINDOW):m.start()]
+        if _NEGATION_CUE_RE.search(window):
+            continue
+        if any(m.start() < qe and m.end() > qs for qs, qe in qspans):
+            continue  # quoted citation, not the writer's verdict
+        pos += 1
+    neg = 0
+    for rx, guard in _VERDICT_NEGATIVE_RES:
+        m = rx.search(sentence)
+        if not m:
+            continue
+        if guard == "negation":
+            window = sentence[max(0, m.start() - _VERDICT_DOUBLE_NEG_WINDOW):
+                              m.start()]
+            if _NEGATION_CUE_RE.search(window):
+                continue
+        elif guard == "first_person":
+            if _FIRST_PERSON_RE.search(sentence[:m.start()]):
+                continue
+        neg += 1
+    comp = 0
+    for rx in _VERDICT_COMPARATIVE_RES:
+        m = rx.search(sentence)
+        if not m:
+            continue
+        window = sentence[max(0, m.start() - _VERDICT_GUARD_WINDOW):m.start()]
+        if _NEGATION_CUE_RE.search(window):
+            continue
+        comp += 1
+    if not pos and not neg and not comp:
+        return None
+    if neg and pos:
+        return "mixed"
+    if neg:
+        return "negative"
+    if pos:
+        return "positive"
+    return "comparative"
+
+
+def extract_quality_verdicts(text):
+    """Quality-assessment sentences in a prose region.
+
+    Returns ``[{"polarity": ..., "text": sentence}, ...]`` in reading
+    order. Sentences are split on ``.``/``!``/``?`` + whitespace; a sentence
+    shorter than 10 characters is skipped (fragments are noise). Pattern
+    matching runs on a quote-normalized copy (curly apostrophes are folded
+    to straight); the returned ``text`` is the VERBATIM sentence.
+    """
+    if not text or not text.strip():
+        return []
+    out = []
+    for sentence in _VERDICT_SENTENCE_SPLIT_RE.split(text.strip()):
+        s = sentence.strip()
+        if len(s) < 10:
+            continue
+        pol = _sentence_polarity(_normalize_verdict_text(s))
+        if pol:
+            out.append({"polarity": pol, "text": s})
+    return out
+
+
+def aggregate_verdict_polarity(polarities):
+    """One polarity for a set of verdict sentences.
+
+    "mixed" wins when a submission collected BOTH praise and criticism
+    (in one sentence or across sentences); otherwise negative > positive >
+    comparative. ``[]`` -> ``None``.
+    """
+    if not polarities:
+        return None
+    if ("mixed" in polarities
+            or ("negative" in polarities and "positive" in polarities)):
+        return "mixed"
+    if "negative" in polarities:
+        return "negative"
+    if "positive" in polarities:
+        return "positive"
+    return "comparative"
+
+
+#: Marker for a verdict that could not be attributed to one submission.
+VERDICT_REVIEW_MARKER = "[VERDICT?]"
+
+
+def _mark_verdict_in_notes(entry, sentence):
+    """Flag an unattributable verdict sentence in the entry's notes.
+
+    The sentence is already part of the notes (the prose fold appends it
+    verbatim) — the marker is prefixed in place so a human reviewer sees
+    which statement is unattributed.
+
+    When the sentence is NOT in the notes, the prose fold deliberately
+    skipped it (the placeholder guard — a preamble containing template
+    markers like "(e.g., ..." never reaches the dataset). Appending it
+    here would re-introduce exactly that excluded text — and worse, a
+    "(e.g.," inside the notes makes ``search_blob``'s placeholder filter
+    drop the WHOLE notes from the row's ``data-search``. So: no marker,
+    no append — the excluded prose stays excluded.
+    """
+    notes = entry.get("notes", "") or ""
+    idx = notes.find(sentence)
+    if idx == -1:
+        return  # prose fold skipped it — leave it skipped
+    prefix = notes[max(0, idx - len(VERDICT_REVIEW_MARKER) - 1):idx]
+    if prefix.rstrip().endswith(VERDICT_REVIEW_MARKER):
+        return  # already marked
+    entry["notes"] = (notes[:idx] + VERDICT_REVIEW_MARKER + " "
+                      + notes[idx:])
+
+
+def attach_quality_verdicts(built, post_num, schema):
+    """Attach ``quality_verdict`` fields + ``[VERDICT?]`` markers for one post.
+
+    ``built`` is the post's list of ``(sub, entry)`` pairs in block order
+    (sub = the extracted block dict with ``prose_before``/``prose_after``;
+    entry = the canonical entry being written). The post's verdicts are
+    attributed per the conservatism rules documented above; entries with no
+    attributable verdict get no ``quality_verdict`` key (it is optional).
+    """
+    token_res = _setup_token_res(schema)
+    for sub, entry in built:
+        own_text = " ".join(filter(None, [
+            str((entry.get("model") or {}).get("name", "") or ""),
+            str(entry.get("backend", "") or ""),
+            str(entry.get("quant", "") or ""),
+            str((entry.get("hardware") or {}).get("description", "") or ""),
+            str(entry.get("weight_precision", "") or ""),
+        ])).lower()
+        attached = []
+        ambiguous = []
+
+        # 1. The submission's own setup_notes — always attributable.
+        notes_region = clean_field(sub["data"].get("setup_notes", ""))
+        attached.extend(extract_quality_verdicts(notes_region))
+
+        # 2. Prose after the block — positionally bound, unless the sentence
+        #    names only foreign setups.
+        after = sub.get("prose_after", "")
+        for v in extract_quality_verdicts(after):
+            if _names_only_foreign(v["text"], own_text, token_res):
+                ambiguous.append(v)
+            else:
+                attached.append(v)
+
+        # 3. Prose before the first block — the shared preamble: never
+        #    attributable, flagged for human review instead.
+        for v in extract_quality_verdicts(sub.get("prose_before", "")):
+            ambiguous.append(v)
+
+        if attached:
+            seen = set()
+            sentences = []
+            for v in attached:
+                if v["text"] not in seen:
+                    seen.add(v["text"])
+                    sentences.append(v["text"])
+            entry["quality_verdict"] = {
+                "polarity": aggregate_verdict_polarity(
+                    [v["polarity"] for v in attached]),
+                "text": " ".join(sentences),
+                "source_post": post_num,
+            }
+        for v in ambiguous:
+            _mark_verdict_in_notes(entry, v["text"])
+
+
 def match_tag_key(tag_key, tag_id):
     """True when ``tag_id`` is the canonical curation key for this submission.
 
@@ -1431,6 +1882,9 @@ def main():
 
         subs = extract_submissions_from_post(post)
         post_entries = []
+        # Wave 2A (Enhancement G): (sub, entry) pairs in block order — the
+        # verdict attacher walks them after inheritance.
+        built = []
 
         for i, sub in enumerate(subs):
             # Skip unfilled template/placeholder submissions entirely.
@@ -1582,10 +2036,17 @@ def main():
                         break
 
             post_entries.append(entry)
+            built.append((sub, entry))
 
         # P1-3: cross-block inheritance — needs the post's full entry set, so
         # it runs after every entry for this post is built.
         post_entries = apply_cross_block_inheritance(post_entries)
+
+        # Wave 2A (Enhancement G): structured quality verdicts + [VERDICT?]
+        # review markers. Runs after inheritance (the entry's own model /
+        # backend / quant text is final by then) and after the notes fold
+        # (the [VERDICT?] marker is prefixed in place inside the notes).
+        attach_quality_verdicts(built, post_num, schema)
 
         # Warnings (computed AFTER inheritance, so a block whose backend was
         # inherited is not falsely flagged as missing one).
