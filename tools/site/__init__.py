@@ -28,7 +28,7 @@ from . import api
 from . import guides
 from . import utils
 from .pages import (about, api as api_page, benchmarks, changelog, community,
-                    compare, guides_index, homepage, matrix, recommend,
+                    compare, guides_index, homepage, matrix, recommend, rigs,
                     submit, use_cases)
 
 __all__ = ["main"]
@@ -116,12 +116,24 @@ def main(workspace: str | Path | None = None,
     subs = utils.real_submissions(data)
     stats = utils.compute_stats(subs, schema)
 
+    # --- Secondary thread datasets (Wave 3A: optional inputs) ---
+    # The Benchmarks page consumes data/benchmarks.json (the Crucible
+    # thread dataset); the Rigs gallery consumes data/hardware.json (the
+    # "Show Off Your AI Rig" dataset), and the homepage's rig count
+    # tracks it. Missing files are REPORTED (warning) and the consumers
+    # degrade to honest notes — never a crash, never a silent skip.
+    crucible = _load_secondary(data_dir, "benchmarks.json")
+    hardware = _load_secondary(data_dir, "hardware.json")
+    rig_items = (hardware or {}).get("items") or []
+
     # --- Build the Guides nav dropdown (shared by every page) ---
     guides_menu = _build_guides_menu()
 
     # --- Write the core pages (all get the Guides dropdown) ---
     pages = {
-        "index.html": homepage.render(subs, schema, stats, guides_menu),
+        "index.html": homepage.render(
+            subs, schema, stats, guides_menu,
+            rig_count=len(rig_items) if rig_items else None),
         "matrix.html": matrix.render(subs, schema, stats, guides_menu),
         "community.html": community.render(subs, schema, stats, guides_menu),
         "guides.html": guides_index.render(guides_menu),
@@ -170,9 +182,8 @@ def main(workspace: str | Path | None = None,
     # Pure-Python rendering of the measured performance data (Wave 2A's
     # attached benchmark tables + post-level suite benchmarks, and the
     # Crucible thread dataset). The Crucible dataset is an OPTIONAL input
-    # (a missing data/benchmarks.json degrades the section to an honest
+    # (loaded above; a missing file degrades the section to an honest
     # note); the page itself is written unconditionally like use-cases.
-    crucible = _load_secondary(data_dir, "benchmarks.json")
     bench_html = benchmarks.render(subs, schema, stats, guides_menu,
                                    post_benchmarks=data.get("post_benchmarks"),
                                    crucible=crucible)
@@ -180,6 +191,19 @@ def main(workspace: str | Path | None = None,
     bench_path.parent.mkdir(parents=True, exist_ok=True)
     bench_path.write_text(bench_html, encoding="utf-8")
     print(f"  wrote benchmarks/index.html ({len(bench_html)} bytes)")
+
+    # --- Rigs gallery (rigs/index.html, depth 1; Wave 3A O) ---
+    # The "Show Off Your AI Rig" dataset rendered as a filterable
+    # gallery (server-rendered cards + js/rigs.js from the #rigs-config
+    # island — the Wave 3C pattern). The dataset is an OPTIONAL input
+    # (loaded above; a missing file degrades the page to an honest
+    # empty state); the page is written unconditionally.
+    rigs_html = rigs.render(rig_items, subs, schema, stats, guides_menu,
+                            thread_url=(hardware or {}).get("url"))
+    rigs_path = ws / "rigs" / "index.html"
+    rigs_path.parent.mkdir(parents=True, exist_ok=True)
+    rigs_path.write_text(rigs_html, encoding="utf-8")
+    print(f"  wrote rigs/index.html ({len(rigs_html)} bytes)")
 
     # --- Submit page (submit/index.html, depth 1; P3-4) ---
     # Static community submission form. Uses the same content dir as the

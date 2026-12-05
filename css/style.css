@@ -2180,3 +2180,55 @@ body.detail-open { overflow: hidden; }
     font-size: 0.9rem; color: var(--text-secondary);
 }
 .bench-entry-count { color: var(--text-muted); font-size: 0.8rem; }
+
+/* Wave 3A O: the Rigs gallery (rigs/index.html). The cards mirror the
+   .uc-section shell (one visual language); the filter bar reuses
+   .filter-bar/.filter-select/.filter-count; the specs <dl> mirrors
+   .bench-crucible-fields. The grid is auto-fill so it collapses to one
+   column on phones without a media query. */
+.rigs-intro { margin-bottom: 1.5rem; }
+.rig-section { margin: 0 0 2rem; }
+.rig-section > h2 { font-size: 1.3rem; margin: 0 0 0.5rem; }
+.rig-count-line { color: var(--text-muted); font-size: 0.9rem; margin: 0 0 1rem; }
+.rig-featured-card h3 { font-size: 1.05rem; margin: 0 0 0.3rem; }
+.rig-grid {
+    display: grid; gap: 1rem; align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+.rig-card {
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); padding: 1rem 1.1rem;
+}
+.rig-card h3 {
+    font-size: 1rem; margin: 0 0 0.25rem; color: var(--text);
+    overflow-wrap: anywhere;
+}
+.rig-card--preview { border-style: dashed; }
+.rig-card--preview h3 { color: var(--text-secondary); font-size: 0.95rem; }
+.rig-meta { color: var(--text-muted); font-size: 0.8rem; margin: 0 0 0.6rem; }
+.rig-specs {
+    display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 0.7rem;
+    margin: 0 0 0.6rem; font-size: 0.85rem;
+}
+.rig-specs dt { color: var(--text-muted); font-weight: 600; }
+.rig-specs dd { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.rig-workload { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--text-secondary); }
+.rig-workload strong {
+    color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.rig-workload ul { margin: 0.2rem 0 0; padding-left: 1.1rem; }
+.rig-workload li { margin: 0.1rem 0; overflow-wrap: anywhere; }
+.rig-cross {
+    margin: 0.6rem 0 0; padding-top: 0.5rem;
+    border-top: 1px dashed var(--border-light);
+    font-size: 0.8rem; color: var(--text-muted);
+}
+.rig-preview {
+    color: var(--text-muted); font-size: 0.85rem; font-style: italic;
+    margin: 0.5rem 0 0; padding-left: 0.7rem;
+    border-left: 2px solid var(--border-light);
+}
+.rig-filter-bar { margin-bottom: 0.5rem; }
+.rig-noscript { color: var(--text-muted); font-size: 0.85rem; margin: 0.25rem 0 0.75rem; }
+.rig-empty { color: var(--text-secondary); font-size: 0.9rem; margin: 0.5rem 0; }

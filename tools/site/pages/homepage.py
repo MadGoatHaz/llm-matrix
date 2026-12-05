@@ -13,13 +13,19 @@ from ..template import page_shell
 
 
 def render(subs: list[dict], schema: dict, stats: dict,
-           guides_menu: list[tuple[str, str]] | None = None) -> str:
+           guides_menu: list[tuple[str, str]] | None = None,
+           rig_count: int | None = None) -> str:
     """Render the homepage document.
 
     Args:
         subs: Real (non-template) submissions.
         schema: The parsed ``schema.json``.
         stats: Headline counts from :func:`tools.site.utils.compute_stats`.
+        guides_menu: Optional ``(label, url)`` list for the nav dropdown.
+        rig_count: The documented rig count (Wave 3A O — the
+            ``data/hardware.json`` item count; ``None`` when the dataset
+            is missing, and the card then states no number rather than
+            a stale one).
 
     Returns:
         The full ``index.html`` document.
@@ -122,6 +128,14 @@ def render(subs: list[dict], schema: dict, stats: dict,
   </div>'''
 
     # --- Related Resources (curated community links) ---
+    # Wave 3A O: the "Show Off Your AI Rig" card now points at the
+    # site's own gallery (rigs/) with the dataset's real count — the
+    # old "40+ rigs and counting" claim linked nowhere (the gallery did
+    # not exist). The thread stays referenced in the copy, and the
+    # gallery links it per-rig + in its closing CTA.
+    rigs_line = (f"{rig_count} documented rigs and counting"
+                 if rig_count is not None
+                 else "documented rigs and counting")
     related_html = f'''
   <section>
     <h2 class="section-title">{utils.icon("🔗")} Related Resources</h2>
@@ -132,11 +146,11 @@ def render(subs: list[dict], schema: dict, stats: dict,
         <p>Benchmark your LLM server. Is it fast enough for everyone? Community-driven performance testing.</p>
         <div class="guide-meta">L1Techs Thread</div>
       </a>
-      <a class="guide-card" href="https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709">
+      <a class="guide-card" href="rigs/">
         <div class="guide-icon" aria-hidden="true">🖥️</div>
-        <h3>Show Off Your AI Rig</h3>
-        <p>The community hardware showcase. What are people building? 40+ rigs and counting.</p>
-        <div class="guide-meta">L1Techs Thread</div>
+        <h3>Community Rigs Gallery</h3>
+        <p>The community hardware showcase — {rigs_line}, parsed from the "Show Off Your AI Rig" thread: GPUs, memory, and workloads.</p>
+        <div class="guide-meta">Rigs Gallery · L1Techs thread</div>
       </a>
       <a class="guide-card" href="https://forum.level1techs.com/c/high-performance-computing/deep-machine-learning-ai/155">
         <div class="guide-icon" aria-hidden="true">🤖</div>

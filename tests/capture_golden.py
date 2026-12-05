@@ -39,15 +39,20 @@ if str(ROOT) not in sys.path:
 REQUIRED_FILES = (
     "data/submissions.json",
     # Wave 3A: the Benchmarks page consumes the Crucible thread dataset
-    # (a missing file degrades its section to an honest note, but a
-    # faithful capture workspace carries it).
+    # and the Rigs gallery the "Show Off Your AI Rig" dataset (a missing
+    # file degrades its page/section to an honest note, but a faithful
+    # capture workspace carries them).
     "data/benchmarks.json",
+    "data/hardware.json",
     "tools/schema.json",
     "css/style.css",
     "js/main.js",
     # Wave 3C: the matrix page references it (client-side row builder);
     # a faithful capture workspace carries it.
     "js/matrix-rows.js",
+    # Wave 3A: the rigs page references it (gallery filter/sort layer);
+    # a faithful capture workspace carries it.
+    "js/rigs.js",
 )
 REQUIRED_DIRS = ("content",)
 

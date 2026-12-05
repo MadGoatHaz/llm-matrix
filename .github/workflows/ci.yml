@@ -184,14 +184,17 @@ jobs:
           # Authored shared assets the generator requires (must already exist).
           # js/matrix-rows.js: the Wave 3C client-side matrix row builder
           # (the matrix page references it; without it the table is empty).
-          authored = ["css/style.css", "js/main.js", "js/matrix-rows.js"]
+          # js/rigs.js: the Wave 3A gallery filter/sort layer (the rigs
+          # page references it; without it the filters are inert).
+          authored = ["css/style.css", "js/main.js", "js/matrix-rows.js",
+                      "js/rigs.js"]
           # Generated outputs the site depends on.
           generated = [
               "index.html", "matrix.html", "community.html",
               "guides.html", "about.html", "data.json",
               "recommend/index.html", "compare/index.html",
               "use-cases/index.html",
-              "benchmarks/index.html",
+              "benchmarks/index.html", "rigs/index.html",
               "submit/index.html", "api/index.html",
               "guides/index.html",
           ]

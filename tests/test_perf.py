@@ -194,7 +194,7 @@ def project_breach(current_size: int, budget: int, count: int) -> tuple[int, int
 ALL_PAGES = (
     "index.html", "matrix.html", "community.html", "guides.html",
     "about.html", "compare/index.html", "recommend/index.html",
-    "use-cases/index.html", "benchmarks/index.html",
+    "use-cases/index.html", "benchmarks/index.html", "rigs/index.html",
     "submit/index.html", "api/index.html", "changelog/index.html",
     "guides/index.html",
     "guides/quantization/index.html", "guides/file-formats/index.html",
@@ -207,15 +207,20 @@ ALL_PAGES = (
 REQUIRED_INPUTS = (
     "data/submissions.json",
     # Wave 3A: the Benchmarks page consumes the Crucible thread dataset
-    # (a missing file degrades its section to an honest note, but a
-    # faithful build workspace carries it).
+    # and the Rigs gallery consumes the "Show Off Your AI Rig" dataset
+    # (a missing file degrades its page/section to an honest note, but a
+    # faithful build workspace carries them).
     "data/benchmarks.json",
+    "data/hardware.json",
     "tools/schema.json",
     "css/style.css",
     "js/main.js",
     # Wave 3C: the matrix page references it (client-side row builder);
     # a faithful build workspace carries it.
     "js/matrix-rows.js",
+    # Wave 3A: the rigs page references it (gallery filter/sort layer);
+    # a faithful build workspace carries it.
+    "js/rigs.js",
     "content/recommend.md",
     "content/submit.md",
     "content/api.md",
@@ -290,7 +295,7 @@ class TestPerformanceBudget(unittest.TestCase):
             name: (ROOT / "js" / name).read_bytes()
             for name in ("main.js", "matrix-rows.js", "recommend.js",
                          "wizard.js", "compare.js", "commands.js",
-                         "submit.js")
+                         "submit.js", "rigs.js")
         }
         page_scripts = {
             "index.html": ["main.js"],
@@ -306,6 +311,9 @@ class TestPerformanceBudget(unittest.TestCase):
                                      "commands.js"],
             "use-cases/index.html": ["main.js"],
             "benchmarks/index.html": ["main.js"],
+            # Wave 3A O: the gallery is server-rendered; rigs.js adds the
+            # filter/sort layer on top (main.js -> rigs.js).
+            "rigs/index.html": ["main.js", "rigs.js"],
             "submit/index.html": ["main.js", "submit.js"],
             "guides/index.html": ["main.js"],
             "changelog/index.html": ["main.js"],
