@@ -102,6 +102,22 @@ jobs:
       - name: "5/5 Regenerate the site"
         run: python -m tools.site
 
+      # --- Re-baseline the golden test files (rides along in the rollup) ----
+      # The rollup re-stamps generated_at and may add real submissions, which
+      # changes the generated pages that tests/golden/ baselines (data.json,
+      # api/index.html, the matrix rows). Without re-capturing here, the NEXT
+      # CI run — any human push — fails test_generate's golden regression and
+      # the rollup looks like it broke the build. The capture mirrors the test
+      # exactly (same inputs, same generator), so the baselines stay
+      # byte-identical to what CI regenerates; the generated_at timestamp is
+      # normalized by the test, so a re-capture only ever rewrites the baseline
+      # when real content moved. The `pip install -e .` step above already
+      # provides the `markdown` content dep the capture needs for the guides /
+      # API pages. This runs with the pipeline; the commit step's staged-diff
+      # check below is what decides whether it actually reaches the repo.
+      - name: "Re-capture golden baselines"
+        run: python tests/capture_golden.py
+
       # --- Commit + push (only if something actually changed) ---------------
       - name: Commit + push updated data and site (only if changed)
         run: |

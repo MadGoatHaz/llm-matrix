@@ -191,19 +191,32 @@ class TestGoldenRegression(unittest.TestCase):
                     f"missing golden baseline tests/golden/{name}",
                 )
 
-    # The dataset's generated_at is re-stamped on every parse run (the
-    # weekly pull includes one), so data.json's bytes drift on a routine
-    # refresh even when the generator is unchanged. Normalize that single
-    # volatile timestamp on both sides before comparing; everything else
-    # stays a strict byte-for-byte check.
+    # The dataset's generated_at is re-stamped on every parse run (the weekly
+    # pull includes one), so the bytes drift on a routine refresh even when
+    # the generator is unchanged. It surfaces in TWO forms across the golden
+    # set: plain JSON (data.json) and HTML-escaped JSON embedded in the /api/
+    # page (api/index.html, where every " became &quot;). Normalize that
+    # single volatile timestamp on both sides before comparing. The quote
+    # style is captured and re-emitted, so each form keeps its own escaping
+    # and a change in how the value is escaped can never slip past the
+    # baseline. Everything else — schema_version, the API version, counts,
+    # and the per-submission data timestamps — stays a strict byte-for-byte
+    # check, which is the whole point of the golden regression.
     _GENERATED_AT_RE = re.compile(
-        r'"generated_at":\s*"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?'
-        r'(?:Z|[+-]\d{2}:\d{2})?"'
+        r'(&quot;|")generated_at\1:\s*\1'
+        r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?'
+        r'(?:Z|[+-]\d{2}:\d{2})?\1'
     )
 
     def _normalize(self, b: bytes) -> bytes:
         t = b.decode("utf-8", "replace")
-        t = self._GENERATED_AT_RE.sub('"generated_at": "TIMESTAMP"', t)
+        t = self._GENERATED_AT_RE.sub(
+            lambda m: (
+                f"{m.group(1)}generated_at{m.group(1)}: "
+                f"{m.group(1)}TIMESTAMP{m.group(1)}"
+            ),
+            t,
+        )
         return t.encode("utf-8")
 
     def test_all_outputs_match_golden_baselines(self):
