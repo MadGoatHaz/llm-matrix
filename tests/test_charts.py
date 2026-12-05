@@ -30,10 +30,12 @@ from tests.util import ROOT, load_json
 from tests.test_generate import TagChecker
 
 SVG_RE = re.compile(r"<svg[^>]*>.*?</svg>", re.DOTALL)
-# The chart palette has 14 slots (one per distinct backend in the current
-# dataset); the donut assigns each segment its own class, so no seg-N is
-# used twice.
-MAX_SEGMENTS = 14
+# The chart palette has 20 slots (audit D headroom: the dataset spans 14
+# distinct backends today, the extra 6 keep growth collision-free); the
+# donut assigns each segment its own class, so no seg-N is used twice, and
+# backends beyond the palette are folded into "Other" (backend_donut's
+# overflow guard) rather than reusing a color.
+MAX_SEGMENTS = 20
 
 
 def _svgs(text: str) -> list[str]:
@@ -226,6 +228,52 @@ class TestChartDataDriven(unittest.TestCase):
             self.assertLessEqual(
                 len(re.findall(rf"class=\"seg-{i}\"", svg)), 1,
                 f"seg-{i} used more than once")
+
+    def test_donut_overflow_guard_beyond_palette(self):
+        # Audit D: with more distinct backends than palette slots, the
+        # donut must degrade gracefully — fold the tail into a single
+        # "Other" segment — instead of the old `i % PALETTE_SIZE` cycling
+        # silently reusing colors. The chart also says so (title/desc).
+        seg_re = (r"<path class=\"seg-\d+\"|"
+                  r"<circle class=\"seg-\d+\"")
+        n = self.charts.PALETTE_SIZE + 3
+        subs = [{"backend": f"Engine{i}", "tier": "t1"} for i in range(n)]
+        svg, legend = self.charts.backend_donut(subs, self.schema)
+        # exactly PALETTE_SIZE segments — the overflow never spills past it
+        segments = len(re.findall(seg_re, svg))
+        self.assertEqual(segments, self.charts.PALETTE_SIZE)
+        # no seg class is used twice (no silent color collision)
+        for i in range(1, self.charts.PALETTE_SIZE + 1):
+            self.assertLessEqual(
+                len(re.findall(rf"class=\"seg-{i}\"", svg)), 1,
+                f"seg-{i} used more than once under overflow")
+        # the tail is folded into "Other" and the total is preserved
+        self.assertIn(">Other ", legend)
+        self.assertIn(f">{n}</text>", svg)  # donut center total
+        # the chart warns about the grouping (title and desc)
+        self.assertIn("grouped", svg)
+        self.assertIn("Other", svg)
+        # a literal "Other" backend merges into the same bucket (no dupes)
+        subs_other = subs + [{"backend": "Other", "tier": "t1"}]
+        svg2, legend2 = self.charts.backend_donut(subs_other, self.schema)
+        self.assertEqual(len(re.findall(seg_re, svg2)),
+                         self.charts.PALETTE_SIZE)
+        self.assertEqual(len(re.findall(r">Other ", legend2)), 1)
+
+    def test_donut_at_palette_size_does_not_group(self):
+        # Exactly PALETTE_SIZE distinct backends fit the palette: no
+        # "Other" bucket, every backend keeps its own segment + swatch.
+        subs = [{"backend": f"Engine{i}", "tier": "t1"}
+                for i in range(self.charts.PALETTE_SIZE)]
+        svg, legend = self.charts.backend_donut(subs, self.schema)
+        segments = len(re.findall(r"<path class=\"seg-\d+\"|"
+                                  r"<circle class=\"seg-\d+\"", svg))
+        self.assertEqual(segments, self.charts.PALETTE_SIZE)
+        self.assertNotIn(">Other ", legend)
+        for i in range(self.charts.PALETTE_SIZE):
+            self.assertIn(f">Engine{i} ", legend)
+        # no grouping warning in a chart that fits the palette
+        self.assertNotIn("grouped", svg)
 
     # --- scatter: one point per submission with a parseable size -----------
     def test_scatter_point_count_matches_parseable_sizes(self):

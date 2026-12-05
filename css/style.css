@@ -25,12 +25,14 @@
     --purple: #a78bfa;
     --cyan: #06b6d4;
     --pink: #ec4899;
-    /* P4-1 chart palette: the SVG chart classes (.seg-1…14, .swatch-1…14,
+    /* P4-1 chart palette: the SVG chart classes (.seg-1…20, .swatch-1…20,
        .bar, .dot) resolve to these, so the inline SVGs stay theme-driven
        (no inline color values) and new data picks up the theme for free.
-       Fourteen slots so the backend donut can show every distinct engine
-       (the dataset now spans 14 backends — the 8th+ slots cover the
-       long tail of one-off engines without reusing a color). */
+       Twenty slots (audit D headroom): the dataset spans 14 backends
+       today; slots 15-20 are darker/muted variants that keep the donut
+       collision-free as the one-off-engine tail grows. backend_donut folds
+       any overflow past slot 20 into an "Other" segment — a color is never
+       silently reused. */
     --chart-1: var(--accent);
     --chart-2: var(--cyan);
     --chart-3: var(--purple);
@@ -45,6 +47,12 @@
     --chart-12: #d946ef;  /* fuchsia */
     --chart-13: #eab308;  /* yellow */
     --chart-14: #f43f5e;  /* rose */
+    --chart-15: #0369a1;  /* dark sky */
+    --chart-16: #047857;  /* dark emerald */
+    --chart-17: #7c3aed;  /* violet */
+    --chart-18: #64748b;  /* slate */
+    --chart-19: #92400e;  /* dark amber */
+    --chart-20: #a21caf;  /* dark fuchsia */
 
     --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
     --font-mono: 'SF Mono', 'Fira Code', 'JetBrains Mono', monospace;
@@ -1530,11 +1538,19 @@ body.cmd-open { overflow: hidden; }
 .chart-svg .seg-12 { fill: var(--chart-12); }
 .chart-svg .seg-13 { fill: var(--chart-13); }
 .chart-svg .seg-14 { fill: var(--chart-14); }
+.chart-svg .seg-15 { fill: var(--chart-15); }
+.chart-svg .seg-16 { fill: var(--chart-16); }
+.chart-svg .seg-17 { fill: var(--chart-17); }
+.chart-svg .seg-18 { fill: var(--chart-18); }
+.chart-svg .seg-19 { fill: var(--chart-19); }
+.chart-svg .seg-20 { fill: var(--chart-20); }
 .chart-svg .seg-1, .chart-svg .seg-2, .chart-svg .seg-3,
 .chart-svg .seg-4, .chart-svg .seg-5, .chart-svg .seg-6,
 .chart-svg .seg-7, .chart-svg .seg-8, .chart-svg .seg-9,
 .chart-svg .seg-10, .chart-svg .seg-11, .chart-svg .seg-12,
-.chart-svg .seg-13, .chart-svg .seg-14 { cursor: default; }
+.chart-svg .seg-13, .chart-svg .seg-14, .chart-svg .seg-15,
+.chart-svg .seg-16, .chart-svg .seg-17, .chart-svg .seg-18,
+.chart-svg .seg-19, .chart-svg .seg-20 { cursor: default; }
 .chart-svg .dot { fill: var(--chart-2); stroke: var(--bg); stroke-width: 1.5; opacity: 0.9; }
 .chart-svg .dot:hover { opacity: 1; }
 .chart-svg .donut-center-value { fill: var(--text); font-size: 30px; font-weight: 700; font-family: var(--font-sans); }
@@ -1555,6 +1571,12 @@ body.cmd-open { overflow: hidden; }
 .chart-svg circle.seg-12 { fill: none; stroke: var(--chart-12); }
 .chart-svg circle.seg-13 { fill: none; stroke: var(--chart-13); }
 .chart-svg circle.seg-14 { fill: none; stroke: var(--chart-14); }
+.chart-svg circle.seg-15 { fill: none; stroke: var(--chart-15); }
+.chart-svg circle.seg-16 { fill: none; stroke: var(--chart-16); }
+.chart-svg circle.seg-17 { fill: none; stroke: var(--chart-17); }
+.chart-svg circle.seg-18 { fill: none; stroke: var(--chart-18); }
+.chart-svg circle.seg-19 { fill: none; stroke: var(--chart-19); }
+.chart-svg circle.seg-20 { fill: none; stroke: var(--chart-20); }
 
 /* HTML legend (real text — screen-reader and keyboard friendly). */
 .chart-legend {
@@ -1589,6 +1611,12 @@ body.cmd-open { overflow: hidden; }
 .swatch-12 { background: var(--chart-12); }
 .swatch-13 { background: var(--chart-13); }
 .swatch-14 { background: var(--chart-14); }
+.swatch-15 { background: var(--chart-15); }
+.swatch-16 { background: var(--chart-16); }
+.swatch-17 { background: var(--chart-17); }
+.swatch-18 { background: var(--chart-18); }
+.swatch-19 { background: var(--chart-19); }
+.swatch-20 { background: var(--chart-20); }
 
 /* === ADVANCED FILTERS (P4-2) === */
 

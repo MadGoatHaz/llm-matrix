@@ -24,10 +24,14 @@ import math
 
 from . import utils
 
-#: Color-slot classes (resolved to --chart-1..14 in css/style.css). The
-#: dataset spans 14 distinct backends, so the donut assigns every segment
-#: its own class (no cycling) — see the palette comment in style.css.
-PALETTE_SIZE = 14
+#: Color-slot classes (resolved to --chart-1..20 in css/style.css). The
+#: dataset spans 14 distinct backends; the palette carries 20 slots so
+#: growth does not immediately force reuse. The donut assigns every
+#: segment its own class (no cycling); if the dataset ever exceeds
+#: PALETTE_SIZE backends, :func:`backend_donut` folds the tail into a
+#: single "Other" segment instead of silently colliding colors — see the
+#: palette comment in style.css.
+PALETTE_SIZE = 20
 
 
 def _esc(v) -> str:
@@ -193,15 +197,41 @@ def backend_donut(subs: list[dict], schema: dict,
     ordered = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0].lower()))
     total = sum(counts.values())
 
+    # Overflow guard (audit Enhancement D): the palette has PALETTE_SIZE
+    # slots. Once the dataset grows past them, the old ``i % PALETTE_SIZE``
+    # cycling would silently reuse colors (two different backends, one
+    # color). Instead, keep the largest PALETTE_SIZE - 1 non-"Other"
+    # backends and fold every remaining backend — plus any literal "Other"
+    # bucket, which is long-tail by definition — into a single "Other"
+    # segment that takes the final slot. The chart degrades gracefully and
+    # says so in its title/desc; no color is ever reused.
+    grouped_names: list[str] = []
+    if len(ordered) > PALETTE_SIZE:
+        keep = [(b, c) for b, c in ordered if b != "Other"]
+        head = keep[:PALETTE_SIZE - 1]
+        tail = keep[PALETTE_SIZE - 1:]
+        grouped_names = [b for b, _ in tail]
+        other_total = (sum(c for _, c in tail)
+                       + sum(c for b, c in ordered if b == "Other"))
+        ordered = head + [("Other", other_total)]
+
     W, H = 320, 320
     cx, cy, r_out, r_in = W / 2, H / 2, 128, 78
 
     title = (f"Backend usage: {total} submissions across "
              f"{len(ordered)} backends")
+    if grouped_names:
+        title += (f" — {len(grouped_names)} backends beyond the "
+                  f"{PALETTE_SIZE}-slot palette were grouped into "
+                  f"\"Other\"")
     desc = ("Donut chart of submissions per inference backend. "
             + "; ".join(f"{b}: {c} ({c / total * 100:.0f}%)"
                         for b, c in ordered) if total else
             "No submissions with a backend yet.")
+    if grouped_names:
+        desc += (f" Note: {len(grouped_names)} backend(s) beyond the "
+                 f"{PALETTE_SIZE}-slot palette are grouped into "
+                 f"\"Other\": " + ", ".join(grouped_names) + ".")
 
     parts = [_svg_open(prefix, title, desc, f"0 0 {W} {H}")]
 
