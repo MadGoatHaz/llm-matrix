@@ -1,6 +1,6 @@
 {
   "version": "1.4",
-  "generated_at": "2026-12-05T11:25:10.557944",
+  "generated_at": "2026-12-05T11:55:00.695783",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_submissions": 66,
@@ -48,13 +48,13 @@
         "kv_cache": "FP16"
       },
       "performance": {
-        "decode_tps": "120t/s code, 70t/s chat",
+        "decode_tps": "120",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": ""
       },
       "engine_mode": "",
-      "notes": "magiccodingman/vllm-radiance, with adaptive MTP = 8 In truth, I could\u2019ve used any of the Swift options, I just went for uncensored because I occasionally have to track down DoS attacks on my forum and that sort of thing makes standard Qwen-based models nervy. Swift is the only fine-tune I\u2019ve encountered that\u2019s a straight upgrade on the original model with no catches or caveats. It just works, and it does what it says on the tin.",
+      "notes": "magiccodingman/vllm-radiance, with adaptive MTP = 8 In truth, I could\u2019ve used any of the Swift options, I just went for uncensored because I occasionally have to track down DoS attacks on my forum and that sort of thing makes standard Qwen-based models nervy. Swift is the only fine-tune I\u2019ve encountered that\u2019s a straight upgrade on the original model with no catches or caveats. It just works, and it does what it says on the tin. speed detail: 120t/s code, 70t/s chat",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -1118,13 +1118,13 @@
         "kv_cache": "FP16"
       },
       "performance": {
-        "decode_tps": "~50t/s chat",
+        "decode_tps": "50",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": "~600w"
       },
       "engine_mode": "",
-      "notes": "",
+      "notes": "speed detail: ~50t/s chat",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -1689,8 +1689,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "131 t/s generation, 2762 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "131",
+        "prefill_tps": "2762",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -1740,8 +1740,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "123 t/s generation, 2412 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "123",
+        "prefill_tps": "2412",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -1791,8 +1791,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "73 t/s generation, 2278 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "73",
+        "prefill_tps": "2278",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -1842,7 +1842,7 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "51 t/s generation",
+        "decode_tps": "51",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": ""
@@ -1893,8 +1893,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "27 t/s generation, 441 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "27",
+        "prefill_tps": "441",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -1944,8 +1944,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "12 t/s generation (warm), 12 t/s prompt, 5 t/s first cold prompt",
-        "prefill_tps": "",
+        "decode_tps": "12",
+        "prefill_tps": "12",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -1995,8 +1995,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "89 t/s generation, 858 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "89",
+        "prefill_tps": "858",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2046,8 +2046,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "77 t/s generation, 783 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "77",
+        "prefill_tps": "783",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2097,8 +2097,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "68 t/s generation, 586 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "68",
+        "prefill_tps": "586",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2148,8 +2148,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "57 t/s generation, 678 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "57",
+        "prefill_tps": "678",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2199,7 +2199,7 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "23 t/s generation",
+        "decode_tps": "23",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": ""
@@ -2250,8 +2250,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "17 t/s generation, 134 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "17",
+        "prefill_tps": "134",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2301,8 +2301,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "17 t/s generation (warm, 15.5-18), 14 t/s prompt, 10 t/s first cold prompt",
-        "prefill_tps": "",
+        "decode_tps": "17",
+        "prefill_tps": "14",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2352,8 +2352,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "Pre-fill: ~2,200 tok/s. Eval ~75-80 tok/s",
-        "prefill_tps": "",
+        "decode_tps": "75",
+        "prefill_tps": "2200",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2403,8 +2403,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "Pre-fill: ~1,300 tok/s. Eval ~40-45 tok/s",
-        "prefill_tps": "",
+        "decode_tps": "40",
+        "prefill_tps": "1300",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2454,8 +2454,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "Pre-fill: ~2,500 - 3,000 tok/s. Eval ~85-90 tok/s",
-        "prefill_tps": "",
+        "decode_tps": "85",
+        "prefill_tps": "2500",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2555,8 +2555,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "Pre-fill 60-62 tok/s. Evaluation 12-14 tok/s",
-        "prefill_tps": "",
+        "decode_tps": "12",
+        "prefill_tps": "60",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2606,8 +2606,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "221 t/s generation, 4718 t/s prompt",
-        "prefill_tps": "",
+        "decode_tps": "221",
+        "prefill_tps": "4718",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -2657,7 +2657,7 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "240 t/s generation",
+        "decode_tps": "240",
         "prefill_tps": "",
         "ttft_cold": "",
         "power_w": ""
@@ -2993,8 +2993,8 @@
         "kv_cache": ""
       },
       "performance": {
-        "decode_tps": "11 tok/s (32 tok/s prompt processing)",
-        "prefill_tps": "",
+        "decode_tps": "11",
+        "prefill_tps": "32",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -3105,7 +3105,7 @@
       },
       "performance": {
         "decode_tps": "65",
-        "prefill_tps": "",
+        "prefill_tps": "430",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -3214,7 +3214,7 @@
       },
       "performance": {
         "decode_tps": "94",
-        "prefill_tps": "",
+        "prefill_tps": "2550",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -3265,7 +3265,7 @@
       },
       "performance": {
         "decode_tps": "124",
-        "prefill_tps": "",
+        "prefill_tps": "3030",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -3316,7 +3316,7 @@
       },
       "performance": {
         "decode_tps": "151",
-        "prefill_tps": "",
+        "prefill_tps": "3490",
         "ttft_cold": "",
         "power_w": ""
       },
@@ -3367,7 +3367,7 @@
       },
       "performance": {
         "decode_tps": "157",
-        "prefill_tps": "",
+        "prefill_tps": "3500",
         "ttft_cold": "",
         "power_w": ""
       },

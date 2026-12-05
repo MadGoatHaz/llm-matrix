@@ -734,8 +734,12 @@ class TestSpeedSplit(unittest.TestCase):
         # decode figure and any separately reported prefill is preserved.
         self.assertEqual(self.parse.split_speed("30 t/s", ""), ("", "30 t/s"))
         self.assertEqual(self.parse.split_speed("~20-30 t/s", ""), ("", "~20-30 t/s"))
+        # Wave 1A override: "code"/"chat" ARE workload-context decode labels
+        # (the f41n/post-5 shape), so this string now decomposes — the first
+        # context figure (code, 120) fills decode_tps and the verbatim string
+        # is preserved in the notes via speed_context_note.
         self.assertEqual(self.parse.split_speed("120t/s code, 70t/s chat", ""),
-                         ("", "120t/s code, 70t/s chat"))
+                         ("", "120"))
         self.assertEqual(self.parse.split_speed("68-92", "1200@0ctx"),
                          ("1200@0ctx", "68-92"))
 
@@ -749,6 +753,144 @@ class TestSpeedSplit(unittest.TestCase):
         self.assertEqual(self.parse.split_speed("", "120"), ("120", ""))
         self.assertEqual(self.parse.split_speed("[Prefill tok/s (if measured)]", ""),
                          ("", ""))
+
+
+class TestSpeedLabelDecomposition(unittest.TestCase):
+    """Wave 1A: label-aware speed decomposition. The audit found 18/66
+    submissions carrying multi-value speed strings ("131 t/s generation,
+    2762 t/s prompt") whose second figure was lost — the Speed column
+    rendered the raw string and the decode ranking saw a corrupt value.
+    Every live shape in the dataset must now split."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def test_generation_prompt_labels(self):
+        # The f41n shape (posts 42/47): "N t/s generation, M t/s prompt".
+        self.assertEqual(
+            self.parse.split_speed("131 t/s generation, 2762 t/s prompt", ""),
+            ("2762", "131"))
+        self.assertEqual(
+            self.parse.split_speed("84 t/s generation, 1722 t/s prompt", ""),
+            ("1722", "84"))
+        # Generation-only: decode fills, prefill stays empty.
+        self.assertEqual(self.parse.split_speed("51 t/s generation", ""),
+                         ("", "51"))
+        self.assertEqual(self.parse.split_speed("240 t/s generation", ""),
+                         ("", "240"))
+
+    def test_generation_with_parenthetical_variants(self):
+        # Post 42's warm/cold variants: the FIRST generation figure is the
+        # decode, the FIRST prompt figure the prefill; later cold-start
+        # figures stay in the verbatim string (raw block / forum post).
+        self.assertEqual(
+            self.parse.split_speed(
+                "12 t/s generation (warm), 12 t/s prompt, "
+                "5 t/s first cold prompt", ""),
+            ("12", "12"))
+        self.assertEqual(
+            self.parse.split_speed(
+                "17 t/s generation (warm, 15.5-18), 14 t/s prompt, "
+                "10 t/s first cold prompt", ""),
+            ("14", "17"))
+
+    def test_bare_pp_tg_thousands(self):
+        # Task shapes: bare multi-digit pp ("3000 pp") AND the Phase-1
+        # comma-thousands form ("3,000 pp") — both strip to a plain number.
+        self.assertEqual(
+            self.parse.split_speed("170 tok/s tg / 3000 pp at 4K", ""),
+            ("3000", "170"))
+        self.assertEqual(
+            self.parse.split_speed("~170 tok/s tg / ~3,000 pp at 4K", ""),
+            ("3000", "170"))
+
+    def test_code_chat_context_labels(self):
+        # Workload-context decode figures: the first context figure fills
+        # decode_tps (post 5: code 120, chat 70 -> 120).
+        self.assertEqual(self.parse.split_speed("120t/s code, 70t/s chat", ""),
+                         ("", "120"))
+        self.assertEqual(self.parse.split_speed("~50t/s chat", ""), ("", "50"))
+        self.assertEqual(self.parse.split_speed("120 t/s coding, 70 t/s chat", ""),
+                         ("", "120"))
+        # Label-first context forms.
+        self.assertEqual(self.parse.split_speed("code: 120, chat: 70", ""),
+                         ("", "120"))
+
+    def test_context_labels_never_fire_on_prose(self):
+        # Post 54's "synthetic code generation" range and post 62's "Claude
+        # Code lanes" are prose mentions — no figure is adjacent to the
+        # label, so the whole string stays the decode figure.
+        for value in (
+            "~110-142 tok/s measured on synthetic code generation "
+            "through 64K context, not a general workload average",
+            "65.5 tok/s weighted-avg decode in live agent use (10 requests, "
+            "65-100k ctx, range 55-74); multi-agent fan-out (2-3 concurrent "
+            "Claude Code lanes): 41-45 tok/s weighted per lane",
+        ):
+            with self.subTest(value=value[:40]):
+                self.assertEqual(self.parse.split_speed(value, ""),
+                                 ("", value))
+
+    def test_prefill_eval_labels(self):
+        # Post 46's mattlach shape: "Pre-fill: ~2,200 tok/s. Eval ~75-80".
+        self.assertEqual(
+            self.parse.split_speed("Pre-fill: ~2,200 tok/s. Eval ~75-80 tok/s", ""),
+            ("2200", "75"))
+        self.assertEqual(
+            self.parse.split_speed("Pre-fill 60-62 tok/s. Evaluation 12-14 tok/s", ""),
+            ("60", "12"))
+
+    def test_prompt_processing_parenthetical(self):
+        # Post 61: the labeled figure is the prefill; the remaining
+        # UNIT-bearing figure ("11 tok/s") is the decode — the historic
+        # "single unlabeled figure is decode" rule, unit-guarded.
+        self.assertEqual(
+            self.parse.split_speed("11 tok/s (32 tok/s prompt processing)", ""),
+            ("32", "11"))
+
+    def test_prompt_read_and_plus_prefill(self):
+        # Post 75's "prompt read ~2,550 tok/s" (leading phrase label) and
+        # post 68's "430+ tok/s prefill" (the "+" between figure and unit).
+        self.assertEqual(
+            self.parse.split_speed(
+                "~94 tok/s decode (82–100 by prompt, MTP drafting); "
+                "prompt read ~2,550 tok/s at 32K, ~3,080 tok/s at 110K", ""),
+            ("2550", "94"))
+        self.assertEqual(
+            self.parse.split_speed(
+                "~30-65 tok/s decode, ~290-430+ tok/s prefill, "
+                "dependent on task", ""),
+            ("430", "65"))
+
+    def test_existing_prefill_still_preserved_without_labels(self):
+        # The no-label path is untouched: separately reported prefill fields
+        # survive verbatim.
+        self.assertEqual(self.parse.split_speed("60 tok/s", "1160 tok/s"),
+                         ("1160 tok/s", "60 tok/s"))
+
+    def test_speed_context_note(self):
+        # The workload nuance survives client-side only via the notes: the
+        # note fires for label-adjacent context figures, never for prose.
+        note = self.parse.speed_context_note("120t/s code, 70t/s chat")
+        self.assertEqual(note, "speed detail: 120t/s code, 70t/s chat")
+        self.assertEqual(self.parse.speed_context_note("~50t/s chat"),
+                         "speed detail: ~50t/s chat")
+        self.assertEqual(
+            self.parse.speed_context_note(
+                "~110-142 tok/s measured on synthetic code generation "
+                "through 64K context"),
+            "")
+        self.assertEqual(
+            self.parse.speed_context_note(
+                "65.5 tok/s weighted-avg decode (2-3 concurrent Claude Code "
+                "lanes): 41-45 tok/s"),
+            "")
+        # Generation/prompt strings carry no workload context — no note.
+        self.assertEqual(
+            self.parse.speed_context_note("131 t/s generation, 2762 t/s prompt"),
+            "")
+        self.assertEqual(self.parse.speed_context_note(""), "")
 
 
 class TestOsDriverEmission(unittest.TestCase):

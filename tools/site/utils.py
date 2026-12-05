@@ -856,27 +856,85 @@ def parse_speed(value: Any) -> float | None:
 #   "54.4 tps decode / 215 tok/s prefill"
 #   "~170 tok/s tg / ~3,000 pp at 4K"  (trailing tg/pp abbreviations with
 #                                        comma-separated thousands — post 36)
+#   "131 t/s generation, 2762 t/s prompt" (generation/prompt labels — the
+#                                        f41n shape, 15 live entries)
+#   "Pre-fill: ~2,200 tok/s. Eval ~75-80 tok/s" (pre-fill/eval labels)
+#   "11 tok/s (32 tok/s prompt processing)" (labeled prefill + bare decode)
+#   "120t/s code, 70t/s chat"          (workload-context decode labels)
 # ---------------------------------------------------------------------------
 
-_NUM = r"(\d+(?:\.\d+)?)"
+#: Comma-thousands-aware figure ("3,000 pp", "prompt read ~2,550 tok/s").
+#: The comma form REQUIRES an actual comma group; bare figures keep the
+#: plain form, so "1234.5" never truncates to "123".
+_NUMV = r"((?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?))"
 # Optional speed unit ("120t/s", "54.4 tps", "200t/s+", or bare "128") — the
 # unit is not required, so "99-128 decode" (a range, no unit) still splits.
 _SPEED_UNIT = r"\s*(?:(?:t(?:ok)?/s|tps|tokens?/(?:sec|second)s?)\+?)?"
+# A "+" between the figure and its unit ("~290-430+ tok/s prefill", post 68).
+_PLUS = r"\+?"
 
-#: Label-first figures.
-_PP_RE = re.compile(r"\bpp\b\s*[:=]?\s*" + _NUM, re.IGNORECASE)
-_TG_RE = re.compile(r"\btg\b\s*[:=]?\s*" + _NUM, re.IGNORECASE)
-_PREFILL_RE = re.compile(r"\bprefill\b\s*[:=]?\s*" + _NUM, re.IGNORECASE)
-_DECODE_RE = re.compile(r"\bdecode\b\s*[:=]?\s*" + _NUM, re.IGNORECASE)
+#: Label-first figures. The vocabulary covers the free-text forms:
+#: prefill/pre-fill/prompt ("prompt read ~2,550"), decode/eval/evaluation/
+#: generation/gen — each with an optional colon/equals and a leading "~".
+_PP_RE = re.compile(r"\bpp\b\s*[:=]?\s*~?\s*" + _NUMV, re.IGNORECASE)
+_TG_RE = re.compile(r"\btg\b\s*[:=]?\s*~?\s*" + _NUMV, re.IGNORECASE)
+_PREFILL_RE = re.compile(
+    r"\b(?:pre-?fill|prompt(?:\s+read)?)\b\s*[:=]?\s*~?\s*" + _NUMV,
+    re.IGNORECASE)
+_DECODE_RE = re.compile(
+    r"\b(?:decode|eval(?:uation|uate|s)?|generation|gen)\b\s*[:=]?\s*~?\s*"
+    + _NUMV, re.IGNORECASE)
 #: Label-trailing figures ("120 t/s prefill", "54.4 tps decode", "200t/s+ decode").
-_PREFILL_TAIL_RE = re.compile(_NUM + _SPEED_UNIT + r"\s+prefill\b", re.IGNORECASE)
-_DECODE_TAIL_RE = re.compile(_NUM + _SPEED_UNIT + r"\s+decode\b", re.IGNORECASE)
+_PREFILL_TAIL_RE = re.compile(
+    _NUMV + _PLUS + _SPEED_UNIT + r"\s+(?:pre-?fill|prompt)\b", re.IGNORECASE)
+_DECODE_TAIL_RE = re.compile(
+    _NUMV + _PLUS + _SPEED_UNIT
+    + r"\s+(?:decode|generation|gen|eval(?:uation|uate|s)?)\b", re.IGNORECASE)
 #: Label-trailing ABBREVIATIONS (llama.cpp bench style — post 36's shape:
-#: "~170 tok/s tg / ~3,000 pp at 4K, ~150 tg / ..."). The pp figure may
-#: carry comma-separated thousands ("3,000"); the comma is stripped from
-#: the returned value so parse_speed reads it as a plain number.
-_PP_TAIL_RE = re.compile(r"(\d{1,3}(?:,\d{3})*)\s+pp\b", re.IGNORECASE)
-_TG_TAIL_RE = re.compile(_NUM + _SPEED_UNIT + r"\s+tg\b", re.IGNORECASE)
+#: "~170 tok/s tg / ~3,000 pp at 4K, ~150 tg / ~3,950 pp at 180K, ...").
+#: The pp figure may carry comma-separated thousands ("3,000") or be a bare
+#: multi-digit figure ("3000 pp"); the comma is stripped from the returned
+#: value so parse_speed reads it as a plain number.
+_PP_TAIL_RE = re.compile(_NUMV + r"\s+pp\b", re.IGNORECASE)
+_TG_TAIL_RE = re.compile(_NUMV + _PLUS + _SPEED_UNIT + r"\s+tg\b", re.IGNORECASE)
+#: Workload-context decode labels: a figure measured in a specific workload
+#: ("120t/s code, 70t/s chat") rather than the generic decode. These ARE
+#: decode speeds — when no explicit decode/generation label is present, the
+#: first context figure fills decode_tps and the verbatim string is folded
+#: into the submission's notes (see speed_context_note) so the workload
+#: nuance survives client-side.
+_CODE_LEAD_RE = re.compile(
+    r"\b(?:code|coding)\b\s*[:=]?\s*~?\s*" + _NUMV, re.IGNORECASE)
+_CHAT_LEAD_RE = re.compile(
+    r"\bchat\b\s*[:=]?\s*~?\s*" + _NUMV, re.IGNORECASE)
+_CODE_TAIL_RE = re.compile(
+    _NUMV + _PLUS + _SPEED_UNIT + r"\s+(?:code|coding)\b", re.IGNORECASE)
+_CHAT_TAIL_RE = re.compile(
+    _NUMV + _PLUS + _SPEED_UNIT + r"\s+chat\b", re.IGNORECASE)
+#: Unit-bearing figures (for the prefill-only "bare decode" recovery —
+#: "11 tok/s (32 tok/s prompt processing)": once the labeled prefill figure
+#: is taken, a remaining UNIT-bearing figure is the decode measurement).
+_UNIT_FIGURE_RE = re.compile(
+    _NUMV + r"\s*(?:t(?:ok)?/s|tps|tokens?/(?:sec|second)s?)", re.IGNORECASE)
+
+
+def _speed_value(match):
+    """A captured figure with comma-thousands stripped ("2,550" -> "2550")."""
+    return match.group(1).replace(",", "")
+
+
+def _unlabeled_unit_figure(s, pre_match):
+    """The first unit-bearing figure OUTSIDE the prefill match, or "".
+
+    Post 61's shape: "11 tok/s (32 tok/s prompt processing)" — the labeled
+    figure is the prefill; the remaining unit-bearing figure is the decode
+    measurement (the historic "single unlabeled figure is decode" rule).
+    Unit-bearing only, so a bare prose figure ("batch 4") never leaks in.
+    """
+    for m in _UNIT_FIGURE_RE.finditer(s):
+        if not (pre_match.start() <= m.start() < pre_match.end()):
+            return _speed_value(m)
+    return ""
 
 
 def split_speed(raw: Any, existing_prefill: str = "") -> tuple[str, str]:
@@ -887,7 +945,13 @@ def split_speed(raw: Any, existing_prefill: str = "") -> tuple[str, str]:
     * both a prefill and a decode figure present -> each fills its own field;
     * only one labeled figure present -> it fills its own field, the other
       keeps ``existing_prefill`` / stays empty (a lone "PP 120 t/s" is NOT a
-      decode measurement);
+      decode measurement) — EXCEPT a prefill-only string, where a remaining
+      unit-bearing figure is taken as the decode ("11 tok/s (32 tok/s
+      prompt processing)");
+    * workload-context figures (code/coding/chat) count as decode when no
+      explicit decode label is present — the first one wins ("120t/s code,
+      70t/s chat" -> decode 120; the verbatim string goes to the notes via
+      speed_context_note);
     * no labels at all -> the whole string is the decode figure (the
       historic behavior) and ``existing_prefill`` is preserved;
     * empty / placeholder input -> both fields empty.
@@ -896,29 +960,65 @@ def split_speed(raw: Any, existing_prefill: str = "") -> tuple[str, str]:
     prefill0 = str(existing_prefill or "").strip()
     if not s:
         return prefill0, ""
+    # 1. llama.cpp-style leading pp/tg — the most explicit convention first.
     pp = _PP_RE.search(s)
     tg = _TG_RE.search(s)
     if pp and tg:
-        return pp.group(1), tg.group(1)
+        return _speed_value(pp), _speed_value(tg)
     if pp:
-        return pp.group(1), ""
+        return _speed_value(pp), ""
     if tg:
-        return prefill0, tg.group(1)
-    # Label-trailing figures — including the tg/pp abbreviations (post 36's
-    # shape). Comma-separated thousands ("3,000") are stripped so the value
-    # parses as a plain number downstream.
+        return prefill0, _speed_value(tg)
+    # 2. Every other labeled figure: prefill family, then decode family,
+    #    then workload-context figures (only when no explicit decode label
+    #    is present — an explicit label always wins the decode slot).
     pre = (_PREFILL_RE.search(s) or _PP_TAIL_RE.search(s)
            or _PREFILL_TAIL_RE.search(s))
     dec = (_DECODE_RE.search(s) or _TG_TAIL_RE.search(s)
            or _DECODE_TAIL_RE.search(s))
+    ctx = None
+    if dec is None:
+        ctx = (_CODE_LEAD_RE.search(s) or _CODE_TAIL_RE.search(s)
+               or _CHAT_LEAD_RE.search(s) or _CHAT_TAIL_RE.search(s))
     if pre and dec:
-        return (pre.group(1).replace(",", ""),
-                dec.group(1).replace(",", ""))
+        return _speed_value(pre), _speed_value(dec)
+    if pre and ctx:
+        return _speed_value(pre), _speed_value(ctx)
     if pre:
-        return pre.group(1).replace(",", ""), ""
+        # Prefill-only: a remaining unit-bearing figure is the decode.
+        return _speed_value(pre), _unlabeled_unit_figure(s, pre)
     if dec:
-        return prefill0, dec.group(1).replace(",", "")
+        return prefill0, _speed_value(dec)
+    if ctx:
+        return prefill0, _speed_value(ctx)
+    # 3. No labels at all -> the whole string is the decode figure (the
+    #    historic behavior) and existing_prefill is preserved.
     return prefill0, s
+
+
+#: The workload-context label regexes, for the notes folding.
+_CONTEXT_LABEL_RES = (_CODE_LEAD_RE, _CODE_TAIL_RE,
+                      _CHAT_LEAD_RE, _CHAT_TAIL_RE)
+
+
+def speed_context_note(raw: Any) -> str:
+    """Notes fragment preserving a workload-context speed string, or "".
+
+    When a speed string labels its decode figures by workload ("120t/s
+    code, 70t/s chat"), split_speed keeps the first context figure in
+    decode_tps; the workload nuance would otherwise be lost client-side
+    (the raw block is dropped by trim_for_client). This returns the verbatim
+    string prefixed for the notes — "speed detail: 120t/s code, 70t/s chat"
+    — when, and ONLY when, a context label sits adjacent to a figure. Prose
+    that merely mentions "code" ("synthetic code generation", "Claude Code
+    lanes") never fires: the label must be next to a number.
+    """
+    s = clean_value(raw)
+    if not s:
+        return ""
+    if any(rx.search(s) for rx in _CONTEXT_LABEL_RES):
+        return f"speed detail: {s}"
+    return ""
 
 
 # ---------------------------------------------------------------------------

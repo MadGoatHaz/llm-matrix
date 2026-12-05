@@ -78,6 +78,7 @@ from tools.site.utils import (  # noqa: E402
     clean_sentinel,
     is_placeholder,
     scrub_placeholders,
+    speed_context_note,
     split_backend,
     split_speed,
 )
@@ -1245,10 +1246,21 @@ def main():
             # carrying BOTH a prefill and a decode figure ("PP 120t/s, TG
             # 2.5 t/s") is split so the prompt-processing number never lands
             # in decode_tps and corrupts the "fastest setups" ranking.
+            throughput_raw = clean_field(sub["data"].get("throughput_tps", ""))
             prefill, decode = split_speed(
-                clean_field(sub["data"].get("throughput_tps", "")),
+                throughput_raw,
                 clean_field(sub["data"].get("prefill_tps", "")),
             )
+
+            # Wave 1A: workload-context speed detail. When the speed string
+            # labels its decode figures by workload ("120t/s code, 70t/s
+            # chat"), the decomposition keeps the first context figure in
+            # decode_tps; the verbatim string goes to notes so the workload
+            # nuance survives client-side (the raw block is dropped by
+            # trim_for_client).
+            speed_note = speed_context_note(throughput_raw)
+            if speed_note:
+                notes = f"{notes} {speed_note}" if notes else speed_note
 
             entry = {
                 "id": f"post_{post_num}_{username.lower()}_{i}",
