@@ -173,6 +173,13 @@ function estimateVramGb(sub, tiers) {
 window.parseSpeed = parseSpeed;
 window.parseContext = parseContext;
 window.estimateVramGb = estimateVramGb;
+// P0 FIX 4: the community forum thread — the JS-side shared source (the
+// generator's utils.FORUM_THREAD is the origin). commands.js deep-links a
+// submission's community post (THREAD#post-<post_id>) for the
+// no-template-backend and captured-config fallbacks; the detail panel uses
+// the same constant.
+var FORUM_THREAD = 'https://forum.level1techs.com/t/256443';
+window.FORUM_THREAD = FORUM_THREAD;
 
 // P4-2 sort coordination: shared between initSorting (column headers) and
 // initFilters (the sort dropdown). Clicking a column header while a
@@ -920,7 +927,8 @@ function initDetailPanel() {
     const body = panel.querySelector('.detail-body');
     const title = document.getElementById('detail-title');
     const closeBtn = document.getElementById('detail-close');
-    const FORUM_THREAD = 'https://forum.level1techs.com/t/256443';
+    // P0 FIX 4: FORUM_THREAD is the shared top-level constant (window-
+    // bound); the detail panel deep-links per post with it.
 
     let openId = null;
     let lastFocused = null;

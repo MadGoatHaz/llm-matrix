@@ -1379,6 +1379,12 @@ body.cmd-open { overflow: hidden; }
 .cmd-tips li { margin-bottom: 0.25rem; }
 .cmd-steps ol { margin: 0 0 0 1.25rem; color: var(--text-secondary); font-size: 0.9rem; }
 .cmd-steps li { margin-bottom: 0.35rem; }
+/* P0 FIX 4: the captured engine-config block (a config FILE, not a shell
+   command — collapsible) + the community-post link the no-template and
+   config fallbacks point at. */
+.cmd-config { margin-bottom: 1rem; }
+.cmd-config summary { cursor: pointer; color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 0.5rem; }
+.cmd-post { margin-top: 0.75rem; font-size: 0.9rem; }
 
 /* The Backends-guide "pick a backend" picker (reuses the same generator). */
 .cmd-picker {

@@ -184,12 +184,45 @@ class TestCommands(unittest.TestCase):
         # generate() consults sub.launch_command BEFORE the template map...
         self.assertIn("sub.launch_command", js)
         self.assertIn("lc.raw", js)
-        # ...the real path is badged community-verified and is not an
-        # example; the template path stays the badged fallback.
+        # ...the captured path routes through the P0 FIX 4 classifier, and
+        # the complete-capture branch is badged community-verified and is
+        # not an example; the template path stays the badged fallback.
+        self.assertIn("fromLaunchCommand", js)
         self.assertIn("cmd-flag--verified", js)
         self.assertIn("Community-verified", js)
         self.assertIn("isExample: false", js)
-        self.assertIn("Example command", js)
+        # P0 FIX 4 step 5: the fabricated template is badged for what it
+        # is — a template, NOT a community-verified command.
+        self.assertIn("Template (not community-verified)", js)
+        self.assertNotIn("Example command — adjust", js)
+
+    def test_fix4_classification_composition_present(self):
+        # P0 FIX 4: the audit found 0 of 68 submissions yield a runnable
+        # command (20 bare flag fragments badged "community-verified", 3
+        # hardcoded Windows paths, 1 JSON config). The classifier +
+        # composer must exist: a fragment is composed with the backend's
+        # launcher and badged "suggested", a submitter-local path is
+        # redacted, a JSON config is never a shell command, GUI options-box
+        # flags are never composed, and a no-template backend links the
+        # community post instead of dead-ending.
+        js = (ROOT / "js" / "commands.js").read_text(encoding="utf-8")
+        for helper in ("classifyLaunch", "composeFragment", "redactLocalPaths",
+                       "isJsonConfig", "isEnvBlock", "isGuiOptionsContext",
+                       "splitEnvBlock", "stripCaptureArtifacts",
+                       "forumUrlFor", "CMD_PREFIX", "noTemplateResult"):
+            self.assertIn(helper, js, f"commands.js is missing {helper}")
+        # The badge vocabulary the task pins.
+        self.assertIn("Suggested command (based on community flags)", js)
+        self.assertIn("No command template available for ", js)
+        self.assertIn("<your-model-file>", js)
+        self.assertIn("config FILE", js)
+        # The forum thread comes from the shared window binding (js/main.js),
+        # not a private copy.
+        self.assertIn("window.FORUM_THREAD", js)
+        self.assertNotIn("forum.level1techs.com", js,
+                         "commands.js must not hardcode the forum thread")
+        main_js = (ROOT / "js" / "main.js").read_text(encoding="utf-8")
+        self.assertIn("window.FORUM_THREAD = FORUM_THREAD", main_js)
 
     def test_no_private_speed_context_parsers(self):
         # E7: parseSpeed / parseContext live ONCE in js/main.js (window.*) —
@@ -412,6 +445,270 @@ class TestCommandsJsVramParity(unittest.TestCase):
         self.assertNotEqual(p12, 1024.0)
         # post_8: the rig's 16 GB Radeon VII, not the 12.7 GB model footprint.
         self.assertEqual(self.expected["post_8_s1ugh34d_0"], 16.0)
+
+
+# ---------------------------------------------------------------------------
+# P0 FIX 4 (node layer): the REAL js/commands.js classifies + composes a
+# captured launch_command honestly. The audit found 0 of 68 submissions yield
+# a command a stranger can run as-is: of 24 captured "community-verified"
+# commands, 20 were bare flag fragments (no executable, no model path), 3
+# hardcoded the submitter's Windows path, and 1 was a ~60-line Strata JSON
+# config. This harness runs generate() over the live island + synthetic edge
+# cases and proves the new contract: fragments compose into full commands and
+# are badged "suggested" (never verified), complete commands keep their
+# executable with local paths redacted, env blocks compose, JSON configs are
+# config files, GUI options-box flags are not composed, templates are badged
+# "template (not community-verified)", and a no-template backend links the
+# community post.
+# ---------------------------------------------------------------------------
+FIX4_HARNESS_JS = r"""
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = process.argv[2];
+const islandFile = process.argv[3];
+let failures = 0;
+function check(cond, msg) {
+  if (cond) console.log('  PASS  ' + msg);
+  else { console.log('  FAIL  ' + msg); failures++; }
+}
+
+function makeEl() {
+  const o = { className: '', hidden: false, _html: '', _text: '' };
+  Object.defineProperty(o, 'innerHTML', {
+    set(v) { this._html = v; },
+    get() { return this._text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  });
+  Object.defineProperty(o, 'textContent', {
+    set(v) { this._text = v == null ? '' : String(v); },
+    get() { return this._text; }
+  });
+  o.addEventListener = () => {}; o.appendChild = () => {};
+  o.querySelectorAll = () => []; o.querySelector = () => null; o.focus = () => {};
+  return o;
+}
+const configEl = makeEl();
+configEl.textContent = fs.readFileSync(islandFile, 'utf8');
+const documentShim = {
+  body: makeEl(), addEventListener: () => {},
+  getElementById: (id) => (id === 'commands-config' ? configEl : null),
+  createElement: () => makeEl(), activeElement: null
+};
+// Browser-like single context (window === globalThis) so main.js's top-level
+// declarations are reachable as bare globals by commands.js, as in a page.
+const mainSrc = fs.readFileSync(path.join(ROOT, 'js/main.js'), 'utf8');
+const cut = mainSrc.indexOf('// P4-2 sort coordination');
+if (cut === -1) { console.log('FAIL: main.js P4-2 marker missing'); process.exit(1); }
+const sandbox = { console, setTimeout: () => {}, navigator: {}, document: documentShim };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(mainSrc.slice(0, cut), sandbox);
+if (typeof sandbox.window.estimateVramGb !== 'function' ||
+    typeof sandbox.window.parseContext !== 'function' ||
+    typeof sandbox.window.FORUM_THREAD !== 'string') {
+  console.log('FAIL: js/main.js head missing a shared binding');
+  process.exit(1);
+}
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/commands.js'), 'utf8'), sandbox);
+const LC = sandbox.window.LaunchCommand;
+if (!LC || typeof LC.generate !== 'function') {
+  console.log('FAIL: commands.js did not expose window.LaunchCommand');
+  process.exit(1);
+}
+const byId = LC.byId;
+function gen(id) { return LC.generate(byId[id]); }
+
+// --- fragments compose into full commands, badged suggested --------------
+console.log('== S1: flag fragments ==');
+{
+  const r = gen('post_42_f41n_0');   // captured "-ngl 99 -fa 1"
+  check(/^llama-server -m .+ -ngl 99 -fa 1$/.test(r.command),
+    'a bare fragment composes to "llama-server -m <model> <flags>": ' + r.command);
+  check(r.communityVerified === false, 'a fragment is NEVER badged community-verified');
+  check(/Suggested command \(based on community flags\)/.test(r.badge.text),
+    'badge: "Suggested command (based on community flags)"');
+  check(/Download the model file first/.test(r.badge.text),
+    'badge warns the model file must be downloaded first');
+  check(r.isExample === false, 'a composed command is not the fabricated template');
+  const fragRows = Object.values(byId).filter(function (s) {
+    const lc = s.launch_command || {};
+    return lc.raw && /^--?/.test(LC.stripCaptureArtifacts(lc.raw)) &&
+           !LC.isJsonConfig(lc.raw) && !LC.isEnvBlock(lc.raw) &&
+           !LC.isGuiOptionsContext(s);
+  });
+  let allOk = fragRows.length > 0;
+  for (const s of fragRows) {
+    const g = gen(s.id);
+    if (g.communityVerified !== false || !/Suggested command/.test(g.badge.text) ||
+        !g.command || /^-/.test(g.command)) {
+      allOk = false;
+      console.log('    bad fragment row: ' + s.id);
+    }
+  }
+  check(allOk, 'every captured fragment row (' + fragRows.length + ') composes + badges suggested');
+  check(/^strata serve \S+\.gguf --max-context/.test(gen('post_36_yehya_karout_0').command),
+    'a Strata fragment composes with the Strata launcher');
+  check(/^colibri serve --model <your-model-file> --host/.test(gen('post_18_manoreken2_0').command),
+    'a fragment carrying its own --model keeps the exe, no second placeholder, path redacted');
+}
+
+// --- complete commands: as-is, verified, local paths redacted ------------
+console.log('== S2: complete commands ==');
+{
+  const r = gen('post_12_manoreken2_0');
+  check(/^llama-server -m <your-model-file> /.test(r.command),
+    'a submitter Windows model path is redacted: ' + r.command.slice(0, 50));
+  check(r.command.indexOf('C:/') === -1 && r.command.indexOf('C:\\') === -1,
+    'no submitter-local path survives');
+  check(r.communityVerified === true, 'a complete command is badged community-verified');
+  check(/Community-verified/.test(r.badge.text) && /redacted/.test(r.badge.text),
+    'the badge states the capture AND the redaction');
+  const r17 = gen('post_17_manoreken2_0');
+  check(r17.command.indexOf('C:/hf') === -1 && /--model <your-model-file>/.test(r17.command),
+    'post_17 --model path redacted, exe + flags kept');
+}
+
+// --- env block + JSON config + GUI flags ---------------------------------
+console.log('== S3: env block, config, GUI flags ==');
+{
+  const r = gen('post_55_lambda_0');
+  check(/^GGML_CUDA_ALLREDUCE=internal /.test(r.command), 'env assignments lead');
+  check(/ llama-server -m .+ --spec-type draft-mtp-adaptive/.test(r.command),
+    'an env block composes with the launcher + flags');
+  check(r.communityVerified === false && /Suggested command/.test(r.badge.text),
+    'an env block is badged suggested, not verified');
+  check(r.command.indexOf('\\\n') === -1, 'backslash continuations flattened');
+
+  const c = gen('post_56_lambda_0');
+  check(c.configBlock && c.configBlock.indexOf('"exe"') !== -1,
+    'a JSON config is carried as a config block');
+  check(!c.command, 'no shell command is fabricated for a config');
+  check(c.configBlock.indexOf('</code>') === -1,
+    'the trailing </code> capture artifact is stripped');
+  check(/config FILE/.test(c.badge.text) && /not a shell command/.test(c.badge.text),
+    'the badge says it is a config FILE, not a shell command');
+  check(/forum\.level1techs\.com\/t\/256443#post-/.test(c.forumUrl || ''),
+    'the config links the community post');
+
+  const g = gen('post_70_pyro57_0');
+  check(/^--flash-attn on/.test(g.command), 'GUI flags shown as captured');
+  check(g.command.indexOf('llama-server') === -1, 'GUI flags are NOT composed into a shell command');
+  check(/GUI/.test(g.badge.text) && /options box/.test(g.badge.text),
+    'the badge explains the GUI options-box context');
+  check(g.communityVerified === false, 'GUI flags are not badged verified as a command');
+}
+
+// --- template + no-template backends -------------------------------------
+console.log('== S4: template + no-template backends ==');
+{
+  function synth(backend, postId) {
+    return {
+      id: 'synthetic_' + backend, tier: 't2', backend: backend,
+      hardware: { description: '1x RTX 4060 Ti 16GB', vendor: 'NVIDIA' },
+      model: { name: 'some/model', url: '' }, notes: '',
+      context: { stable: '8192' }, performance: {}, launch_command: {},
+      source: { post_id: postId || 123, username: 'tester' }
+    };
+  }
+  const t = LC.generate(synth('llama.cpp'));
+  check(/^llama-server -m /.test(t.command) && t.isExample === true,
+    'no captured command -> the template is generated');
+  check(/Template \(not community-verified\)/.test(t.badge.text),
+    'the template is badged "template (not community-verified)"');
+  for (const b of ['Basalt', 'Koboldcpp', 'LiteLLM', 'Splash', 'oMLX', 'Other']) {
+    const r = LC.generate(synth(b, 123));
+    check(r.isUnknown === true && !r.command,
+      b + ': no fabricated command');
+    check(r.expect.indexOf('No command template available for ' + b) === 0,
+      b + ': the message names the backend');
+    check(/forum\.level1techs\.com\/t\/256443#post-123/.test(r.forumUrl || ''),
+      b + ': links the community post');
+  }
+  const live = Object.values(byId).find(function (s) { return s.backend === 'Basalt'; });
+  check(!!live && LC.generate(live).isUnknown === true,
+    'a live no-template row (Basalt) degrades honestly');
+}
+
+// --- the live inventory: every capture classified honestly ---------------
+console.log('== S5: live capture inventory ==');
+{
+  let complete = 0, suggested = 0, config = 0, gui = 0, total = 0;
+  for (const s of Object.values(byId)) {
+    const lc = s.launch_command || {};
+    if (!lc.raw) continue;
+    total++;
+    const kind = LC.classifyLaunch(s, lc).kind;
+    const r = LC.generate(s);
+    if (kind === 'config') config++;
+    else if (kind === 'gui') gui++;
+    else if (kind === 'complete') complete++;
+    else suggested++;
+    // THE hard rule: a fragment/env row is never badged verified.
+    if ((kind === 'fragment' || kind === 'env') && r.communityVerified) {
+      check(false, kind + ' row ' + s.id + ' is badged community-verified');
+    }
+    // A complete row keeps its executable (never a bare flag run).
+    if (kind === 'complete' && r.command && /^-/.test(r.command)) {
+      check(false, 'complete row ' + s.id + ' lost its executable');
+    }
+    // A config row never becomes a shell command.
+    if (kind === 'config' && r.command) {
+      check(false, 'config row ' + s.id + ' fabricated a shell command');
+    }
+  }
+  check(total === 24, 'the live capture inventory is 24, got ' + total);
+  check(complete === 2 && suggested === 20 && config === 1 && gui === 1,
+    'classification: 2 complete + 20 fragment/env + 1 config + 1 gui (got ' +
+    complete + '/' + suggested + '/' + config + '/' + gui + ')');
+}
+
+console.log('failures:' + failures);
+process.exit(failures ? 1 : 0);
+"""
+
+
+@unittest.skipIf(shutil.which("node") is None,
+                 "node not available — the commands.js composition layer "
+                 "cannot run")
+class TestCommandsJsComposition(unittest.TestCase):
+    """The REAL commands.js classifies + composes captures (node harness)."""
+
+    @classmethod
+    def setUpClass(cls):
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from tools.site import utils as site_utils
+        cls.tmp = Path(tempfile.mkdtemp(prefix="las_commands_fix4_"))
+        data = load_json("data/submissions.json")
+        schema = load_json("tools/schema.json")
+        real = site_utils.real_submissions(data)
+        island_html = site_utils.commands_config_island(real, schema)
+        m = ISLAND_RE.search(island_html)
+        (cls.tmp / "island.json").write_text(m.group(1), encoding="utf-8")
+        cls.harness = cls.tmp / "harness.js"
+        cls.harness.write_text(FIX4_HARNESS_JS, encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_launch_command_classification_and_composition(self):
+        proc = subprocess.run(
+            ["node", str(self.harness), str(ROOT),
+             str(self.tmp / "island.json")],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(
+            proc.returncode, 0,
+            "commands.js composition harness failed:\n" + proc.stdout +
+            proc.stderr)
+        # Every scenario ran (the harness prints one header per scenario).
+        for marker in ("S1:", "S2:", "S3:", "S4:", "S5:"):
+            self.assertIn(marker, proc.stdout,
+                          f"scenario {marker} never ran")
+        self.assertIn("failures:0", proc.stdout)
 
 
 if __name__ == "__main__":

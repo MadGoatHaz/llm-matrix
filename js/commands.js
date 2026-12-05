@@ -26,9 +26,17 @@
 //
 // Wave 2A (Enhancement I): when a submission carries a REAL launch command
 // captured verbatim from its community post (``launch_command`` — parsed by
-// tools/parse.py), that command is shown with the "community-verified"
-// badge and the template is NOT fabricated; the template is the fallback
-// for entries without a captured command.
+// tools/parse.py), that command is preferred over the fabricated template.
+//
+// P0 FIX 4: a captured command is now CLASSIFIED before it is shown — the
+// audit found 0 of 68 submissions yield a runnable command (20 bare flag
+// fragments, 3 hardcoded Windows paths, 1 JSON config, all badged
+// "community-verified"). Complete commands are badged verified (a
+// submitter-local model path redacted); fragments / env blocks are COMPOSED
+// and badged "suggested command (based on community flags)" — never
+// verified; JSON configs render as collapsible config files; GUI options-box
+// flags are never composed; the template fallback is badged "template (not
+// community-verified)"; a no-template backend links the community post.
 //
 // Access points: a "🚀" button on each Matrix row, on each Recommend result
 // card, and on each Compare column — all wired through ONE document-level
@@ -266,6 +274,281 @@
   // ------------------------------------------------------------------
   // Generate the full result for a submission.
   // ------------------------------------------------------------------
+  // ------------------------------------------------------------------
+  // P0 FIX 4: launch-command classification + composition (the rationale
+  // is in the file header). The kinds, in detection order:
+  //
+  //   config   — a JSON/YAML engine config: a collapsible "full engine
+  //              config" block (a config FILE, never a shell command);
+  //   gui      — flags the submission's notes say go in a GUI's options
+  //              box (post #70): shown as captured, never composed;
+  //   env      — a captured environment + flags block: composed as
+  //              "VAR=val … <launcher> -m <model> <flags>";
+  //   fragment — starts with -/--: composed into a full command and
+  //              badged "suggested command (based on community flags)",
+  //              NEVER verified, with a download-the-model-first warning;
+  //   complete — starts with the executable: shown as-is, badged
+  //              "community-verified" (a submitter-local model path is
+  //              redacted to <your-model-file> and the redaction stated).
+  // ------------------------------------------------------------------
+
+  // The community forum thread (window.FORUM_THREAD, js/main.js — the
+  // shared JS-side source). A submission's deep link is THREAD#post-<id>.
+  function forumUrlFor(sub) {
+    var thread = window.FORUM_THREAD || '';
+    if (!thread) return '';
+    var src = (sub && sub.source) || {};
+    return src.post_id ? thread + '#post-' + src.post_id : thread;
+  }
+
+  // The launcher + model placeholder per backend (the COMMAND_MAP
+  // templates' opening, minus their default flags) — used to compose a
+  // captured flag fragment into a full command. A backend with no entry
+  // has no template; the caller degrades to the community-post link.
+  var CMD_PREFIX = {
+    'llama.cpp': function (m) { return 'llama-server -m ' + m.modelFile; },
+    'llama-swap': function (m) { return 'llama-server -m ' + m.modelFile; },
+    'Ollama': function (m) { return 'ollama run ' + m.ollamaTag; },
+    'vLLM': function (m) { return 'vllm serve ' + m.repoId; },
+    'Radiance': function (m) { return 'vllm serve ' + m.repoId; },
+    'Strata': function (m) { return 'strata serve ' + m.modelFile; },
+    'MLX': function (m) { return 'mlx_lm.server --model ' + m.repoId; },
+    'Colibri': function (m) { return 'colibri serve ' + m.modelFile; },
+    'TensorRT-LLM': function (m) { return 'trtllm-serve ' + m.repoId; }
+  };
+  // The exe-only form: a fragment that already carries its own model flag
+  // must not get a SECOND model placeholder in front of it.
+  var CMD_EXE = {
+    'llama.cpp': 'llama-server',
+    'llama-swap': 'llama-server',
+    'Ollama': 'ollama run',
+    'vLLM': 'vllm serve',
+    'Radiance': 'vllm serve',
+    'Strata': 'strata serve',
+    'MLX': 'mlx_lm.server',
+    'Colibri': 'colibri serve',
+    'TensorRT-LLM': 'trtllm-serve'
+  };
+
+  // A submitter-local absolute path (the audit: "3 hardcode Windows
+  // paths" — C:/work/hf/…, C:\hf\…). A path behind a model flag, or a
+  // model-file-shaped path, is redacted to <your-model-file>; the badge
+  // states the redaction so the capture stays auditable.
+  var LOCAL_PATH_FLAG_RE = /(--model-path|--model-file|--model|-m|--hf|--f)\s+([A-Za-z]:[\\/][^\s]+|\/home\/[^\s]+|\/Users\/[^\s]+|~\/[^\s]+)/g;
+  var LOCAL_PATH_MODEL_RE = /([A-Za-z]:[\\/][^\s]*\.(?:gguf|safetensors|ggml|bin)|\/home\/[^\s]*\.(?:gguf|safetensors)|~\/[^\s]*\.(?:gguf|safetensors))/gi;
+
+  function redactLocalPaths(cmd) {
+    if (!cmd) return { text: cmd || '', redacted: false };
+    var s = String(cmd);
+    var before = s;
+    s = s.replace(LOCAL_PATH_FLAG_RE, function (_whole, flag) {
+      return flag + ' <your-model-file>';
+    });
+    s = s.replace(LOCAL_PATH_MODEL_RE, '<your-model-file>');
+    return { text: s, redacted: s !== before };
+  }
+
+  // A couple of captures carried the code block's closing tag (the
+  // parser's block scan leaked "</code>" into the raw — post_56's Strata
+  // config). Stripped for display/copy; the dataset keeps the verbatim
+  // capture (the API contract is untouched).
+  function stripCaptureArtifacts(raw) {
+    return String(raw || '')
+      .replace(/<\/(?:code|pre)>\s*$/i, '')
+      .replace(/\s+$/, '');
+  }
+
+  // A JSON/YAML engine config (post_56: a leading config filename line +
+  // a JSON body). These are config FILES, never shell commands.
+  function isJsonConfig(raw) {
+    var s = String(raw || '').trim();
+    if (/^[^\s{[]+\.(json|ya?ml|toml)\s*\n\s*\{/.test(s)) return true;
+    if (/^\{[\s\S]*\}$/.test(s) && /"[\w-]+"\s*:/.test(s)) return true;
+    return false;
+  }
+
+  // An environment + flags block (post_55: GGML_*/HIP_* assignments).
+  // A command starts with the executable; a fragment with -/--.
+  function isEnvBlock(raw) {
+    return /^[A-Za-z_][A-Za-z0-9_]*=/.test(String(raw || '').trim());
+  }
+
+  // post #70's flags were captured for a GUI's "additional back end
+  // options" box, but the backend is recorded as llama.cpp — presented as
+  // a shell command they are "worse than useless" (the audit). The
+  // submission's own notes say where they go; that is the detection.
+  var GUI_OPTIONS_RE = /back\s?end options|options box|additional (?:back ?end |backend )?options/i;
+  function isGuiOptionsContext(sub) {
+    var lc = (sub && sub.launch_command) || {};
+    return GUI_OPTIONS_RE.test(String((sub && sub.notes) || '') + ' ' +
+                                      String(lc.notes || ''));
+  }
+
+  // Split a captured env+flags block into its environment assignments and
+  // its flag tokens (the capture keeps backslash continuations per line).
+  function splitEnvBlock(raw) {
+    var env = [];
+    var flags = [];
+    var lines = String(raw || '').split('\n');
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].replace(/\\\s*$/, '').trim();
+      if (!line) continue;
+      if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(line)) env.push(line);
+      else flags.push(line);
+    }
+    return { env: env, flags: flags };
+  }
+
+  // Compose a captured flag run into a full command: the backend's
+  // launcher + model placeholder, or the exe alone when the fragment
+  // already specifies a model. null when the backend has no template.
+  function composeFragment(backend, flags, m) {
+    var prefixFn = CMD_PREFIX[backend];
+    if (!prefixFn) return null;
+    var hasModel = /(?:^|\s)(?:-m|--model|--model-path|--model-file|--hf|--f)\s/.test(flags);
+    var prefix = hasModel ? (CMD_EXE[backend] || '') : prefixFn(m);
+    return (prefix ? prefix + ' ' : '') + flags;
+  }
+
+  function mergeResult(base, extra) {
+    var out = {};
+    var k;
+    for (k in base) {
+      if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = base[k];
+    }
+    for (k in extra) {
+      if (Object.prototype.hasOwnProperty.call(extra, k)) out[k] = extra[k];
+    }
+    return out;
+  }
+
+  // The no-template degradation (P0 FIX 4 step 6): an honest message +
+  // the community post link, never a dead end and never fabricated flags.
+  function noTemplateResult(backend, base, post) {
+    return mergeResult(base, {
+      isUnknown: true,
+      command: '',
+      configBlock: '',
+      forumUrl: post || '',
+      expect: 'No command template available for ' + (esc(backend) || 'this backend') +
+              ' — see the community post for details.',
+      note: 'Check the Backends guide for how to run ' + (esc(backend) || 'this setup') + '.'
+    });
+  }
+
+  // Classify a captured launch_command into the kind the dialog renders
+  // (P0 FIX 4). Order matters: a config file is never a command; GUI
+  // options-box flags are never composed; an env block is composed with
+  // its environment; a dash-leading run is a fragment; anything else
+  // starts with the executable and is shown as-is.
+  function classifyLaunch(sub, lc) {
+    var raw = stripCaptureArtifacts((lc && lc.raw) || '');
+    if (!raw) return { kind: 'none', raw: raw };
+    if (isJsonConfig(raw)) return { kind: 'config', raw: raw };
+    if (isGuiOptionsContext(sub)) return { kind: 'gui', raw: raw };
+    if (isEnvBlock(raw)) return { kind: 'env', raw: raw };
+    if (/^--?/.test(raw.trim())) return { kind: 'fragment', raw: raw };
+    return { kind: 'complete', raw: raw };
+  }
+
+  // Classify + render a captured launch_command (P0 FIX 4).
+  function fromLaunchCommand(sub, lc, backend, m, vram, tips, display) {
+    var c = classifyLaunch(sub, lc);
+    var raw = c.raw;
+    var base = {
+      backend: backend || lc.backend || '',
+      model: display,
+      vram: vram,
+      tips: tips
+    };
+    var realFn = COMMAND_MAP[backend];
+    if (realFn) base.expect = realFn(m).expect || '';
+    var be = esc(backend);
+    // The community post is linked where the capture alone is not enough
+    // to act on (a config file, GUI-box flags, a backend with no
+    // template) — P0 FIX 4 step 6 / the audit's "see community post".
+    var post = forumUrlFor(sub);
+
+    // JSON engine config: a config FILE, not a shell command — collapsible,
+    // verbatim, badged as a capture with that stated (never "the command").
+    if (c.kind === 'config') {
+      return mergeResult(base, {
+        command: '',
+        configBlock: raw,
+        forumUrl: post,
+        isExample: false,
+        communityVerified: true,
+        badge: {
+          cls: 'cmd-flag--verified',
+          text: '✓ Community-verified — full engine config captured verbatim from the community submission. This is a config FILE for the engine, not a shell command: save it, then run the engine with it' +
+                (post ? ' (see the community post for the exact invocation)' : '') + '.'
+        }
+      });
+    }
+
+    // GUI options-box flags: shown as captured, never composed.
+    if (c.kind === 'gui') {
+      var guiRed = redactLocalPaths(raw);
+      return mergeResult(base, {
+        command: guiRed.text,
+        forumUrl: post,
+        isExample: false,
+        communityVerified: false,
+        badge: {
+          cls: 'cmd-flag--warn',
+          text: '⚠ Captured flags — this submission\'s notes say they go in a GUI\'s "additional back end options" box, not a shell. Pasting them into a terminal will not work; open the GUI\'s options box and enter them there.'
+        }
+      });
+    }
+
+    // Environment + flags block: composed into a runnable form.
+    if (c.kind === 'env') {
+      var parts = splitEnvBlock(raw);
+      var envCmd = composeFragment(backend, parts.flags.join(' '), m);
+      if (envCmd === null) return noTemplateResult(backend, base, post);
+      envCmd = parts.env.join(' ') + ' ' + envCmd;
+      return mergeResult(base, {
+        command: envCmd,
+        isExample: false,
+        communityVerified: false,
+        badge: {
+          cls: 'cmd-flag',
+          text: 'Suggested command (based on community flags) — the submitter\'s captured environment + flags, composed with the ' + be + ' launcher. Download the model file first; verify the env vars match your build.'
+        }
+      });
+    }
+
+    // Flag fragment: composed into a full command, badged suggested.
+    if (c.kind === 'fragment') {
+      var fragRed = redactLocalPaths(raw);
+      var fragCmd = composeFragment(backend, fragRed.text, m);
+      if (fragCmd === null) return noTemplateResult(backend, base, post);
+      return mergeResult(base, {
+        command: fragCmd,
+        isExample: false,
+        communityVerified: false,
+        badge: {
+          cls: 'cmd-flag',
+          text: 'Suggested command (based on community flags) — the submitter\'s captured flags, composed with the ' + be + ' launcher. Download the model file first; the flags are theirs, so verify they match your build.' +
+                (fragRed.redacted ? ' A submitter-local model path was redacted to <your-model-file>.' : '')
+        }
+      });
+    }
+
+    // Complete command (starts with the executable): shown as-is.
+    var compRed = redactLocalPaths(raw);
+    return mergeResult(base, {
+      command: compRed.text,
+      isExample: false,
+      communityVerified: true,
+      badge: {
+        cls: 'cmd-flag--verified',
+        text: '✓ Community-verified — captured verbatim from the community submission.' +
+              (compRed.redacted ? ' The submitter\'s local model path was redacted to <your-model-file> — point it at your own download.' : '')
+      }
+    });
+  }
+
   function buildTips(sub, backend, m) {
     var tips = [];
     var wp = String((sub.weight_precision || sub.quant) || '').toLowerCase();
@@ -306,41 +589,34 @@
 
     // Wave 2A (Enhancement I): a REAL launch command captured verbatim
     // from the community post (launch_command — parse.py) always wins
-    // over the fabricated template. The homepage promises "copy-paste":
-    // the submitter's own working command is the thing worth copying, so
-    // it is badged "community-verified" and the template is never built.
-    // The template remains the fallback for entries without a captured
-    // command.
+    // over the fabricated template. P0 FIX 4: the capture is now
+    // CLASSIFIED before it is shown — a complete command is badged
+    // "community-verified", a bare flag fragment is COMPOSED into a full
+    // command and badged "suggested command (based on community flags)"
+    // (never verified), an env block is composed, a JSON config is
+    // rendered as a config file, and GUI options-box flags are not
+    // composed at all. The template remains the fallback for entries
+    // without a captured command.
     var lc = sub.launch_command || {};
     if (lc.raw) {
-      var expect = '';
-      var realFn = COMMAND_MAP[backend];
-      if (realFn) expect = realFn(m).expect || '';
-      return {
-        command: lc.raw,
-        backend: backend || lc.backend || '',
-        model: display,
-        vram: vram,
-        expect: expect,
-        note: lc.notes || '',
-        tips: tips,
-        isExample: false,
-        communityVerified: true
-      };
+      return fromLaunchCommand(sub, lc, backend, m, vram, tips, display);
     }
 
     var fn = COMMAND_MAP[backend];
     if (!fn) {
-      // Graceful degradation: no fabricated flags.
+      // Graceful degradation: no fabricated flags — and no dead end
+      // either (P0 FIX 4 step 6): the community post is linked.
       return {
         backend: backend,
         isUnknown: true,
         command: '',
         model: display,
         vram: vram,
-        expect: 'We don\'t have a command template for this backend yet.',
-        note: 'Check the Backends guide for how to run ' + (backend || 'this setup') + '.',
-        tips: tips
+        expect: 'No command template available for ' + (esc(backend) || 'this backend') +
+                ' — see the community post for details.',
+        note: 'Check the Backends guide for how to run ' + (esc(backend) || 'this setup') + '.',
+        tips: tips,
+        forumUrl: forumUrlFor(sub)
       };
     }
     var res = fn(m);
@@ -351,6 +627,13 @@
     res.isGui = !!res.isGui;
     res.gui = res.gui;
     res.isExample = true;
+    // P0 FIX 4 step 5: the fabricated template is badged for what it is —
+    // a template, NOT a community-verified command.
+    res.badge = {
+      cls: 'cmd-flag--warn',
+      text: 'Template (not community-verified) — a representative example for ' +
+            esc(backend) + '; adjust the model path / flags for your machine.'
+    };
     return res;
   }
 
@@ -369,7 +652,8 @@
       return {
         backend: backend, isUnknown: true, command: '',
         model: backend, vram: { text: 'Depends on your model + quant' },
-        expect: 'We don\'t have a command template for this backend yet.',
+        expect: 'No command template available for ' + (esc(backend) || 'this backend') +
+                ' — see the Backends guide or the community post for details.',
         note: 'Check the Backends guide for how to run it.', tips: []
       };
     }
@@ -381,6 +665,10 @@
     res.isGui = !!res.isGui;
     res.gui = res.gui;
     res.isExample = true;
+    res.badge = {
+      cls: 'cmd-flag--warn',
+      text: 'Template (not community-verified) — a representative example; adjust the model path / flags for your machine.'
+    };
     return res;
   }
 
@@ -426,7 +714,19 @@
 
   function renderResultBody(result) {
     var html = '';
-    if (result.isGui) {
+    if (result.configBlock) {
+      // P0 FIX 4: a captured JSON engine config is a FILE, not a command
+      // (the audit: "never show a JSON config as 'the command'") — a
+      // collapsible block, verbatim, with its own copy button. The
+      // trailing capture artifact was already stripped by generate().
+      var lines = String(result.configBlock).split('\n').length;
+      html += '<details class="cmd-config"><summary>Full engine config — ' +
+        lines + ' lines, captured verbatim</summary>' +
+        '<div class="cmd-code-wrap">' +
+        '<pre class="cmd-code"><code>' + esc(result.configBlock) + '</code></pre>' +
+        '<button class="btn btn-primary cmd-copy" aria-live="polite" data-copy="' + esc(result.configBlock) + '"><span class="icon" aria-hidden="true">📋</span> Copy config</button>' +
+        '</div></details>';
+    } else if (result.isGui) {
       html += '<div class="cmd-steps"><ol>' +
         (result.gui || []).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') +
         '</ol></div>';
@@ -450,23 +750,39 @@
         result.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') +
         '</ul></div>';
     }
+    // P0 FIX 4 step 6: where the capture alone is not enough to act on (a
+    // config file, GUI-box flags, a backend with no template), the
+    // community post is one click away.
+    if (result.forumUrl) {
+      html += '<div class="cmd-post"><a href="' + esc(result.forumUrl) +
+        '" target="_blank" rel="noopener">View the community post →</a></div>';
+    }
     return html;
   }
 
   function setNote(result) {
     var el = document.getElementById('cmd-note');
     if (!el) return;
+    // P0 FIX 4: generate() sets an explicit badge per classified kind
+    // (verified capture / suggested composition / template / no-template /
+    // GUI flags), so the note is honest about WHAT the user is looking at.
+    var badge = result.badge;
+    if (badge) {
+      el.innerHTML = '<span class="cmd-flag ' + badge.cls + '">' +
+        badge.text + '</span>';
+      return;
+    }
+    // Defensive fallbacks (every generate() path sets a badge today).
     if (result.isUnknown) {
       el.innerHTML = '<span class="cmd-flag cmd-flag--warn">⚠ ' + esc(result.note) + '</span>';
     } else if (result.communityVerified) {
-      // Wave 2A (Enhancement I): the real, captured command.
       var rcExtra = result.note ? ' ' + esc(result.note) : '';
       el.innerHTML = '<span class="cmd-flag cmd-flag--verified">✓ Community-verified — captured verbatim from the community submission.' + rcExtra + '</span>';
     } else if (result.isGui) {
       el.innerHTML = '<span class="cmd-flag">GUI application — no command line needed</span>';
     } else {
       var extra = result.note ? ' ' + esc(result.note) : '';
-      el.innerHTML = '<span class="cmd-flag">Example command — adjust the model path / flags for your machine.' + extra + '</span>';
+      el.innerHTML = '<span class="cmd-flag cmd-flag--warn">Template (not community-verified) — adjust the model path / flags for your machine.' + extra + '</span>';
     }
   }
 
@@ -586,6 +902,20 @@
     countGpus: countGpus,
     estimateVram: estimateVram,
     buildTips: buildTips,
+    // P0 FIX 4: the launch-command classification + composition helpers
+    // (exported for the test suite's node layer — the same pure-function
+    // pattern as generate()).
+    classifyLaunch: function (sub, lc) {
+      return classifyLaunch(sub, lc || (sub || {}).launch_command || {});
+    },
+    redactLocalPaths: redactLocalPaths,
+    composeFragment: composeFragment,
+    splitEnvBlock: splitEnvBlock,
+    isJsonConfig: isJsonConfig,
+    isEnvBlock: isEnvBlock,
+    isGuiOptionsContext: isGuiOptionsContext,
+    stripCaptureArtifacts: stripCaptureArtifacts,
+    forumUrlFor: forumUrlFor,
     byId: byId
   };
 })();

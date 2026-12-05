@@ -106,7 +106,21 @@ CSS_BUDGET = 72 * 1024        # style.css
 # lockstep (the raw cap is a loose bound on committed unminified source, not
 # the payload). Raise-justification style mirrors the DATA_JSON_BUDGET note
 # below; OWNER VETO WELCOME.
-JS_BUDGET = 40 * 1024         # total JS per page
+# P0 FIX 4 (post-audit synthesis, 2026-12): the launch-command classification
+# + composition (js/commands.js — the audit's HIGHEST-priority fix: 0 of 68
+# submissions yielded a runnable command, so 20 bare flag fragments are now
+# composed into full commands, 3 hardcoded Windows paths redacted, the Strata
+# JSON config rendered as a config file, GUI options-box flags kept out of the
+# shell path, and every badge made honest) grew js/commands.js 25.2KB ->
+# 41.2KB raw (+4.2KB gzip; commands.js loads on the matrix / recommend /
+# compare / backends-guide pages). The recommend page (the heaviest — main +
+# recommend + wizard + commands) now sits at ~42.2KB gzip / ~138.7KB raw.
+# 44KB gzip keeps the anti-bloat bound with ~6% headroom; the raw cap rises
+# 128KB -> 144KB in lockstep (~6% headroom). The growth is one feature wave's
+# logic + its documentation, not payload creep — the gzip figure is what users
+# fetch and it stays bounded. Raise-justification style mirrors the notes
+# above; OWNER VETO WELCOME.
+JS_BUDGET = 44 * 1024         # total JS per page
 # DATA_JSON_BUDGET was 200KB against the ~152KB dataset. Wave 2A (2026-12:
 # the capture enhancements — structured quality verdicts, the recovered
 # benchmark tables (post 8's matrix + NIAH ladder attach per submission;
@@ -347,14 +361,15 @@ class TestPerformanceBudget(unittest.TestCase):
                 # The raw anti-bloat cap tracks the JS_BUDGET raise (FIX 4:
                 # the shared VRAM estimator in main.js; FIX 5: the wizard's
                 # unified-memory step; Wave 3B K: the verdict-aware ranking
-                # in recommend.js — 32->40KB gzip, 104->128KB raw, with the
-                # justification documented at the JS_BUDGET definition).
-                # Unminified source gzips ~3.3:1, so
-                # this stays a loose bound on the committed source, not on
-                # the payload users fetch.
+                # in recommend.js — 32->40KB gzip, 104->128KB raw; P0 FIX 4:
+                # the launch-command composition in commands.js — 40->44KB
+                # gzip, 128->144KB raw, justification at the JS_BUDGET
+                # definition). Unminified source gzips ~3.3:1, so this stays
+                # a loose bound on the committed source, not on the payload
+                # users fetch.
                 self.assertLess(
-                    raw, 128 * 1024,
-                    f"{page} loads {raw}B raw JS (anti-bloat cap 128KB)")
+                    raw, 144 * 1024,
+                    f"{page} loads {raw}B raw JS (anti-bloat cap 144KB)")
                 # the page must reference exactly those scripts
                 for s in scripts:
                     self.assertIn(f"js/{s}", text,
