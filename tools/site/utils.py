@@ -454,6 +454,61 @@ def _clean_backend_text(raw: Any) -> tuple[str, str]:
     return core, tail
 
 
+# ---------------------------------------------------------------------------
+# Backend attribution (robustness FIX 3): word-boundary matching,
+# earliest-position-wins, and negation / gateway awareness.
+#
+# The old substring matcher picked the LONGEST backend name found anywhere
+# in the text, which misattributed multi-backend posts:
+#
+#   "vLLM on ROCm ... LiteLLM API gateway"  -> LiteLLM  (wrong: vLLM is the
+#                                              engine; LiteLLM is the gateway
+#                                              in front of it — and it is
+#                                              mentioned LAST)
+#   "oMLX supervising Splash"               -> MLX      (wrong: "MLX" matched
+#                                              INSIDE "oMLX" — no word
+#                                              boundary between o and M)
+#
+# Rules now:
+#
+# 1. WORD BOUNDARIES — "MLX" never matches inside "oMLX" (there is no
+#    boundary between the "o" and the "M"), so a longer name wrapping a
+#    shorter one is not stolen by it.
+# 2. EARLIEST-POSITION-WINS — when several backends appear, the one
+#    mentioned FIRST is the primary backend: the contributor leads with
+#    what they run ("Strata + llama.cpp fallback" -> Strata; the fallback
+#    is not the headline).
+# 3. NEGATION AWARENESS (hard disqualification) — a backend preceded by a
+#    negation cue in the short look-behind window ("I use vLLM, not
+#    Ollama", "never tried Strata", "instead of vLLM") is not the backend,
+#    whatever else the text says.
+# 4. GATEWAY / ROUTING AWARENESS (soft disqualification) — a backend framed
+#    as the routing layer ("LiteLLM API gateway", "Ollama behind a proxy")
+#    yields to any cleanly-mentioned backend; it is still attributed when
+#    it is the sole mention (a gateway-only setup names its tool).
+# ---------------------------------------------------------------------------
+
+#: Cues that mark a backend mention as NEGATED (hard disqualification).
+#: The cue must sit in the short window immediately before the name —
+#: a negation word far away (a previous clause) does not reach it.
+#: Mirrors the candidate-queue cue list in tools/parse.py (extract_candidate).
+_BACKEND_NEGATION_RE = re.compile(
+    r"(?i)\b(?:not|never|no|none|without|except|instead|rather|nor|neither"
+    r"|hav(?:e|ing)?n['\u2019]?t|hadn['\u2019]?t|d(?:on|oe)[s]?n['\u2019]?t"
+    r"|w(?:o|ou)ndn['\u2019]?t|c(?:an|ould)n['\u2019]?t|shou?ldn['\u2019]?t"
+    r"|isn['\u2019]?t|aren['\u2019]?t|wasn['\u2019]?t|weren['\u2019]?t)\b"
+)
+#: Cues that mark a backend mention as the ROUTING / GATEWAY layer (soft
+#: disqualification): the infrastructure a request passes THROUGH, not the
+#: engine doing the inference. Checked both before and after the name
+#: ("API gateway: LiteLLM" and "LiteLLM API gateway" both qualify).
+_BACKEND_GATEWAY_RE = re.compile(
+    r"(?i)\b(?:gateway|routing|router|prox\w*|load\s+balancer)\b"
+)
+_BACKEND_NEGATION_WINDOW = 16   # chars of look-behind for negation cues
+_BACKEND_GATEWAY_WINDOW = 24    # chars of look-behind/look-ahead for gateway
+
+
 def _match_backend(s: str, schema: dict) -> tuple[str, str] | None:
     """Match a cleaned backend core against the schema's known backends.
 
@@ -461,9 +516,11 @@ def _match_backend(s: str, schema: dict) -> tuple[str, str] | None:
 
     1. known aliases ("llamacpp" -> "llama.cpp");
     2. a case-insensitive exact match ("radiance" -> "Radiance");
-    3. a case-insensitive substring match, longest backend name first
-       (so "llama.cpp" is found inside "llama.cpp vulkan with no
-       performance tuning", and a longer name always wins a tie).
+    3. word-boundary matches with EARLIEST-POSITION-WINS + negation
+       (hard) / gateway (soft) disqualification — see the section comment
+       above. A tie at the same position goes to the longer name; a fully
+       negated text names no backend (``None``); a gateway-framed mention
+       is only returned when it is the sole candidate.
 
     ``None`` when the text names no known backend.
     """
@@ -475,11 +532,32 @@ def _match_backend(s: str, schema: dict) -> tuple[str, str] | None:
     for sb in schema.get("backends", []):
         if sb.lower() == s.lower():
             return sb, s
-    for sb in sorted(schema.get("backends", []), key=len, reverse=True):
-        idx = s.lower().find(sb.lower())
-        if idx != -1:
-            return sb, s[idx:idx + len(sb)]
-    return None
+    candidates = []
+    for sb in schema.get("backends", []):
+        for m in re.finditer(r"\b" + re.escape(sb) + r"\b", s, re.IGNORECASE):
+            candidates.append((sb, m.start(), m.end()))
+    if not candidates:
+        return None
+    # Earliest position first; a same-position tie goes to the longer name.
+    candidates.sort(key=lambda c: (c[1], -len(c[0])))
+    clean: list[tuple[str, int]] = []
+    gatewayed: list[tuple[str, int]] = []
+    for sb, i, j in candidates:
+        before_neg = s[max(0, i - _BACKEND_NEGATION_WINDOW):i]
+        if _BACKEND_NEGATION_RE.search(before_neg):
+            continue  # negated ("not X" / "instead of X") — never the backend
+        before_gw = s[max(0, i - _BACKEND_GATEWAY_WINDOW):i]
+        after_gw = s[j:j + _BACKEND_GATEWAY_WINDOW]
+        if (_BACKEND_GATEWAY_RE.search(before_gw)
+                or _BACKEND_GATEWAY_RE.search(after_gw)):
+            gatewayed.append((sb, i))
+        else:
+            clean.append((sb, i))
+    pick = clean[0] if clean else (gatewayed[0] if gatewayed else None)
+    if pick is None:
+        return None
+    sb, i = pick
+    return sb, s[i:i + len(sb)]
 
 
 def normalize_backend(raw: Any, schema: dict) -> str:
@@ -514,6 +592,9 @@ def split_backend(raw: Any, schema: dict) -> tuple[str, str]:
     'TotallyUnknownEngine 9.9' -> ('TotallyUnknownEngine', '') — no known
         backend matched, so the cleaned text is kept as-is and the detail
         is empty; the caller decides how to flag it (parse.py warns).
+    'vLLM on ROCm, running in Docker; LiteLLM API gateway'
+        -> ('vLLM', 'on ROCm, running in Docker; LiteLLM API gateway') —
+        earliest position wins and the gateway mention yields (FIX 3).
     """
     if not raw:
         return "", ""

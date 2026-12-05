@@ -13,7 +13,10 @@ wrong (PLAN.md P3-2):
 * ``normalize_tier`` — most-specific-first matching (no substring false
   positives such as bare ``16`` matching ``16-24``);
 * ``split_backend`` — free-text backend -> (canonical enum value, leftover
-  detail for notes), with longest-match-first substring matching.
+  detail for notes): word-boundary matching, earliest-position-wins, with
+  negation / gateway awareness (robustness FIX 3);
+* ``resolve_backend`` — the engine-field rescue for platform-named backend
+  fields ("HIP (ROCm)" + "engine: Strata" -> Strata).
 
 Every test is a pure function over string inputs — no network, no clock, no
 filesystem — so the suite stays deterministic and CI-ready.
@@ -864,6 +867,127 @@ class TestBackendNormalization(unittest.TestCase):
 
     def test_empty_backend(self):
         self.assertEqual(self.parse.split_backend("", self.schema), ("", ""))
+
+
+class TestBackendAttribution(unittest.TestCase):
+    """Robustness FIX 3: backend attribution must be position- and context-
+    aware, not longest-name-first.
+
+    The old matcher picked the LONGEST backend name found anywhere in the
+    text, which misattributed real posts:
+
+    * post 54 "vLLM on ROCm ... LiteLLM API gateway" published as LiteLLM
+      (the longer name) although vLLM is the engine and LiteLLM is only
+      the gateway in front of it — and is mentioned LAST;
+    * post 62 "oMLX supervising Splash" matched the "MLX" hiding INSIDE
+      "oMLX" (no word boundary between the o and the M);
+    * post 56 declared "backend: HIP (ROCm)" (a compute platform) while
+      its own "engine: Strata v0.1.40.4" field named the real engine.
+
+    Rules locked in here: word boundaries, earliest-position-wins, negation
+    (hard disqualification), gateway/routing (soft disqualification —
+    yields to a clean mention, still attributed when it is the sole one),
+    and the engine-field rescue.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+        cls.schema = load_json("tools/schema.json")
+
+    def _canon(self, raw):
+        return self.parse.split_backend(raw, self.schema)[0]
+
+    # --- earliest-position-wins ------------------------------------------
+    def test_first_mention_wins_over_longer_later_name(self):
+        # post 54's shape: vLLM (the engine) is mentioned first; LiteLLM
+        # (the longer name, and only the gateway) comes last.
+        self.assertEqual(
+            self._canon("vLLM on ROCm, running in Docker inside Proxmox "
+                        "LXC; LiteLLM API gateway"),
+            "vLLM")
+
+    def test_fallback_is_not_the_primary(self):
+        self.assertEqual(self._canon("Strata + llama.cpp fallback"), "Strata")
+
+    # --- negation awareness (hard disqualification) -----------------------
+    def test_negated_backend_never_wins(self):
+        self.assertEqual(self._canon("I use vLLM, not Ollama"), "vLLM")
+        self.assertEqual(self._canon("Ollama instead of vLLM"), "Ollama")
+        self.assertEqual(self._canon("never tried Strata, running Ollama"),
+                         "Ollama")
+
+    # --- gateway / routing awareness (soft disqualification) --------------
+    def test_gateway_framed_mention_yields_to_the_engine(self):
+        # LiteLLM is framed as the API gateway; the cleanly-mentioned vLLM
+        # is the backend.
+        self.assertEqual(
+            self._canon("vLLM on ROCm, running in Docker; LiteLLM API gateway"),
+            "vLLM")
+
+    def test_gateway_only_mention_still_attributed(self):
+        # A gateway-framed name is the SOLE mention -> it is still the
+        # setup's backend (soft disqualification, not a ban).
+        self.assertEqual(self._canon("LiteLLM API gateway"), "LiteLLM")
+
+    # --- word boundaries ----------------------------------------------------
+    def test_mlx_inside_omlx_does_not_match(self):
+        # post 62's shape: "oMLX" must NOT be stolen by the "MLX" enum
+        # name (no word boundary inside the word) — the unknown name is
+        # kept as-is and nothing is fabricated.
+        backend, detail = self.parse.split_backend(
+            "oMLX 0.7.3 (macOS manager/API/dashboard) supervising Splash "
+            "1.5.0 as external GGUF engine", self.schema)
+        self.assertEqual(backend, "oMLX")
+        self.assertEqual(detail, "")
+
+    def test_genuine_mlx_mention_still_matches(self):
+        # The boundary guard must not break a real MLX mention ("mlx-lm"
+        # has a boundary between the x and the -).
+        self.assertEqual(self._canon("mlx-lm on a Mac"), "MLX")
+        self.assertEqual(self._canon("MLX"), "MLX")
+
+    # --- engine-field rescue (parse.py resolve_backend) --------------------
+    def test_engine_field_rescues_platform_named_backend(self):
+        # post 56: backend "HIP (ROCm)" names a compute platform; the
+        # block's engine field names the real engine. The platform is kept
+        # as leftover detail (it lands in the notes).
+        backend, detail = self.parse.resolve_backend(
+            "HIP (ROCm)", "Strata v0.1.40.4", self.schema)
+        self.assertEqual(backend, "Strata")
+        self.assertEqual(detail, "HIP (ROCm)")
+
+    def test_engine_rescue_only_when_backend_names_no_known_engine(self):
+        # A backend field that already names a known engine stands — the
+        # engine field never overrides it.
+        backend, _ = self.parse.resolve_backend(
+            "vLLM on ROCm", "Strata v0.1.40.4", self.schema)
+        self.assertEqual(backend, "vLLM")
+        # No engine field -> the plain split_backend result (platform kept).
+        backend, _ = self.parse.resolve_backend("HIP (ROCm)", "", self.schema)
+        self.assertEqual(backend, "HIP")
+        # Unknown backend + unknown engine -> kept as-is, nothing invented.
+        backend, _ = self.parse.resolve_backend(
+            "MyEngine 1.0", "MyOtherEngine 2.0", self.schema)
+        self.assertEqual(backend, "MyEngine")
+
+    # --- existing attributions unchanged (regression guard) ----------------
+    def test_pre_existing_attributions_unchanged(self):
+        unchanged = {
+            "llama-swap (llama.cpp subprocess, ROCm/ROCm backends)": "llama-swap",
+            "Strata 0.1.42 (dedicated Qwen3.8-Flash-Next engine, "
+            "OpenAI/Anthropic API)": "Strata",
+            "Koboldcpp 1.123.1 with Vulkan backend": "Koboldcpp",
+            "Basalt v0.3.2 (source build at 52fc6e8c, CUDA 13.4)": "Basalt",
+            "llama.cpp vulkan with no performance tuning": "llama.cpp",
+            "vLLM (custom framework, see below)": "vLLM",
+            "LiteLLM": "LiteLLM",
+            "Splash": "Splash",
+            "Other": "Other",
+        }
+        for raw, expected in unchanged.items():
+            with self.subTest(raw=raw):
+                self.assertEqual(self._canon(raw), expected)
 
 
 class TestSentinelCleanup(unittest.TestCase):

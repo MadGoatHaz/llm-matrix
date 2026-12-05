@@ -8,8 +8,10 @@ regressions and template leaks:
 * tier / vendor are schema-valid;
 * every raw backend string normalizes (via the generator's
   ``normalize_backend``) to a schema-known backend — except the
-  documented one-offs in ``ONE_OFF_BACKENDS`` (HIP, Splash), which
+  documented one-offs in ``ONE_OFF_BACKENDS`` (Splash, oMLX), which
   pass through unchanged by design;
+* the FIX 3 multi-backend posts attribute correctly (post 54 -> vLLM,
+  post 56 -> Strata, post 62 -> oMLX, post 68 -> Splash);
 * no unfilled-template rows leaked into the dataset.
 """
 
@@ -86,12 +88,17 @@ class TestSubmissionsInvariants(unittest.TestCase):
                     self.assertIn(vendor, valid)
 
     #: One-off backend tools deliberately NOT in the schema enum: engines
-    #: that appear exactly once in the dataset (HIP on post 56, Splash on
-    #: post 68). normalize_backend passes them through unchanged — correct
-    #: behavior for a tool the enum deliberately doesn't cover. (LiteLLM
-    #: IS in the enum as of 2026-12: a recurring LLM-routing tool, so
-    #: manual_post_16_0 normalizes to a schema value like any other.)
-    ONE_OFF_BACKENDS = {"HIP", "Splash"}
+    #: that appear exactly once in the dataset and that the enum deliberately
+    #: doesn't cover (Splash on post 68; oMLX on post 62 — the macOS manager
+    #: supervising Splash, which the FIX 3 word-boundary matcher correctly
+    #: refuses to read as the "MLX" hiding inside "oMLX"). normalize_backend
+    #: passes them through unchanged — correct behavior for a tool the enum
+    #: deliberately doesn't cover. (LiteLLM IS in the enum as of 2026-12: a
+    #: recurring LLM-routing tool, so manual_post_16_0 normalizes to a
+    #: schema value like any other. HIP left this set in 2026-12: post 56's
+    #: platform-named backend field now resolves to its declared engine,
+    #: Strata, via the parse.py engine-field rescue.)
+    ONE_OFF_BACKENDS = {"Splash", "oMLX"}
 
     def test_backends_normalize_to_schema_values(self):
         valid = set(self.schema["backends"])
@@ -107,6 +114,28 @@ class TestSubmissionsInvariants(unittest.TestCase):
                     normalized, valid,
                     f"backend {raw!r} -> {normalized!r} not in schema",
                 )
+
+    def test_fix3_multi_backend_posts_attribute_correctly(self):
+        # Robustness FIX 3 live-dataset guards: the misattributed posts now
+        # carry the engine the contributor actually declared.
+        expected = {
+            # "vLLM on ROCm ... LiteLLM API gateway": earliest position
+            # wins; the gateway-framed LiteLLM yields (soft disqualification).
+            "post_54_cullen_steele_0": "vLLM",
+            # backend "HIP (ROCm)" (a platform) + engine "Strata v0.1.40.4":
+            # the engine-field rescue attributes to Strata.
+            "post_56_lambda_0": "Strata",
+            # "oMLX 0.7.3 ... supervising Splash": word boundaries refuse
+            # the "MLX" inside "oMLX"; the unknown name is kept as-is.
+            "post_62_kif_0": "oMLX",
+            # one-off, no engine field: unchanged.
+            "post_68_zandobob_0": "Splash",
+        }
+        by_id = {sub["id"]: sub for sub in self.subs}
+        for sub_id, want in expected.items():
+            with self.subTest(id=sub_id):
+                self.assertIn(sub_id, by_id, f"{sub_id} missing from dataset")
+                self.assertEqual(by_id[sub_id]["backend"], want)
 
     def test_no_template_rows_leaked(self):
         # The production detector (single source of truth): a row is a

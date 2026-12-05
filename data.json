@@ -1,6 +1,6 @@
 {
   "version": "1.4",
-  "generated_at": "2026-12-05T16:43:16.220019",
+  "generated_at": "2026-12-05T10:55:47.538349",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_submissions": 66,
@@ -2694,7 +2694,7 @@
         "description": "2x AMD Radeon AI PRO R9700 32GB + 256GB DDR4 ECC RAM; Threadripper Pro 3975WX (32C/64T)",
         "vendor": "AMD"
       },
-      "backend": "LiteLLM",
+      "backend": "vLLM",
       "os_driver": "",
       "model": {
         "name": "Qwen3.8-Flash-Next",
@@ -2714,7 +2714,7 @@
         "power_w": ""
       },
       "engine_mode": "",
-      "notes": "Tensor parallelism across both GPUs, MTP-3 speculative decoding, 262K context, prefix caching. About 27GiB of experts host-backed in RAM; 38.7GiB PLE table served from NVMe. KV capacity supports roughly one full-length 262K conversation, not multiple concurrent full-context sessions. | vLLM on ROCm, running in Docker inside Proxmox LXC; API gateway",
+      "notes": "Tensor parallelism across both GPUs, MTP-3 speculative decoding, 262K context, prefix caching. About 27GiB of experts host-backed in RAM; 38.7GiB PLE table served from NVMe. KV capacity supports roughly one full-length 262K conversation, not multiple concurrent full-context sessions. | on ROCm, running in Docker inside Proxmox LXC; LiteLLM API gateway",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2815,7 +2815,7 @@
         "description": "2x RX 7900 XT 20GB, Ryzen 9 5900X, 128GB DDR4",
         "vendor": "AMD"
       },
-      "backend": "HIP",
+      "backend": "Strata",
       "os_driver": "Linux / ROCm",
       "model": {
         "name": "unsloth/Qwen3.8-Flash-Next-GGUF",
@@ -2835,7 +2835,7 @@
         "power_w": ""
       },
       "engine_mode": "Hybrid (VRAM+RAM)",
-      "notes": "Strata v0.1.40.4, Second GPU is primarily for caching layers, consumes only 80W, vision offloaded to the CPU., STRATA_PREFILL_RING: 384 (RDNA3 specific), STRATA_ROUTE_TAIL_SKIP: 0 (prevent skipping of CPU experts) engine: Strata v0.1.40.4 power_draw_peak_w: ~470W Another submission - Full config - strata-unsloth-ud-iq4_xs.json { \"exe\": \"/home/user/Desktop/Strata/engine/strata\", \"sampling\": { \"temperature\": 1.0, \"top_p\": 0.95, \"top_k\": 20 }, \"args\": [ \"--pack\", \"/home/user/Desktop/Strata-data/packs/unsloth-ud-iq4_xs\", \"--native\", \"/home/user/Desktop/Strata-data/models/unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf\", \"--expert-profile\", \"/home/user/Desktop/Strata/data/expert-profile.bin\", \"--expert-cache\", \"auto\", \"--prefill\", \"auto\", \"--spec\", \"4\", \"--spec-min-p\", \"0.5\", \"--mtp\", \"/home/user/Desktop/Strata-data/mtp/rt\", \"--max-context\", \"204800\", \"--kv\", \"int8\", \"--kv-resident\", \"32768\", \"--remote-expert-opt\", \"--expert-cache-device1\", \"auto\", \"--vision\", \"--vram-reserve-mib\", \"1536\" ], \"cwd\": \"/home/user/Desktop/Strata\", \"tokenizer\": \"/home/user/Desktop/Strata-data/packs/unsloth-ud-iq4_xs/tokenizer\", \"model_name\": \"qwen3.8-flash-next-unsloth-ud-iq4_xs\", \"log\": \"/home/user/Desktop/Strata/strata-unsloth-ud-iq4_xs.log\", \"lib_dirs\": [ \"/opt/rocm/lib\" ], \"port\": 8080, \"backend\": \"hip\", \"env\": { \"STRATA_HIPBLASLT_TUNING\": \"/home/user/Desktop/Strata/tools/hip/gfx1100-hipblaslt-100401.txt\", \"HIP_VISIBLE_DEVICES\": \"1,0\", \"STRATA_HIP_WMMA\": \"1\", \"STRATA_PF_FUSED\": \"1\", \"STRATA_PF_FUSED_KQ\": \"1\", \"STRATA_SELECT_WMMA\": \"1\", \"STRATA_PREFILL_RING\": \"384\", \"STRATA_ROUTE_TAIL_SKIP\": \"0\" }, \"gpu\": 0, \"gpus_asked\": true, \"vision\": { \"exe\": \"/home/user/Desktop/Strata/engine/strata-vision\", \"mmproj\": \"/home/user/Desktop/Strata-data/models/mmproj-Qwen3.8-Flash-Next-BF16.gguf\", \"model\": \"/home/user/Desktop/Strata-data/models/unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf\", \"gpu\": false, \"max_tokens\": 768, \"threads\": 12 } }",
+      "notes": "Strata v0.1.40.4, Second GPU is primarily for caching layers, consumes only 80W, vision offloaded to the CPU., STRATA_PREFILL_RING: 384 (RDNA3 specific), STRATA_ROUTE_TAIL_SKIP: 0 (prevent skipping of CPU experts) | HIP (ROCm) engine: Strata v0.1.40.4 power_draw_peak_w: ~470W Another submission - Full config - strata-unsloth-ud-iq4_xs.json { \"exe\": \"/home/user/Desktop/Strata/engine/strata\", \"sampling\": { \"temperature\": 1.0, \"top_p\": 0.95, \"top_k\": 20 }, \"args\": [ \"--pack\", \"/home/user/Desktop/Strata-data/packs/unsloth-ud-iq4_xs\", \"--native\", \"/home/user/Desktop/Strata-data/models/unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf\", \"--expert-profile\", \"/home/user/Desktop/Strata/data/expert-profile.bin\", \"--expert-cache\", \"auto\", \"--prefill\", \"auto\", \"--spec\", \"4\", \"--spec-min-p\", \"0.5\", \"--mtp\", \"/home/user/Desktop/Strata-data/mtp/rt\", \"--max-context\", \"204800\", \"--kv\", \"int8\", \"--kv-resident\", \"32768\", \"--remote-expert-opt\", \"--expert-cache-device1\", \"auto\", \"--vision\", \"--vram-reserve-mib\", \"1536\" ], \"cwd\": \"/home/user/Desktop/Strata\", \"tokenizer\": \"/home/user/Desktop/Strata-data/packs/unsloth-ud-iq4_xs/tokenizer\", \"model_name\": \"qwen3.8-flash-next-unsloth-ud-iq4_xs\", \"log\": \"/home/user/Desktop/Strata/strata-unsloth-ud-iq4_xs.log\", \"lib_dirs\": [ \"/opt/rocm/lib\" ], \"port\": 8080, \"backend\": \"hip\", \"env\": { \"STRATA_HIPBLASLT_TUNING\": \"/home/user/Desktop/Strata/tools/hip/gfx1100-hipblaslt-100401.txt\", \"HIP_VISIBLE_DEVICES\": \"1,0\", \"STRATA_HIP_WMMA\": \"1\", \"STRATA_PF_FUSED\": \"1\", \"STRATA_PF_FUSED_KQ\": \"1\", \"STRATA_SELECT_WMMA\": \"1\", \"STRATA_PREFILL_RING\": \"384\", \"STRATA_ROUTE_TAIL_SKIP\": \"0\" }, \"gpu\": 0, \"gpus_asked\": true, \"vision\": { \"exe\": \"/home/user/Desktop/Strata/engine/strata-vision\", \"mmproj\": \"/home/user/Desktop/Strata-data/models/mmproj-Qwen3.8-Flash-Next-BF16.gguf\", \"model\": \"/home/user/Desktop/Strata-data/models/unsloth-UD-IQ4_XS/Qwen3.8-Flash-Next-UD-IQ4_XS-00001-of-00003.gguf\", \"gpu\": false, \"max_tokens\": 768, \"threads\": 12 } }",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -3039,7 +3039,7 @@
         "description": "MacBook Pro M4 Max, 128 GB unified memory, soldered NVMe",
         "vendor": "Apple"
       },
-      "backend": "MLX",
+      "backend": "oMLX",
       "os_driver": "macOS, Apple Silicon (Metal)",
       "model": {
         "name": "Qwen/Qwen3.8-Flash-Next (GGUF UD-Q4_K_XL, 4 split shards, ~111 GB)",
@@ -3059,7 +3059,7 @@
         "power_w": "not metered"
       },
       "engine_mode": "Hybrid (VRAM+RAM)",
-      "notes": "DFlash2 draft accepting 2.2-3.6 tok/cycle; oMLX-managed engine is chat-completions-only, context capped 256k (YaRN beyond = standalone splash serve); first launch verifies/hashes the 111 GB shards once; SSD prefix-cache survives engine restarts (215 restore points / 34,488 KV blocks; 98.9% cache hit on a resumed 123k session) | o macOS manager/API/dashboard) supervising Splash 1.5.0 as external GGUF engine \u2014 brew install incoai/tap/splash + https://github.com/jundot/omlx",
+      "notes": "DFlash2 draft accepting 2.2-3.6 tok/cycle; oMLX-managed engine is chat-completions-only, context capped 256k (YaRN beyond = standalone splash serve); first launch verifies/hashes the 111 GB shards once; SSD prefix-cache survives engine restarts (215 restore points / 34,488 KV blocks; 98.9% cache hit on a resumed 123k session)",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,

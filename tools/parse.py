@@ -756,6 +756,33 @@ def is_template_submission(data_dict):
         return True
     return False
 
+def resolve_backend(backend_raw, engine_raw, schema):
+    """(canonical backend, leftover detail) for a submission block's raw
+    backend + engine fields.
+
+    Wraps :func:`split_backend` with the engine-field rescue (robustness
+    FIX 3): a backend field that names a compute PLATFORM rather than an
+    inference engine ("HIP (ROCm)", "CUDA") matches no known backend and is
+    kept as-is; when the block separately declares its engine
+    ("engine: Strata v0.1.40.4"), the ENGINE is the attribution — the
+    platform is a dependency of the engine, not the engine itself (post 56
+    published "HIP" while its own engine field said Strata). The platform
+    text is kept as leftover detail so it lands in the notes (nothing is
+    lost). When the backend field already names a known engine — or no
+    engine field exists — the plain :func:`split_backend` result stands.
+    """
+    backend, detail = split_backend(backend_raw, schema)
+    valid_backends = set(schema.get("backends", []))
+    if backend and backend not in valid_backends and engine_raw:
+        engine_name, _engine_detail = split_backend(engine_raw, schema)
+        if engine_name and engine_name in valid_backends:
+            backend = engine_name
+            # The platform text is the leftover detail (it lands in the
+            # notes); the engine's own text — version included — is already
+            # preserved verbatim by the unmapped-key fold ("engine: ...").
+            detail = str(backend_raw).strip()
+    return backend, detail
+
 # ---------------------------------------------------------------------------
 # Normalization
 # ---------------------------------------------------------------------------
@@ -1098,8 +1125,14 @@ def main():
             # detail the contributor tacked onto the name (e.g. "vulkan with
             # no performance tuning") is moved into the notes field. An
             # unfilled placeholder backend is blanked (never matched).
+            # resolve_backend adds the engine-field rescue: a backend field
+            # naming a compute platform ("HIP (ROCm)") attributes to the
+            # block's declared engine ("engine: Strata ...") when there is
+            # one, keeping the platform as detail.
             backend_raw = clean_field(sub["data"].get("backend", ""))
-            backend, backend_detail = split_backend(backend_raw, schema)
+            engine_raw = clean_field(sub["data"].get("engine", ""))
+            backend, backend_detail = resolve_backend(
+                backend_raw, engine_raw, schema)
             notes = clean_field(sub["data"].get("setup_notes", ""))
             if backend_detail:
                 notes = f"{notes} | {backend_detail}" if notes else backend_detail
