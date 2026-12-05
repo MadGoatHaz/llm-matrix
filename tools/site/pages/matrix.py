@@ -127,7 +127,7 @@ def multiselect(axis: str, placeholder: str, options: list[str]) -> str:
     </div>'''
 
 
-def _pick_verdict_quote(pick: dict) -> str:
+def pick_verdict_quote(pick: dict) -> str:
     """The verdict quote inside a Best-of-Tier pick (Enhancement L).
 
     Reuses the recommend card's ``.rec-verdict`` quote styling (one visual
@@ -155,6 +155,39 @@ def _pick_verdict_quote(pick: dict) -> str:
     )
 
 
+def pick_article(pick: dict, schema: dict, base: str = "") -> str:
+    """One Best-of-Tier pick card — the SHARED markup of the Matrix panel
+    (Enhancement L) and the By-Use-Case page (Enhancement M), so both
+    surfaces render curated picks identically.
+
+    ``base`` is the relative prefix to repo-root links: ``""`` on the
+    Matrix page itself (the detail link is the bare ``#<id>`` row anchor —
+    it opens the detail panel), ``"../"`` from depth-1 pages (the detail
+    link becomes ``../matrix.html#<id>``; guides ``../guides/<slug>/``).
+    """
+    s = pick["sub"]
+    model = utils.short_model(utils.model_name(s)) or "Unnamed setup"
+    specs = " · ".join(filter(None, (
+        utils.clean_value(utils.hw(s).get("description")),
+        utils.clean_value(s.get("quant")),
+        utils.clean_value(utils.normalize_backend(
+            s.get("backend", ""), schema)),
+    )))
+    detail = (f'{base}matrix.html#{utils.html_escape(s["id"])}' if base
+              else f'#{utils.html_escape(s["id"])}')
+    links = [f'<a href="{detail}">Full submission →</a>']
+    for slug, label in pick["guides"]:
+        links.append(f'<a href="{base}guides/{slug}/">'
+                     f'{utils.html_escape(label)} guide</a>')
+    return f'''<article class="bot-pick">
+            <p class="bot-pick-model"><strong>{utils.html_escape(model)}</strong></p>
+            <p class="bot-pick-specs">{utils.html_escape(specs)}</p>
+            {pick_verdict_quote(pick)}
+            <p class="bot-pick-why"><strong>Why:</strong> {utils.html_escape(pick["why"])}</p>
+            <p class="bot-pick-links">{" ".join(links)}</p>
+          </article>'''
+
+
 def best_of_tier_panel(subs: list[dict], schema: dict) -> str:
     """Wave 3B (Enhancement L): the curated "Best of Each Tier" panel.
 
@@ -175,25 +208,7 @@ def best_of_tier_panel(subs: list[dict], schema: dict) -> str:
     for sec in sections:
         picks_html = []
         for pick in sec["picks"]:
-            s = pick["sub"]
-            model = utils.short_model(utils.model_name(s)) or "Unnamed setup"
-            specs = " · ".join(filter(None, (
-                utils.clean_value(utils.hw(s).get("description")),
-                utils.clean_value(s.get("quant")),
-                utils.clean_value(utils.normalize_backend(
-                    s.get("backend", ""), schema)),
-            )))
-            links = [f'<a href="#{utils.html_escape(s["id"])}">'
-                     f'Full submission →</a>']
-            for slug, label in pick["guides"]:
-                links.append(f'<a href="guides/{slug}/">{utils.html_escape(label)} guide</a>')
-            picks_html.append(f'''          <article class="bot-pick">
-            <p class="bot-pick-model"><strong>{utils.html_escape(model)}</strong></p>
-            <p class="bot-pick-specs">{utils.html_escape(specs)}</p>
-            {_pick_verdict_quote(pick)}
-            <p class="bot-pick-why"><strong>Why:</strong> {utils.html_escape(pick["why"])}</p>
-            <p class="bot-pick-links">{" ".join(links)}</p>
-          </article>''')
+            picks_html.append("          " + pick_article(pick, schema))
         tier_html.append(f'''        <section class="bot-tier" data-tier="{utils.html_escape(sec["tier_id"])}" aria-label="Best of the {utils.html_escape(sec["tier_label"])} tier">
           <h3>{utils.html_escape(sec["tier_label"])}</h3>
 {chr(10).join(picks_html)}

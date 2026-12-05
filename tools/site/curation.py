@@ -284,6 +284,55 @@ def use_case_categories(sub: dict, schema: dict | None = None) -> list[str]:
     return cats
 
 
+def category_index(subs: list[dict],
+                   schema: dict) -> dict[str, list[dict]]:
+    """Categories → the submissions that belong to them (Enhancement M).
+
+    Per-submission matching is :func:`use_case_categories` (field + verdict
+    text), PLUS one curation rule — **post co-attribution**: a verdict from
+    post N that matches a category pulls the OTHER verdict-carrying
+    submissions of post N into that category too. Rationale: a multi-block
+    post is one curated comparison about ONE subject — post 12's ladder is
+    about translation, but only some of its eight verdict texts name the
+    task ("not suitable for this task." carries no keyword); the post's
+    subject is shared by its rungs, and Wave 2A's positional binding
+    already treats them as one ladder. Verdict-less siblings are NOT
+    pulled in (they contribute their field categories only), and a post
+    whose verdicts name no category contributes nothing.
+
+    Returns ``{category: [subs...]}`` for every schema category (minus
+    ``Other``), including empty lists — the By-Use-Case page renders the
+    empty ones as honest "no submissions yet" states.
+    """
+    order = [c for c in schema.get("use_cases", []) if c != "Other"]
+    index: dict[str, list[dict]] = {c: [] for c in order}
+
+    # The per-post union of verdict-text categories (the co-attribution
+    # source): post number -> set of categories named by ANY of its
+    # verdict-carrying submissions.
+    post_cats: dict[Any, set[str]] = {}
+    for s in subs:
+        v = s.get("quality_verdict") or {}
+        if not v.get("text"):
+            continue
+        post = (s.get("source") or {}).get("post_number")
+        if post is None:
+            continue
+        post_cats.setdefault(post, set()).update(
+            utils.match_use_cases(v["text"], schema))
+
+    for s in subs:
+        cats = set(use_case_categories(s, schema))
+        v = s.get("quality_verdict") or {}
+        if v.get("text"):
+            post = (s.get("source") or {}).get("post_number")
+            cats |= post_cats.get(post, set())
+        for cat in cats:
+            if cat in index:
+                index[cat].append(s)
+    return index
+
+
 def _make_pick(sub: dict, vq: dict | None, tier_subs: list[dict],
                newest: datetime | None, schema: dict | None) -> dict:
     """One curated pick: the submission + its score + the plain-English

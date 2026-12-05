@@ -184,13 +184,14 @@ jobs:
           # Authored shared assets the generator requires (must already exist).
           authored = ["css/style.css", "js/main.js"]
           # Generated outputs the site depends on.
-          generated = [
+            generated = [
               "index.html", "matrix.html", "community.html",
               "guides.html", "about.html", "data.json",
               "recommend/index.html", "compare/index.html",
+              "use-cases/index.html",
               "submit/index.html", "api/index.html",
               "guides/index.html",
-          ]
+            ]
           # The versioned data API (P4-4): generated payloads + the
           # authored JSON Schema (it must stay present and non-empty).
           generated += [

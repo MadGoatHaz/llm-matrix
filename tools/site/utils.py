@@ -338,6 +338,14 @@ def trim_for_client(s: dict) -> dict:
 #: from there — the client carries no hardcoded copy, so the matrix filter
 #: attributes (``data-use-case``) and the recommend tooling can never drift
 #: (tests/test_recommend.py enforces the sync).
+#:
+#: Wave 3B (Enhancement M): the map grew with the free-text patterns the
+#: By-Use-Case page observed — "summarization"/"summarize"/"summary" join
+#: Document Ingestion (the task taxonomy's "Summarization / RAG / Long
+#: Documents" group), and the plurals "embeddings"/"images" join their
+#: categories (the word-boundary matcher never caught them before:
+#: ``\bembedding\b`` misses "embeddings", ``\bimage\b`` misses "images" —
+#: two live submissions stated those use cases explicitly).
 USE_CASE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "Agentic Coding": ("coding", "code", "agentic", "programming", "developer",
                       "software", "judge", "opencode"),
@@ -345,15 +353,16 @@ USE_CASE_KEYWORDS: dict[str, tuple[str, ...]] = {
     "Deep Reasoning": ("reasoning", "deep reason", "think", "analysis"),
     "Math/Logic": ("math", "logic", "arithmetic", "calculat"),
     "RAG": ("rag", "retrieval"),
-    "Document Ingestion": ("document", "ingest", "q&a", "qa"),
+    "Document Ingestion": ("document", "ingest", "q&a", "qa", "summarization",
+                          "summarize", "summary"),
     "Creative Writing": ("creative", "writing", "story", "fiction"),
     "Roleplay": ("roleplay", "character"),
     "General Chat": ("chat", "conversation", "general", "brainstorm", "planning"),
     "Translation": ("translation", "translate", "language"),
     "Security Research": ("security", "dos", "vulnerab", "exploit"),
-    "Multimodal": ("multimodal", "vision", "image", "audio", "video"),
+    "Multimodal": ("multimodal", "vision", "image", "images", "audio", "video"),
     "Production Serving": ("production", "serving", "api", "openai-compatible"),
-    "Embeddings": ("embedding",),
+    "Embeddings": ("embedding", "embeddings"),
 }
 
 
@@ -1161,6 +1170,13 @@ def search_blob(s: dict) -> str:
     so the client matches model name, hardware, backend, quant, use case,
     context, KV, performance, engine mode, notes, and submitter without
     DOM text crawling (notes are not a table column).
+
+    Wave 3B (Enhancement M): the structured quality verdict's text joins
+    the blob — a community verdict IS part of what the submission says
+    about itself (searching "unusable" should find the setup it was
+    written about), and it makes the By-Use-Case page's ``?q=<category>``
+    deep links find verdict-text-only matches (post 12's ladder carries
+    its translation context only in the verdicts).
     """
     parts = [
         model_name(s),
@@ -1173,6 +1189,7 @@ def search_blob(s: dict) -> str:
         s.get("use_cases"),
         s.get("engine_mode"),
         s.get("notes"),
+        (s.get("quality_verdict") or {}).get("text"),
         ctx(s).get("stable"),
         ctx(s).get("kv_cache"),
         perf(s).get("decode_tps"),

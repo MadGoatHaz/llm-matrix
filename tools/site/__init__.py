@@ -28,7 +28,8 @@ from . import api
 from . import guides
 from . import utils
 from .pages import (about, api as api_page, changelog, community, compare,
-                    guides_index, homepage, matrix, recommend, submit)
+                    guides_index, homepage, matrix, recommend, submit,
+                    use_cases)
 
 __all__ = ["main"]
 
@@ -131,6 +132,16 @@ def main(workspace: str | Path | None = None,
         print(f"  wrote compare/index.html ({len(cmp_html)} bytes)")
     except FileNotFoundError as e:
         print(f"WARNING: {e}", file=sys.stderr)
+
+    # --- By Use Case page (use-cases/index.html, depth 1; Wave 3B M) ---
+    # Pure-Python rendering (no content-file dependency, no scripts beyond
+    # the shared main.js): like the core pages it cannot degrade, so it is
+    # written unconditionally.
+    uc_html = use_cases.render(subs, schema, stats, guides_menu)
+    uc_path = ws / "use-cases" / "index.html"
+    uc_path.parent.mkdir(parents=True, exist_ok=True)
+    uc_path.write_text(uc_html, encoding="utf-8")
+    print(f"  wrote use-cases/index.html ({len(uc_html)} bytes)")
 
     # --- Submit page (submit/index.html, depth 1; P3-4) ---
     # Static community submission form. Uses the same content dir as the

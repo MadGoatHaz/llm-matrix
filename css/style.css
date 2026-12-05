@@ -1090,6 +1090,31 @@ tr.highlighted { border-left: 3px solid var(--warning); }
     flex-wrap: wrap;
 }
 .bot-pick-links a { font-weight: 600; }
+/* Wave 3B M: the By-Use-Case page (the picks reuse .bot-tier/.bot-pick
+   and the verdicts reuse .rec-verdict — one visual language). */
+.uc-intro { margin-bottom: 1.5rem; }
+.uc-section {
+    margin: 0 0 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    padding: 1rem 1.25rem;
+}
+.uc-section h2 { font-size: 1.15rem; margin: 0 0 0.4rem; }
+.uc-count { color: var(--text-muted); font-size: 0.85rem; margin: 0 0 0.75rem; }
+.uc-empty { color: var(--text-secondary); font-size: 0.9rem; margin: 0; }
+.uc-verdicts {
+    margin: 0 0 0.9rem;
+    padding: 0.6rem 0.8rem;
+    border: 1px dashed var(--border-light);
+    border-radius: 8px;
+}
+.uc-verdicts-title { color: var(--text); font-size: 0.85rem; margin: 0 0 0.4rem; }
+.uc-verdicts .rec-verdict { margin-bottom: 0.4rem; }
+.uc-verdicts-more { color: var(--text-muted); font-size: 0.8rem; margin: 0.3rem 0 0; }
+.uc-guides { color: var(--text-secondary); font-size: 0.85rem; margin: 0.75rem 0 0; }
+.uc-guides a { font-weight: 600; }
+.uc-picks { margin-top: 0.25rem; }
 .rec-actions {
     display: flex;
     gap: 1rem;

@@ -152,6 +152,7 @@ def project_breach(current_size: int, budget: int, count: int) -> tuple[int, int
 ALL_PAGES = (
     "index.html", "matrix.html", "community.html", "guides.html",
     "about.html", "compare/index.html", "recommend/index.html",
+    "use-cases/index.html",
     "submit/index.html", "api/index.html", "changelog/index.html",
     "guides/index.html",
     "guides/quantization/index.html", "guides/file-formats/index.html",
@@ -250,6 +251,7 @@ class TestPerformanceBudget(unittest.TestCase):
             "compare/index.html": ["main.js", "compare.js", "commands.js"],
             "recommend/index.html": ["main.js", "recommend.js", "wizard.js",
                                      "commands.js"],
+            "use-cases/index.html": ["main.js"],
             "submit/index.html": ["main.js", "submit.js"],
             "guides/index.html": ["main.js"],
             "changelog/index.html": ["main.js"],
