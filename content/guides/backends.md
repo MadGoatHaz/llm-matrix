@@ -41,7 +41,7 @@ extra_scripts: js/commands.js
 
 The model file is the *what*; the backend is the *how*. The same 27B model at Q4_K_M can decode at 14 t/s on a 16GB card through one backend and 54 t/s through another, depending on kernel quality, memory management, and how efficiently the engine moves data between VRAM, RAM, and SSD. The backend also determines which file formats you can use, which GPUs and operating systems it supports, and what performance features are available (continuous batching, PagedAttention, speculative decoding, prompt caching).
 
-The Matrix tracks {{backend_count}} backends across its {{submission_count}} submissions. That distribution tells you what the community is actually running — the live per-engine breakdown is on the [Matrix](../../matrix.html). The eleven engines below are the full landscape as of late 2026.
+The Matrix tracks {{backend_count}} backends across its {{submission_count}} submissions. That distribution tells you what the community is actually running — the live per-engine breakdown is on the [Matrix](../../matrix.html). The eleven engines below are the landscape this guide documents in depth; the Matrix's tracked backends also include newer entries that do not have cards yet.
 
 ## The master comparison
 
@@ -84,7 +84,7 @@ llama-server -m Qwen3.8-27B-Q4_K_M.gguf -ngl 0 -c 8192 -t 32
 
 **When to avoid:** Multi-GPU tensor parallel (vLLM/Radiance). Five-minute setup (Ollama/LM Studio). Multi-user serving (vLLM).
 
-The Matrix's llama.cpp submissions (s1ugh34d's 27B UD-Q2_K_XL on a 16GB Radeon VII at 13.9 t/s) show both the power and the pain: raw llama.cpp gives you every flag, but you have to wire up the model path, context length, and GPU offload yourself.
+The Matrix's llama.cpp submissions (s1ugh34d's 27B UD-Q2_K_XL on a 16GB Radeon VII at 13.9 t/s is the canonical pain case) show both the power and the pain: raw llama.cpp gives you every flag, but you have to wire up the model path, context length, and GPU offload yourself.
 
 ### llama-swap
 
@@ -184,7 +184,7 @@ vllm serve Qwen/Qwen3.8-Flash-Next --tensor-parallel-size 4 --quantization fp8
 
 **When to avoid:** Single consumer GPU for casual chat (Ollama/llama.cpp is simpler). GGUF-only workflows (vLLM prefers safetensors/FP8). AMD (use Radiance).
 
-The Matrix's vLLM submissions (digitalscream's 27B on 2× R9700 via the vllm-radiance fork at 120 t/s, and MadGoat's 125B MoE) show vLLM at its best: multi-GPU, high throughput, production-grade.
+The Matrix's vLLM submissions (digitalscream's 27B on 2× R9700 via the vllm-radiance fork at 120 t/s, and SgtAwesomesauce's 125B Flash-Next on 4× v620) show vLLM at its best: multi-GPU, high throughput, production-grade.
 
 ### TensorRT-LLM
 
@@ -221,7 +221,7 @@ strata run Qwen3.8-Flash-Next --prompt-cache --kv-cache int8
 
 **When to avoid:** You are running a dense model (the hybrid tiers add latency without the MoE benefit). You have a proper multi-GPU setup (vLLM tensor parallel is faster). You need sub-second latency on every token (the RAM/SSD tiers add milliseconds).
 
-<div class="callout callout--warning"><p><b>Strata is new.</b> The engine is moving fast — versions, features, and performance characteristics change frequently. The commands above reflect the 0.1.x line as of late 2026. Verify the current syntax against the Strata docs before relying on it in production.</p></div>
+<div class="callout callout--warning"><p><b>Strata is new.</b> The engine is moving fast — versions, features, and performance characteristics change frequently. The commands above reflect the 0.1.x line; Strata has since moved to the 0.2.x line. Verify the current syntax against the Strata docs before relying on it in production.</p></div>
 
 ### Radiance
 
@@ -240,7 +240,7 @@ radiance serve Qwen/Qwen3.8-27B --quantization fp8 --context 16384
 
 **When to avoid:** You are on NVIDIA (use vLLM or TensorRT-LLM). You have a single AMD GPU and just want simplicity (llama.cpp ROCm works fine). You use GGUF (Radiance prefers safetensors/FP8).
 
-The Matrix's 120 t/s submission (MadGoat's 27B FP8 on 2× R9700 via the vllm-radiance fork) is Radiance-adjacent: the same kernels, the same MTP pipeline, served through a vLLM-compatible interface.
+The Matrix's 120 t/s submission (digitalscream's 27B FP8 on 2× R9700 via the vllm-radiance fork) is Radiance-adjacent: the same kernels, the same MTP pipeline, served through a vLLM-compatible interface.
 
 ### MLX
 
@@ -262,7 +262,7 @@ mlx_lm.server --model mlx-community/Qwen3.8-27B-4bit --port 8080
 
 **When to avoid:** You are on NVIDIA or AMD. You need a format MLX does not support. You are running a 125B+ model that exceeds even the largest Mac's memory.
 
-The Matrix has zero MLX submissions — the biggest demographic gap in the data. If you are a Mac user, your setup is the one the community most needs to see.
+The Matrix tracks {{apple_count}} Apple Silicon submissions so far — Mac coverage has started, but it is still a small slice next to the NVIDIA and AMD rigs. If you are a Mac user, your setup is still one the community most needs to see.
 
 ### Colibri
 
@@ -329,6 +329,6 @@ These are the ranges the Matrix data supports. A well-tuned setup at the top of 
 
 ## How this fits the Matrix
 
-Every row in the [Matrix](../../matrix.html) carries a backend. The llama-swap submissions are the "always-on single GPU" answer; the vLLM submissions are the "multi-GPU production" answer; the Strata submission is the "hybrid MoE" answer; the Ollama and llama.cpp submissions are the "getting started" and "raw control" answers. The full distribution — {{backend_count}} backends across {{submission_count}} submissions — is live on the matrix page.
+Every row in the [Matrix](../../matrix.html) carries a backend. The llama-swap submissions are the "always-on single GPU" answer; the vLLM submissions are the "multi-GPU production" answer; the Strata submissions are the "hybrid MoE" answer; the Ollama and llama.cpp submissions are the "getting started" and "raw control" answers. The full distribution — {{backend_count}} backends across {{submission_count}} submissions — is live on the matrix page.
 
 When you submit your own setup, name the backend *and* the key flags (context length, KV precision, tensor parallel size, MTP setting). That is what makes a submission useful to the next reader.

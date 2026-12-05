@@ -78,7 +78,7 @@
 
 <h2 id="why-the-backend-matters">Why the backend matters</h2>
 <p>The model file is the <em>what</em>; the backend is the <em>how</em>. The same 27B model at Q4_K_M can decode at 14 t/s on a 16GB card through one backend and 54 t/s through another, depending on kernel quality, memory management, and how efficiently the engine moves data between VRAM, RAM, and SSD. The backend also determines which file formats you can use, which GPUs and operating systems it supports, and what performance features are available (continuous batching, PagedAttention, speculative decoding, prompt caching).</p>
-<p>The Matrix tracks 13 backends across its 68 submissions. That distribution tells you what the community is actually running — the live per-engine breakdown is on the <a href="../../matrix.html">Matrix</a>. The eleven engines below are the full landscape as of late 2026.</p>
+<p>The Matrix tracks 13 backends across its 68 submissions. That distribution tells you what the community is actually running — the live per-engine breakdown is on the <a href="../../matrix.html">Matrix</a>. The eleven engines below are the landscape this guide documents in depth; the Matrix's tracked backends also include newer entries that do not have cards yet.</p>
 <h2 id="the-master-comparison">The master comparison</h2>
 <p>This is the table to bookmark. Every backend in the local-inference world, one row each:</p>
 <table>
@@ -198,7 +198,7 @@ llama-server -m Qwen3.8-27B-Q4_K_M.gguf -ngl 0 -c 8192 -t 32
 </code></pre>
 <p><strong>When to use:</strong> Maximum control on a single GPU. Benchmarking. Custom workflows. A quant no other engine supports.</p>
 <p><strong>When to avoid:</strong> Multi-GPU tensor parallel (vLLM/Radiance). Five-minute setup (Ollama/LM Studio). Multi-user serving (vLLM).</p>
-<p>The Matrix's llama.cpp submissions (s1ugh34d's 27B UD-Q2_K_XL on a 16GB Radeon VII at 13.9 t/s) show both the power and the pain: raw llama.cpp gives you every flag, but you have to wire up the model path, context length, and GPU offload yourself.</p>
+<p>The Matrix's llama.cpp submissions (s1ugh34d's 27B UD-Q2_K_XL on a 16GB Radeon VII at 13.9 t/s is the canonical pain case) show both the power and the pain: raw llama.cpp gives you every flag, but you have to wire up the model path, context length, and GPU offload yourself.</p>
 <h3 id="llama-swap">llama-swap</h3>
 <p><strong>Multi-model auto-swapping on one GPU.</strong> llama-swap wraps llama.cpp as a subprocess and adds a model router: when a client requests a model that is not currently loaded, it evicts the current one and loads the new. The result is an "always-on" OpenAI-compatible API that can serve dozens of models from a single GPU without manual intervention.</p>
 <pre><code class="language-bash"># Install
@@ -267,7 +267,7 @@ vllm serve Qwen/Qwen3.8-Flash-Next --tensor-parallel-size 4 --quantization fp8
 </code></pre>
 <p><strong>When to use:</strong> Serving multiple users. High throughput, low latency. 2+ GPUs with tensor parallelism. Datacenter or serious homelab. The "grown-up" choice.</p>
 <p><strong>When to avoid:</strong> Single consumer GPU for casual chat (Ollama/llama.cpp is simpler). GGUF-only workflows (vLLM prefers safetensors/FP8). AMD (use Radiance).</p>
-<p>The Matrix's vLLM submissions (digitalscream's 27B on 2× R9700 via the vllm-radiance fork at 120 t/s, and MadGoat's 125B MoE) show vLLM at its best: multi-GPU, high throughput, production-grade.</p>
+<p>The Matrix's vLLM submissions (digitalscream's 27B on 2× R9700 via the vllm-radiance fork at 120 t/s, and SgtAwesomesauce's 125B Flash-Next on 4× v620) show vLLM at its best: multi-GPU, high throughput, production-grade.</p>
 <h3 id="tensorrt-llm">TensorRT-LLM</h3>
 <p><strong>NVIDIA's max-performance option.</strong> TensorRT-LLM compiles your model into optimized CUDA kernels, fusing operations and eliminating memory round-trips. It is the fastest NVIDIA engine available, but it requires a NVIDIA GPU, a model in safetensors/FP8/NVFP4 format, and a willingness to wrestle with a build process.</p>
 <pre><code class="language-bash"># Build and serve (requires TensorRT, CUDA 12+)
@@ -291,7 +291,7 @@ strata run Qwen3.8-Flash-Next --prompt-cache --kv-cache int8
 </code></pre>
 <p><strong>When to use:</strong> You have a big MoE model (125B+) and a consumer GPU (24–48GB) plus 64–256GB of system RAM. You are running long-context agent workloads where prompt caching gives 90%+ hit rates. This is the backend that makes the Matrix's headline 125B submission possible: 13.4GB in VRAM, the rest in RAM/SSD.</p>
 <p><strong>When to avoid:</strong> You are running a dense model (the hybrid tiers add latency without the MoE benefit). You have a proper multi-GPU setup (vLLM tensor parallel is faster). You need sub-second latency on every token (the RAM/SSD tiers add milliseconds).</p>
-<div class="callout callout--warning"><p><b>Strata is new.</b> The engine is moving fast — versions, features, and performance characteristics change frequently. The commands above reflect the 0.1.x line as of late 2026. Verify the current syntax against the Strata docs before relying on it in production.</p></div>
+<div class="callout callout--warning"><p><b>Strata is new.</b> The engine is moving fast — versions, features, and performance characteristics change frequently. The commands above reflect the 0.1.x line; Strata has since moved to the 0.2.x line. Verify the current syntax against the Strata docs before relying on it in production.</p></div>
 
 <h3 id="radiance">Radiance</h3>
 <p><strong>The AMD answer to vLLM.</strong> Radiance is a ROCm-optimized inference engine built for AMD's RDNA3/RDNA4 consumer GPUs (R9700, RX 7900 series) and the datacenter MI300X. It supports MTP (Multi-Token Prediction) speculative decoding, which lets compatible models verify multiple tokens per step and push past 200 t/s.</p>
@@ -304,7 +304,7 @@ radiance serve Qwen/Qwen3.8-27B --quantization fp8 --context 16384
 </code></pre>
 <p><strong>When to use:</strong> You have AMD GPUs and want the best performance. You are running 2+ R9700s and want tensor parallel. You want MTP speculative decoding on a compatible model. This is the backend the Matrix's fastest AMD submissions use.</p>
 <p><strong>When to avoid:</strong> You are on NVIDIA (use vLLM or TensorRT-LLM). You have a single AMD GPU and just want simplicity (llama.cpp ROCm works fine). You use GGUF (Radiance prefers safetensors/FP8).</p>
-<p>The Matrix's 120 t/s submission (MadGoat's 27B FP8 on 2× R9700 via the vllm-radiance fork) is Radiance-adjacent: the same kernels, the same MTP pipeline, served through a vLLM-compatible interface.</p>
+<p>The Matrix's 120 t/s submission (digitalscream's 27B FP8 on 2× R9700 via the vllm-radiance fork) is Radiance-adjacent: the same kernels, the same MTP pipeline, served through a vLLM-compatible interface.</p>
 <h3 id="mlx">MLX</h3>
 <p><strong>Apple Silicon's native engine.</strong> MLX is a tensor framework designed for Apple's unified memory architecture. Models in MLX format run natively on M-series Macs with no GPU driver layer, no CUDA translation, and no VRAM/RAM boundary — the memory is just memory.</p>
 <pre><code class="language-bash"># Install
@@ -319,7 +319,7 @@ mlx_lm.server --model mlx-community/Qwen3.8-27B-4bit --port 8080
 </code></pre>
 <p><strong>When to use:</strong> You are on a Mac. You want the best performance Apple Silicon can give. You are running models that fit in unified memory (up to ~128GB on M3 Ultra).</p>
 <p><strong>When to avoid:</strong> You are on NVIDIA or AMD. You need a format MLX does not support. You are running a 125B+ model that exceeds even the largest Mac's memory.</p>
-<p>The Matrix has zero MLX submissions — the biggest demographic gap in the data. If you are a Mac user, your setup is the one the community most needs to see.</p>
+<p>The Matrix tracks 3 Apple Silicon submissions so far — Mac coverage has started, but it is still a small slice next to the NVIDIA and AMD rigs. If you are a Mac user, your setup is still one the community most needs to see.</p>
 <h3 id="colibri">Colibri</h3>
 <p><strong>CPU-only inference.</strong> Colibri runs LLMs on pure CPU with no GPU. It is designed for systems with 1TB+ of RAM where a GPU is absent, broken, or simply not worth the power draw. Speed is the trade: expect 1–5 tokens/second, which is fine for unattended batch work and not fine for interactive chat.</p>
 <pre><code class="language-bash"># Run a model on CPU
@@ -419,7 +419,7 @@ colibri serve --model Qwen3.8-27B-Q4_K_M.gguf --port 9000
 </table>
 <p>These are the ranges the Matrix data supports. A well-tuned setup at the top of a tier beats a poorly configured one at the bottom of the next tier — the backend and its flags matter as much as the hardware.</p>
 <h2 id="how-this-fits-the-matrix">How this fits the Matrix</h2>
-<p>Every row in the <a href="../../matrix.html">Matrix</a> carries a backend. The llama-swap submissions are the "always-on single GPU" answer; the vLLM submissions are the "multi-GPU production" answer; the Strata submission is the "hybrid MoE" answer; the Ollama and llama.cpp submissions are the "getting started" and "raw control" answers. The full distribution — 13 backends across 68 submissions — is live on the matrix page.</p>
+<p>Every row in the <a href="../../matrix.html">Matrix</a> carries a backend. The llama-swap submissions are the "always-on single GPU" answer; the vLLM submissions are the "multi-GPU production" answer; the Strata submissions are the "hybrid MoE" answer; the Ollama and llama.cpp submissions are the "getting started" and "raw control" answers. The full distribution — 13 backends across 68 submissions — is live on the matrix page.</p>
 <p>When you submit your own setup, name the backend <em>and</em> the key flags (context length, KV precision, tensor parallel size, MTP setting). That is what makes a submission useful to the next reader.</p>
 
   <section class="guide-related">

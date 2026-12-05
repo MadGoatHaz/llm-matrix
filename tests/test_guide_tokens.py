@@ -175,6 +175,15 @@ class TestDataTokensLiveDataset(unittest.TestCase):
         # A real split, not a tautology: some submissions are not GGUF.
         self.assertLess(expected, len(self.subs))
 
+    def test_apple_count_matches_dataset(self):
+        # Wave 2B Item Q: the guides' Mac-coverage line is data-driven —
+        # the count must equal the Apple-vendor submissions, exactly.
+        expected = sum(1 for s in self.subs
+                       if (s.get("hardware") or {}).get("vendor") == "Apple")
+        self.assertEqual(self.tokens["apple_count"], str(expected))
+        # A genuine partial: Apple is a slice, not the whole dataset.
+        self.assertLess(expected, len(self.subs))
+
 
 class TestRenderedPagesCarryCurrentData(unittest.TestCase):
     """Integration: the generated guides + API page show live numbers."""
@@ -219,6 +228,22 @@ class TestRenderedPagesCarryCurrentData(unittest.TestCase):
         self.assertIn(
             f"tracks {self.tokens['backend_count']} backends across its "
             f"{self.tokens['submission_count']} submissions", text)
+
+    def test_backends_guide_shows_apple_count(self):
+        # The MLX card's Mac-coverage line carries the data-driven count —
+        # the old "zero MLX submissions" claim must never come back.
+        text = self._read("guides/backends/index.html")
+        self.assertIn(
+            f"tracks {self.tokens['apple_count']} Apple Silicon submissions",
+            text)
+        self.assertNotIn("zero MLX submissions", text)
+
+    def test_file_formats_guide_shows_apple_count(self):
+        text = self._read("guides/file-formats/index.html")
+        self.assertIn(
+            f"({self.tokens['apple_count']} so far)", text)
+        self.assertNotIn("No MLX submissions", text)
+        self.assertNotIn("no MLX submissions yet", text)
 
     def test_file_formats_guide_shows_gguf_split(self):
         text = self._read("guides/file-formats/index.html")

@@ -262,7 +262,7 @@ ollama run qwen3.8-70b:q4_K_M
 </tr>
 </tbody>
 </table>
-<p>The 2× 3090/4090 with NVLink is the community's most-cited "big model on a budget" setup: 48GB of VRAM, fast interconnect, and enough headroom for a 70B model at Q4_K_M with room for a long KV cache. The Matrix's MadGoat 27B FP8 submission (120 t/s on 2× R9700) is the AMD parallel of this: two cards, tensor parallel, high throughput.</p>
+<p>The 2× 3090/4090 with NVLink is the community's most-cited "big model on a budget" setup: 48GB of VRAM, fast interconnect, and enough headroom for a 70B model at Q4_K_M with room for a long KV cache. The Matrix's digitalscream 27B FP8 submission (120 t/s on 2× R9700) is the AMD parallel of this: two cards, tensor parallel, high throughput.</p>
 <h2 id="practical-amd-setups">Practical AMD setups</h2>
 <table>
 <thead>
@@ -312,7 +312,7 @@ ollama run qwen3.8-70b:q4_K_M
 </tr>
 </tbody>
 </table>
-<p>The Matrix's hardware data spans 4 vendors across 68 submissions, and the AMD rigs are a large part of it. The two R9700 submissions (MadGoat's 27B FP8 at 120 t/s, and the vllm-radiance MTP=8 variant) show what two R9700s can do: a 27B dense model at production-grade speed, or a 125B MoE model via Strata at interactive speed. The 4× R9700 (96GB) is the "I want to run anything" setup, and the MI300X/MI210 cards are the datacenter answer when you need 128–192GB without a server-grade budget.</p>
+<p>The Matrix's hardware data spans 4 vendors across 68 submissions, and the AMD rigs are a large part of it. The R9700 fleet shows what the card can do: digitalscream's 27B FP8 at 120 t/s (vllm-radiance fork, MTP=8) and his 200 t/s Radiance run, Cullen_Steele's Flash-Next pair, Foundry's 170 t/s Q5-GPTQ pair — a 27B dense model at production-grade speed, a 125B MoE at interactive speed. The 4× R9700 (96GB) is the "I want to run anything" setup, and the MI300X/MI210 cards are the datacenter answer when you need 128–192GB without a server-grade budget.</p>
 <p><strong>The Radiance note:</strong> AMD's answer to vLLM is the Radiance engine, which adds MTP speculative decoding on top of ROCm tensor parallel. A 2× R9700 Radiance setup with MTP=8 on a compatible model can push past 200 t/s — faster than most NVIDIA 2-GPU setups at the same model size. This is the single biggest reason the Matrix's fastest submissions are AMD.</p>
 <h2 id="the-hybrid-revolution-strata">The hybrid revolution: Strata</h2>
 <div class="diagram diagram--stack">
@@ -344,7 +344,7 @@ ollama run qwen3.8-70b:q4_K_M
 - Dense models. Every layer is active, so the RAM/SSD tiers add latency on every token.
 - Sub-second latency requirements. The prefetch pipeline adds milliseconds per token that a pure-VRAM multi-GPU setup does not have.
 - You already have the GPUs. If you have 2× 48GB cards, tensor parallel is faster than 1× 24GB + Strata for the same model.</p>
-<p>The Matrix's Strata submission (MadGoat's 125B Qwen3.8-Flash-Next at IQ3_S, 13.4GB in VRAM, rest in RAM/SSD, 120 t/s decode) is the proof of concept: a datacenter-class model on a consumer GPU, at interactive speed.</p>
+<p>The Matrix's headline Strata submission (Kif's 125B Qwen3.8-Flash-Next at IQ3_S, 13.4GB in VRAM, rest in RAM/SSD, 99–128 t/s decode) is the proof of concept: a datacenter-class model on a consumer GPU, at interactive speed.</p>
 <h2 id="cpugpu-hybrids-the-1tb-ram-path">CPU+GPU hybrids: the 1TB-RAM path</h2>
 <p>When the model is too big for any reasonable GPU configuration — a 671B dense model, a 235B MoE in FP16 — the answer is a system with 1TB+ of RAM and a GPU that handles what it can.</p>
 <table>
@@ -413,7 +413,7 @@ ollama run qwen3.8-70b:q4_K_M
 </div>
 
 <h2 id="how-this-fits-the-matrix">How this fits the Matrix</h2>
-<p>Every row in the <a href="../../matrix.html">Matrix</a> has an <em>engine mode</em> field. The one submission that flags it (MadGoat's 125B Strata) is the hybrid case: <code>Hybrid (VRAM+RAM+SSD)</code>. The llama-swap submissions are <code>VRAM-only</code> (single GPU). The vLLM 2× R9700 submission is <code>VRAM-only</code> with tensor parallel.</p>
+<p>Every row in the <a href="../../matrix.html">Matrix</a> has an <em>engine mode</em> field, and the flagged modes tell the memory story. Hybrid offload dominates: <code>Hybrid (VRAM+RAM)</code> for the RAM-resident rigs (most of the Strata/Basalt fleet, the Mac unified-memory runs), <code>Hybrid (VRAM+RAM+SSD)</code> for the three-tier setups — Kif's 125B Strata run is the canonical case. <code>VRAM-only</code> marks the single-GPU rigs (the llama-swap fleet, the llama.cpp card runs), and <code>CPU-only</code> marks the big-RAM servers.</p>
 <p>When you submit your own setup, <strong>fill in the engine mode</strong>. A 120 t/s number means very different things on a 2× R9700 tensor-parallel vLLM setup versus a 1× 24GB Strata hybrid — the model and quant are the same, but <em>where the weights live</em> changes the picture.</p>
 <p>The <a href="../kv-cache/"">KV Cache</a> guide covers the memory cost of context. The <a href="../backends/"">Backends</a> guide covers which engine to use for each split strategy. The <a href="../model-architectures/"">Model Architectures</a> guide explains why MoE makes the hybrid path work.</p>
 

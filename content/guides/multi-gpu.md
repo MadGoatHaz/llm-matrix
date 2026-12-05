@@ -125,7 +125,7 @@ The practical rule: **if you are doing tensor parallel, get the fastest intercon
 | 1× RTX 5090 (32GB) | 32 GB | — | 27B FP8, 70B Q4_K_M (offload) | Next-gen single card |
 | 2× RTX 5090 (64GB) | 64 GB | NVLink 4.0 | 70B FP8, 125B MoE Q4 | Next-gen tensor parallel |
 
-The 2× 3090/4090 with NVLink is the community's most-cited "big model on a budget" setup: 48GB of VRAM, fast interconnect, and enough headroom for a 70B model at Q4_K_M with room for a long KV cache. The Matrix's MadGoat 27B FP8 submission (120 t/s on 2× R9700) is the AMD parallel of this: two cards, tensor parallel, high throughput.
+The 2× 3090/4090 with NVLink is the community's most-cited "big model on a budget" setup: 48GB of VRAM, fast interconnect, and enough headroom for a 70B model at Q4_K_M with room for a long KV cache. The Matrix's digitalscream 27B FP8 submission (120 t/s on 2× R9700) is the AMD parallel of this: two cards, tensor parallel, high throughput.
 
 ## Practical AMD setups
 
@@ -137,7 +137,7 @@ The 2× 3090/4090 with NVLink is the community's most-cited "big model on a budg
 | 2× MI300X (192GB) | 192 GB | Infinity Fabric | 70B FP16, 125B+ MoE FP8 | Datacenter-class |
 | 4× MI210 (128GB) | 128 GB | Infinity Fabric | 70B FP16, 125B MoE | Budget datacenter |
 
-The Matrix's hardware data spans {{vendor_count}} vendors across {{submission_count}} submissions, and the AMD rigs are a large part of it. The two R9700 submissions (MadGoat's 27B FP8 at 120 t/s, and the vllm-radiance MTP=8 variant) show what two R9700s can do: a 27B dense model at production-grade speed, or a 125B MoE model via Strata at interactive speed. The 4× R9700 (96GB) is the "I want to run anything" setup, and the MI300X/MI210 cards are the datacenter answer when you need 128–192GB without a server-grade budget.
+The Matrix's hardware data spans {{vendor_count}} vendors across {{submission_count}} submissions, and the AMD rigs are a large part of it. The R9700 fleet shows what the card can do: digitalscream's 27B FP8 at 120 t/s (vllm-radiance fork, MTP=8) and his 200 t/s Radiance run, Cullen_Steele's Flash-Next pair, Foundry's 170 t/s Q5-GPTQ pair — a 27B dense model at production-grade speed, a 125B MoE at interactive speed. The 4× R9700 (96GB) is the "I want to run anything" setup, and the MI300X/MI210 cards are the datacenter answer when you need 128–192GB without a server-grade budget.
 
 **The Radiance note:** AMD's answer to vLLM is the Radiance engine, which adds MTP speculative decoding on top of ROCm tensor parallel. A 2× R9700 Radiance setup with MTP=8 on a compatible model can push past 200 t/s — faster than most NVIDIA 2-GPU setups at the same model size. This is the single biggest reason the Matrix's fastest submissions are AMD.
 
@@ -177,7 +177,7 @@ The result: a 125B MoE model at IQ3_S (~49&nbsp;GB total) runs on a 24GB GPU + 6
 - Sub-second latency requirements. The prefetch pipeline adds milliseconds per token that a pure-VRAM multi-GPU setup does not have.
 - You already have the GPUs. If you have 2× 48GB cards, tensor parallel is faster than 1× 24GB + Strata for the same model.
 
-The Matrix's Strata submission (MadGoat's 125B Qwen3.8-Flash-Next at IQ3_S, 13.4GB in VRAM, rest in RAM/SSD, 120 t/s decode) is the proof of concept: a datacenter-class model on a consumer GPU, at interactive speed.
+The Matrix's headline Strata submission (Kif's 125B Qwen3.8-Flash-Next at IQ3_S, 13.4GB in VRAM, rest in RAM/SSD, 99–128 t/s decode) is the proof of concept: a datacenter-class model on a consumer GPU, at interactive speed.
 
 ## CPU+GPU hybrids: the 1TB-RAM path
 
@@ -226,7 +226,7 @@ The decision guide, from "it fits" to "I need a datacenter":
 
 ## How this fits the Matrix
 
-Every row in the [Matrix](../../matrix.html) has an *engine mode* field. The one submission that flags it (MadGoat's 125B Strata) is the hybrid case: `Hybrid (VRAM+RAM+SSD)`. The llama-swap submissions are `VRAM-only` (single GPU). The vLLM 2× R9700 submission is `VRAM-only` with tensor parallel.
+Every row in the [Matrix](../../matrix.html) has an *engine mode* field, and the flagged modes tell the memory story. Hybrid offload dominates: `Hybrid (VRAM+RAM)` for the RAM-resident rigs (most of the Strata/Basalt fleet, the Mac unified-memory runs), `Hybrid (VRAM+RAM+SSD)` for the three-tier setups — Kif's 125B Strata run is the canonical case. `VRAM-only` marks the single-GPU rigs (the llama-swap fleet, the llama.cpp card runs), and `CPU-only` marks the big-RAM servers.
 
 When you submit your own setup, **fill in the engine mode**. A 120 t/s number means very different things on a 2× R9700 tensor-parallel vLLM setup versus a 1× 24GB Strata hybrid — the model and quant are the same, but *where the weights live* changes the picture.
 

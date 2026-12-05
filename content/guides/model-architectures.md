@@ -19,7 +19,7 @@ A **dense** model is the classic design: one continuous stack of layers, and *al
 
 The Matrix is full of dense models, and they are the "predictable" end of the spectrum:
 
-- **Qwen3.8-27B** — a 27B dense model. Run as FP8 on 2× R9700 it hits **120 t/s** (MadGoat); squeezed to `UD-Q2_K_XL` on a single 16GB Radeon VII it drops to **13.9 t/s** (s1ugh34d). Same architecture, same 27B of work per token — the only thing that changed was the hardware and the precision.
+- **Qwen3.8-27B** — a 27B dense model. Run as FP8 on 2× R9700 it hits **120 t/s** (digitalscream); squeezed to `UD-Q2_K_XL` on a single 16GB Radeon VII it drops to **13.9 t/s** (s1ugh34d). Same architecture, same 27B of work per token — the only thing that changed was the hardware and the precision.
 - **Qwen3.5-4B** — a small dense model at **96.4 t/s**, the "leave it always loaded" generalist in the data.
 - **DeepSeek-R1-0528-Qwen3-8B** — an 8B dense reasoning distill at **84.4 t/s**.
 
@@ -98,7 +98,7 @@ MTP is a special head, trained alongside the model, that predicts *several* futu
 The key insight is that verification is *parallel*: the target model checks k candidate tokens in the same cost as it would one, because a transformer processes a whole sequence in a single pass. So you get k tokens for roughly the price of 1, and the quality is guaranteed by the target model being the one that accepts. No approximation, no degradation — just more tokens per second.
 
 The Matrix shows this in the wild:
-- MadGoat's **Qwen3.8-27B FP8** on vLLM runs with **adaptive MTP=8** — a dense 27B model that speculatively drafts up to 8 tokens and verifies them, landing at **120 t/s**.
+- digitalscream's **Qwen3.8-27B FP8** on vLLM runs with **adaptive MTP=8** — a dense 27B model that speculatively drafts up to 8 tokens and verifies them, landing at **120 t/s**.
 - PawingUnplug's list includes a **9B MTP** model (`Qwen3.5-9B-…-MTP-Q8_0`).
 - Burhan's Ollama setup runs **`gemma4:26b-a4b-it-mtp`** — a MoE *and* MTP model in one.
 
@@ -124,9 +124,9 @@ The honest summary: **MoE wins on quality-per-VRAM** — it is how you get flags
 
 The data splits into the two architectures in plain sight, and now you can read each row:
 
-**Dense** — Qwen3.8-27B (two runs: 120 t/s FP8 on 2× R9700, 13.9 t/s `UD-Q2_K_XL` on 16GB), Qwen3.5-4B (96.4 t/s), DeepSeek-R1-8B (84.4 t/s), and the 9B coder/MTP models. Speed tracks total size, exactly as the dense rule predicts.
+**Dense** — Qwen3.8-27B (runs from 120 t/s FP8 on 2× R9700 down to 13.9 t/s `UD-Q2_K_XL` on 16GB), Qwen3.5-4B (96.4 t/s), DeepSeek-R1-8B (84.4 t/s), and the 9B coder/MTP models. Speed tracks total size, exactly as the dense rule predicts.
 
-**MoE** — Qwen3.6-MoE-35B-A3B (`I-Nano`, 12.7GB, **54.4 t/s**) and Qwen3.8-Flash-Next, the 125B model (**13.4GB VRAM** hybrid at **99–128 t/s**; also a `Q4_K_M` run on 2× w7900 at ~35 t/s). Note the inversion that is the whole point: the *biggest* model in the data (125B) decodes *faster* than the mid-size dense 27B, because only a few billion of its parameters are active per token.
+**MoE** — Qwen3.6-MoE-35B-A3B (`I-Nano`, 12.7GB, **54.4 t/s**) and Qwen3.8-Flash-Next, the 125B model (**13.4GB VRAM** hybrid at **99–128 t/s**; the same model runs on everything from a single 4090 to a 128GB M4 Max). Note the inversion that is the whole point: the *biggest* model in the data (125B) decodes *faster* than the mid-size dense 27B, because only a few billion of its parameters are active per token.
 
 **MTP** — appears on the 27B (vLLM `MTP=8`), the 9B model, and `gemma4:26b-a4b-it-mtp`, the speculative-decoding boost layered on top of both architectures.
 

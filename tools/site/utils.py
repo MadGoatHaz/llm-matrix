@@ -793,6 +793,10 @@ def data_tokens(subs: list[dict], schema: dict,
     * ``last_updated``      — the most recent ``source.submitted_at`` (date),
       falling back to the dataset's ``generated_at`` stamp
     * ``gguf_count``        — submissions whose model file is GGUF
+    * ``apple_count``       — submissions on Apple Silicon hardware
+      (``hardware.vendor == "Apple"``; the guides' Mac-coverage line —
+      Wave 2B Item Q: the "zero MLX submissions" claim went stale when
+      the first Apple entries landed, so the count is now data-driven)
     """
     stats = compute_stats(subs, schema)
     dates = [s.get("source", {}).get("submitted_at", "") for s in subs]
@@ -807,6 +811,9 @@ def data_tokens(subs: list[dict], schema: dict,
         "contributor_count": str(stats["contributors"]),
         "last_updated": last[:10] if last else "the latest pull",
         "gguf_count": str(sum(1 for s in subs if is_gguf_submission(s))),
+        "apple_count": str(sum(
+            1 for s in subs
+            if (s.get("hardware") or {}).get("vendor") == "Apple")),
     }
 
 

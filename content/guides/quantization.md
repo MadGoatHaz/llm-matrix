@@ -20,7 +20,7 @@ The catch is that a model's "shape" is its behavior. Weights that carry importan
 Two reasons, in order of importance:
 
 1. **Fit.** VRAM is the bottleneck of local inference. A 70B model in FP16 needs ~130&nbsp;GB — no consumer card has that. At 4-bit it needs ~40&nbsp;GB, and at 8-bit ~65&nbsp;GB. Quantization is the difference between "impossible" and "a couple of cards."
-2. **Speed.** Generating a token is mostly *reading weights from memory*, so fewer bytes per weight means more tokens per second. The Matrix data shows the effect is not theoretical: s1ugh34d's `Qwen3.8-27B` at `UD-Q2_K_XL` decodes at **13.9&nbsp;t/s** on a 16GB Radeon VII, while MadGoat's FP8 build of the same model family hits **120&nbsp;t/s** on 2× R9700 — precision changes bandwidth *and* compute.
+2. **Speed.** Generating a token is mostly *reading weights from memory*, so fewer bytes per weight means more tokens per second. The Matrix data shows the effect is not theoretical: s1ugh34d's `Qwen3.8-27B` at `UD-Q2_K_XL` decodes at **13.9&nbsp;t/s** on a 16GB Radeon VII, while digitalscream's FP8 build of the same model family hits **120&nbsp;t/s** on 2× R9700 — precision changes bandwidth *and* compute.
 
 <div class="diagram diagram--flow">
   <div class="diagram-cell">FP16<br><b>2 bytes</b>/weight</div>
@@ -99,9 +99,9 @@ Add the KV cache and engine overhead on top (the [KV Cache](kv-cache/) guide cov
 | Qwen3.5-4B | Q4_K_M | ~2.3 GiB | 5.3 GB at 65k context (s1ugh34d) |
 | DeepSeek-R1-0528-Qwen3-8B | Q4_K_M | ~4.5 GiB | 7.4 GB (s1ugh34d) |
 | Qwen3.8-27B | UD-Q2_K_XL | ~9.7 GiB | 13.8 GB on a 16GB Radeon VII (s1ugh34d) |
-| Qwen3.8-27B | FP8 | ~26 GiB | Runs on 2× R9700, 48 GB total (MadGoat) |
+| Qwen3.8-27B | FP8 | ~26 GiB | Runs on 2× R9700, 48 GB total (digitalscream) |
 | Qwen3.6-MoE-35B-A3B | I-Nano (2.5bpw) | ~10.2 GiB | 12.7 GB incl. KV, 54.4 t/s (s1ugh34d) |
-| Qwen3.8-Flash-Next (125B MoE) | IQ3_S | ~49 GiB total | 13.4 GB in VRAM, rest in RAM/SSD (MadGoat, Strata) |
+| Qwen3.8-Flash-Next (125B MoE) | IQ3_S | ~49 GiB total | 13.4 GB in VRAM, rest in RAM/SSD (Kif, Strata) |
 
 The gap between formula and observation is KV cache plus overhead — budget 10–30% extra on top of the weight math, and more if you run long context. Notice the last row: the formula says ~49&nbsp;GB, and the *submission* says 13.4&nbsp;GB in VRAM. That is not a math error — it is a hybrid engine keeping only the hot experts in VRAM. The formula tells you the model's *total* memory need; the engine decides where that memory lives.
 

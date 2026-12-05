@@ -60,7 +60,7 @@
 <p>Two reasons, in order of importance:</p>
 <ol>
 <li><strong>Fit.</strong> VRAM is the bottleneck of local inference. A 70B model in FP16 needs ~130&nbsp;GB — no consumer card has that. At 4-bit it needs ~40&nbsp;GB, and at 8-bit ~65&nbsp;GB. Quantization is the difference between "impossible" and "a couple of cards."</li>
-<li><strong>Speed.</strong> Generating a token is mostly <em>reading weights from memory</em>, so fewer bytes per weight means more tokens per second. The Matrix data shows the effect is not theoretical: s1ugh34d's <code>Qwen3.8-27B</code> at <code>UD-Q2_K_XL</code> decodes at <strong>13.9&nbsp;t/s</strong> on a 16GB Radeon VII, while MadGoat's FP8 build of the same model family hits <strong>120&nbsp;t/s</strong> on 2× R9700 — precision changes bandwidth <em>and</em> compute.</li>
+<li><strong>Speed.</strong> Generating a token is mostly <em>reading weights from memory</em>, so fewer bytes per weight means more tokens per second. The Matrix data shows the effect is not theoretical: s1ugh34d's <code>Qwen3.8-27B</code> at <code>UD-Q2_K_XL</code> decodes at <strong>13.9&nbsp;t/s</strong> on a 16GB Radeon VII, while digitalscream's FP8 build of the same model family hits <strong>120&nbsp;t/s</strong> on 2× R9700 — precision changes bandwidth <em>and</em> compute.</li>
 </ol>
 <div class="diagram diagram--flow">
   <div class="diagram-cell">FP16<br><b>2 bytes</b>/weight</div>
@@ -234,7 +234,7 @@
 <td>Qwen3.8-27B</td>
 <td>FP8</td>
 <td>~26 GiB</td>
-<td>Runs on 2× R9700, 48 GB total (MadGoat)</td>
+<td>Runs on 2× R9700, 48 GB total (digitalscream)</td>
 </tr>
 <tr>
 <td>Qwen3.6-MoE-35B-A3B</td>
@@ -246,7 +246,7 @@
 <td>Qwen3.8-Flash-Next (125B MoE)</td>
 <td>IQ3_S</td>
 <td>~49 GiB total</td>
-<td>13.4 GB in VRAM, rest in RAM/SSD (MadGoat, Strata)</td>
+<td>13.4 GB in VRAM, rest in RAM/SSD (Kif, Strata)</td>
 </tr>
 </tbody>
 </table>

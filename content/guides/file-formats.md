@@ -28,7 +28,7 @@ The *format* is the container for these four. The same model in three formats is
 
 GGUF is the unified file format born out of llama.cpp (the successor of the older GGML format). Weights, config, tokenizer, and metadata all live in a single file — no stitching, no index, no surprises. It carries the entire GGUF quantization ladder, from `Q8_0` down through `Q4_K_M`, `IQ3_S`, and `I-Nano`, which is why it is the format of choice for bandwidth-constrained and VRAM-constrained machines.
 
-The Matrix is a good snapshot of the ecosystem: **{{gguf_count}} of {{submission_count}} community submissions run GGUF** — through llama.cpp, llama-swap, Ollama, and Strata. Its main limitation is that it is a *quants-first* format: the FP8 weight ecosystem lives in safetensors, not GGUF. So if a model is only published as native FP8, GGUF is not where you'll find it.
+The Matrix is a good snapshot of the ecosystem: **{{gguf_count}} of {{submission_count}} community submissions run GGUF** — through llama.cpp, llama-swap, Ollama, Strata, and — on Apple Silicon — oMLX. Its main limitation is that it is a *quants-first* format: the FP8 weight ecosystem lives in safetensors, not GGUF. So if a model is only published as native FP8, GGUF is not where you'll find it.
 
 ### Safetensors — the PyTorch/vLLM standard
 
@@ -36,15 +36,15 @@ The Matrix is a good snapshot of the ecosystem: **{{gguf_count}} of {{submission
 
 Safetensors is the tensor container of the PyTorch world — "safe" because, unlike old pickle files, it executes no code when loaded. Big models arrive as **multiple shards** (more below) with an index file mapping each tensor to its shard. This is the format of full-precision (FP16/BF16) and FP8 checkpoints, and the home of the `W4A16`-style quants (GPTQ, AWQ, AutoRound) that vLLM and TensorRT-LLM serve.
 
-Both of the Matrix's vLLM submissions — MadGoat's and digitalscream's `Swift-Qwen3.8-27B-Uncensored-FP8` on 2× R9700 — run safetensors. If you fine-tune, you will also *produce* safetensors: it is the standard training output.
+The Matrix's vLLM submissions (FP8 and W4A16/MXFP4 weights on 2× R9700 and 4× v620 rigs) run safetensors. If you fine-tune, you will also *produce* safetensors: it is the standard training output.
 
 ### MLX — the Apple Silicon native
 
-<div class="callout callout--warning"><p><b>The unified-memory format for Macs.</b> No MLX submissions in the Matrix today — the ecosystem's biggest data gap.</p></div>
+<div class="callout callout--warning"><p><b>The unified-memory format for Macs.</b> The Matrix's first Apple Silicon submissions are in ({{apple_count}} so far) — Mac coverage is real now, but still thin next to NVIDIA and AMD.</p></div>
 
 MLX is Apple's array framework and its native model format, built around the fact that a Mac's CPU and GPU share one pool of memory. It carries its own 4-bit and 8-bit quant sets, and it is what you run when you use MLX (or Unsloth Desktop on Metal) on Apple Silicon. Models are commonly published as safetensors and converted to MLX for Mac use.
 
-Honest caveat: the Matrix has **no MLX submissions yet** — the community data skews NVIDIA and AMD. If you run a Mac, your experience is underrepresented here, which is exactly why an MLX submission from you would be valuable.
+Honest caveat: the Matrix's Mac coverage has just begun ({{apple_count}} Apple Silicon submissions, MLX-quant runs included) — the community data still skews NVIDIA and AMD. If you run a Mac, your experience is underrepresented here, which is exactly why an MLX submission from you would be valuable.
 
 | | GGUF | Safetensors | MLX |
 |---|---|---|---|
