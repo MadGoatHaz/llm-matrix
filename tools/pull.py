@@ -16,6 +16,13 @@ Output:
     data/raw/{thread_id}_latest.json   (per monitored thread, e.g. main_latest.json)
     data/raw/latest.json               (copy of the main thread, backward compat)
     Prints a summary table: per-thread post/topic counts + file sizes
+
+Exit codes:
+    0  every monitored thread fetched. The category feed (type "general")
+       is secondary: its failure warns but does not abort.
+    1  a critical thread fetch failed (404/deleted, WAF block, network
+       error, or empty response), or the wipe guard tripped. The pipeline
+       must stop — never republish stale mirrors with a fresh timestamp.
 """
 
 import argparse
@@ -343,20 +350,42 @@ def main():
 
     results = []
     guard_tripped = False
+    # Robustness FIX 6: every failed fetch is recorded with its criticality.
+    # A critical thread (main/crucible/rigs — the data the site is built
+    # from) failing MUST stop the pipeline: previously only the wipe guard
+    # forced exit 1, so a 404 deleted thread, a WAF block, or an outage
+    # logged an ERROR row and returned 0 — the weekly rollup stayed GREEN
+    # and republished the stale mirrors with a fresh timestamp. The category
+    # feed (type "general") is a secondary discovery feed: its failure warns
+    # but does not abort (main/crucible/rigs all fetched = the dataset is
+    # intact).
+    failed = []  # (tid, error_message, critical)
     for thread in threads:
         tid = thread["id"]
+        critical = thread.get("type") != "general"
         print(f"\n[{tid}] {thread['name']}")
         try:
             data = fetch_url(thread["url"])
             backfill_missing_posts(thread["url"], data)
+            # Empty-response guard (checked BEFORE the write so the mirror is
+            # left untouched): a thread that answers with 0 posts/topics is a
+            # fetch failure — deleted/moderated thread, API change, or a
+            # WAF-emptied body. Never publish a 0-item mirror.
+            label, count, _size = summarize(data)
+            if count == 0:
+                raise RuntimeError(
+                    f"{tid}: empty response — 0 {label}s returned "
+                    f"(deleted/moderated thread, API change, or WAF block)")
             out_path, label, count, size = save_thread(thread, data)
             results.append((tid, thread["name"], label, count, size, out_path.name, None))
         except WipeGuardError as e:
             # A1: a thin/empty fetch was refused — the good mirror stays
             # intact and the pipeline must stop (non-zero exit below).
             guard_tripped = True
+            failed.append((tid, str(e), critical))
             results.append((tid, thread["name"], None, 0, 0, None, str(e)))
         except Exception as e:
+            failed.append((tid, str(e), critical))
             results.append((tid, thread["name"], None, 0, 0, None, str(e)))
 
     # Backward compat: keep data/raw/latest.json as a copy of the main thread.
@@ -374,11 +403,34 @@ def main():
     print("=" * 64)
 
     if guard_tripped:
-        print("\n\u2717 Wipe guard tripped — at least one thread fetch looks like a "
+        print("\n✗ Wipe guard tripped — at least one thread fetch looks like a "
               "data loss event.")
         print("  The good mirror(s) were left untouched. Stopping the pipeline "
               "(non-zero exit) so nothing is parsed, validated, or pushed.")
         sys.exit(1)
+
+    # Robustness FIX 6: a critical thread fetch failure is a hard stop. The
+    # mirrors were left untouched (no partial write), but publishing them
+    # again would republish stale data with a fresh timestamp — the weekly
+    # rollup must go RED so the failure is visible, not silent.
+    critical_failures = [(tid, err) for tid, err, crit in failed if crit]
+    secondary_failures = [(tid, err) for tid, err, crit in failed if not crit]
+    if critical_failures:
+        print("\n✗ Thread fetch failure(s) — pipeline stopped (non-zero exit):")
+        for tid, err in critical_failures:
+            print(f"  ✗ {tid}: {err}")
+        print("  A monitored thread could not be fetched (404/deleted, WAF "
+              "block, network error, or empty response).")
+        print("  The mirrors were left untouched; nothing is parsed, "
+              "validated, or pushed until the fetch succeeds.")
+        sys.exit(1)
+
+    if secondary_failures:
+        print("\n⚠ Non-critical feed failure(s) — pipeline continues:")
+        for tid, err in secondary_failures:
+            print(f"  ⚠ {tid}: {err}")
+        print("  (The category feed is secondary; main/crucible/rigs all "
+              "fetched — the dataset is intact.)")
 
 
 if __name__ == "__main__":
