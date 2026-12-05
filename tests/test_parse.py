@@ -1913,6 +1913,132 @@ class TestQualityVerdicts(unittest.TestCase):
         self._attach(cooked, entries)
         self.assertNotIn("quality_verdict", entries[0])
 
+    # --- Wave 2B (Item R): the explicit quality_verdict block key ---------
+    #
+    # The submit form's Quality assessment field emits a dedicated
+    # `quality_verdict:` key (optional "[polarity]" prefix). The key is
+    # AUTHORITATIVE: it replaces the prose inference for its entry, and an
+    # unresolvable text folds into the notes (never a fabricated polarity).
+
+    FORM_BLOCK = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: TestModel-27B\n"
+                  "hardware: 2x RX 7900 XTX 24GB\n"
+                  "quality_verdict: {verdict}\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+
+    def test_explicit_polarity_prefix_structures_verdict(self):
+        cooked = self.FORM_BLOCK.format(
+            verdict="[positive] Works great for coding and no crashes at 32k.")
+        entries = [self._entry(model="TestModel-27B",
+                               hardware="2x RX 7900 XTX 24GB")]
+        self._attach(cooked, entries, 7)
+        qv = entries[0]["quality_verdict"]
+        self.assertEqual(qv["polarity"], "positive")
+        self.assertEqual(qv["text"],
+                         "Works great for coding and no crashes at 32k.")
+        self.assertEqual(qv["source_post"], 7)
+
+    def test_explicit_prefix_is_case_insensitive_and_lowercased(self):
+        cooked = self.FORM_BLOCK.format(
+            verdict="[Negative] It struggles on long documents.")
+        entries = [self._entry(model="TestModel-27B",
+                               hardware="2x RX 7900 XTX 24GB")]
+        self._attach(cooked, entries)
+        self.assertEqual(entries[0]["quality_verdict"]["polarity"],
+                         "negative")
+
+    def test_inferred_polarity_without_prefix(self):
+        # No rating picked: the same sentence machinery infers the polarity.
+        cooked = self.FORM_BLOCK.format(
+            verdict="This thing is nuts — extremely fast for its size.")
+        entries = [self._entry(model="TestModel-27B",
+                               hardware="2x RX 7900 XTX 24GB")]
+        self._attach(cooked, entries)
+        qv = entries[0]["quality_verdict"]
+        self.assertEqual(qv["polarity"], "positive")
+        self.assertIn("nuts", qv["text"])
+
+    def test_unresolvable_text_folds_into_notes_never_fabricates(self):
+        # No rating + no verdict sentence: the words stay as prose in the
+        # notes — the structured field is never invented.
+        cooked = self.FORM_BLOCK.format(
+            verdict="Runs on my rig with the default settings.")
+        entries = [self._entry(model="TestModel-27B",
+                               hardware="2x RX 7900 XTX 24GB", notes="")]
+        self._attach(cooked, entries)
+        self.assertNotIn("quality_verdict", entries[0])
+        self.assertIn("Runs on my rig with the default settings.",
+                      entries[0]["notes"])
+
+    def test_explicit_key_replaces_prose_inference(self):
+        # The key is authoritative: a [negative] rating stands even when
+        # the setup_notes prose would infer a different polarity.
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: TestModel-27B\n"
+                  "hardware: 2x RX 7900 XTX 24GB\n"
+                  "setup_notes: Honestly, this thing is nuts.\n"
+                  "quality_verdict: [negative] Not for my workload.\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+        entries = [self._entry(model="TestModel-27B",
+                               hardware="2x RX 7900 XTX 24GB",
+                               notes="Honestly, this thing is nuts.")]
+        self._attach(cooked, entries)
+        qv = entries[0]["quality_verdict"]
+        self.assertEqual(qv["polarity"], "negative")
+        self.assertEqual(qv["text"], "Not for my workload.")
+
+    def test_multiline_verdict_collapses_to_one_line(self):
+        # The form's textarea can produce line breaks; the structured text
+        # is space-joined like every other verdict (clean_prose).
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: TestModel-27B\n"
+                  "hardware: 2x RX 7900 XTX 24GB\n"
+                  "quality_verdict: [mixed] Works well for chat.\n"
+                  "Gets slow past 64k tokens.\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+        entries = [self._entry(model="TestModel-27B",
+                               hardware="2x RX 7900 XTX 24GB")]
+        self._attach(cooked, entries)
+        qv = entries[0]["quality_verdict"]
+        self.assertNotIn("\n", qv["text"])
+        self.assertIn("Works well for chat. Gets slow past 64k tokens.",
+                      qv["text"])
+
+    def test_bracketed_prose_is_not_mistaken_for_a_rating(self):
+        # "[W4A16] ..." is the contributor's quant styling, not a polarity —
+        # the prefix regex only matches the dataset's vocabulary.
+        self.assertIsNone(
+            self.parse._VERDICT_POLARITY_PREFIX_RE.match(
+                "[W4A16] runs on my rig with 64GB."))
+        self.assertIsNone(
+            self.parse._VERDICT_POLARITY_PREFIX_RE.match(
+                "[llama.cpp] works fine."))
+        for vocab in ("positive", "negative", "comparative", "mixed"):
+            m = self.parse._VERDICT_POLARITY_PREFIX_RE.match(
+                f"[{vocab}] something here.")
+            self.assertIsNotNone(m, vocab)
+            self.assertEqual(m.group(1), vocab)
+
+    def test_empty_verdict_key_is_ignored(self):
+        # An empty quality_verdict value produces no verdict and no fold —
+        # the prose path runs exactly as before.
+        cooked = ("[COMMUNITY-SUBMISSION]\n"
+                  "model_name: A\n"
+                  "hardware: H1\n"
+                  "quality_verdict:\n"
+                  "setup_notes: This thing is nuts.\n"
+                  "[/COMMUNITY-SUBMISSION]\n")
+        entries = [self._entry(model="A", hardware="H1",
+                               notes="This thing is nuts.")]
+        self._attach(cooked, entries)
+        qv = entries[0]["quality_verdict"]
+        self.assertEqual(qv["polarity"], "positive")  # from the notes prose
+
+    def test_canonical_fields_include_quality_verdict(self):
+        # The key must never be P1-4-folded into notes as "quality_verdict:
+        # ..." — the attacher owns it exclusively.
+        self.assertIn("quality_verdict", self.parse.CANONICAL_FIELDS)
+
     # --- candidate queue ----------------------------------------------------
 
     def test_candidate_gets_verdicts_list(self):

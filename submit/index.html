@@ -61,6 +61,7 @@
 <h2 id="how-it-works">How it works</h2>
 <ol>
 <li><strong>Fill in the form.</strong> Only three fields are required — your VRAM tier, hardware, and model. That's the 30 seconds. Everything else (backend, quant, speed, use case, notes) is optional — but the more you share, the more useful your entry is.</li>
+<li><strong>Rate your experience (optional).</strong> The Quality assessment field asks the question nobody else can answer for you: <em>how well does this setup actually work for you?</em> One or two honest sentences — what works, what breaks, what surprised you — become a structured community verdict that powers the ratings on the Recommend page. Pick a rating if you have one in mind; skip it if your words speak for themselves.</li>
 <li><strong>Pick your path.</strong> Copy the block straight to the <a href="https://forum.level1techs.com/t/256443" target="_blank" rel="noopener">forum thread</a> (the original home of the data), or open a pre-filled GitHub issue.</li>
 <li><strong>We integrate it.</strong> Submissions are reviewed weekly and parsed into the dataset — your entry appears in the Matrix and the forum index, credited to you.</li>
 </ol>
@@ -253,6 +254,28 @@
           <textarea id="sub-notes" name="setup_notes" rows="4"
                     placeholder="Launch flags, quirks, what worked, what didn't…" aria-describedby="sub-notes-err"></textarea>
           <p class="field-err" id="sub-notes-err" role="alert" hidden></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="submit-group">
+        <legend>Quality assessment <span class="group-opt">(optional)</span></legend>
+        <div class="submit-field">
+          <label for="sub-verdict-polarity">Your rating</label>
+          <select id="sub-verdict-polarity" name="verdict_polarity" aria-describedby="sub-verdict-err">
+            <option value="">Not rated — let the words speak</option>
+            <option value="positive">Positive — it works well</option>
+            <option value="negative">Negative — it struggles</option>
+            <option value="mixed">Mixed — some wins, some pain</option>
+            <option value="comparative">Comparative — better or worse than something else</option>
+          </select>
+          <p class="field-hint">Skip the rating if you like — your words below are what gets structured.</p>
+        </div>
+        <div class="submit-field">
+          <label for="sub-verdict">How well does it work? <span class="opt">(optional)</span></label>
+          <textarea id="sub-verdict" name="quality_verdict" rows="3"
+                    placeholder="How well does this setup work for your use case? Any gotchas?" aria-describedby="sub-verdict-err"></textarea>
+          <p class="field-hint">Verdicts power the community ratings on the Recommend page: what works, what breaks, what surprised you. One or two honest sentences are plenty — "it works" is a verdict too.</p>
+          <p class="field-err" id="sub-verdict-err" role="alert" hidden></p>
         </div>
       </fieldset>
 

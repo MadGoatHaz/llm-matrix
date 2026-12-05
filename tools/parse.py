@@ -652,11 +652,15 @@ MAX_KEY_GAP = 6
 
 #: Canonical field names (post alias-mapping). Used to decide how "real" an
 #: unmarked key/value run is and to spot unmapped keys (P1-4).
+#: ``quality_verdict`` (Wave 2B Item R) is canonical so the submit form's
+#: structured assessment never gets P1-4-folded into notes — the verdict
+#: attacher owns the key exclusively (explicit -> structured, unresolved ->
+#: prose fold, documented in attach_quality_verdicts).
 CANONICAL_FIELDS = {
     "tier", "hardware", "backend", "os_driver", "model_name", "quant_package",
     "weight_precision", "download_url", "primary_use_case", "stable_context_tested",
     "kv_cache_setting", "engine_mode", "throughput_tps", "prefill_tps",
-    "ttft_cold", "power_draw", "setup_notes",
+    "ttft_cold", "power_draw", "setup_notes", "quality_verdict",
 }
 
 
@@ -1965,6 +1969,13 @@ def aggregate_verdict_polarity(polarities):
 #: Marker for a verdict that could not be attributed to one submission.
 VERDICT_REVIEW_MARKER = "[VERDICT?]"
 
+#: Wave 2B (Item R): the explicit-polarity prefix the submit form emits —
+#: ``quality_verdict: [positive] text…``. Only the dataset's own polarity
+#: vocabulary matches, so a contributor's bracketed prose ("[W4A16] works
+#: great…") is never mistaken for a rating.
+_VERDICT_POLARITY_PREFIX_RE = re.compile(
+    r"^\[(positive|negative|comparative|mixed)\]\s*", re.IGNORECASE)
+
 
 def _mark_verdict_in_notes(entry, sentence):
     """Flag an unattributable verdict sentence in the entry's notes.
@@ -2000,9 +2011,44 @@ def attach_quality_verdicts(built, post_num, schema):
     entry = the canonical entry being written). The post's verdicts are
     attributed per the conservatism rules documented above; entries with no
     attributable verdict get no ``quality_verdict`` key (it is optional).
+
+    Wave 2B (Item R): an explicit ``quality_verdict:`` block key — the
+    submit form's Quality assessment field — is AUTHORITATIVE and replaces
+    the prose inference for that entry. The optional ``[polarity]`` prefix
+    (the dataset's vocabulary, case-insensitive) is the contributor's
+    explicit rating; without it the polarity is inferred from the text by
+    the same sentence machinery. When neither resolves a polarity, the text
+    is folded into the notes (the prose path) — the structured key never
+    fabricates a polarity, and the contributor's words are never lost.
     """
     token_res = _setup_token_res(schema)
     for sub, entry in built:
+        # --- the explicit form key (authoritative when present) -----------
+        verdict_raw = clean_field(sub["data"].get("quality_verdict", ""))
+        if verdict_raw:
+            verdict_text = clean_prose(verdict_raw)
+            explicit = None
+            m = _VERDICT_POLARITY_PREFIX_RE.match(verdict_raw)
+            if m:
+                explicit = m.group(1).lower()
+                verdict_text = clean_prose(verdict_raw[m.end():])
+            if verdict_text:
+                polarity = explicit or aggregate_verdict_polarity(
+                    [v["polarity"] for v in
+                     extract_quality_verdicts(verdict_text)])
+                if polarity:
+                    entry["quality_verdict"] = {
+                        "polarity": polarity,
+                        "text": verdict_text,
+                        "source_post": post_num,
+                    }
+                    continue
+                # No rating and no inferable verdict sentence: keep the
+                # contributor's words as prose (never fabricate a polarity).
+                notes = entry.get("notes", "") or ""
+                entry["notes"] = f"{notes} {verdict_text}".strip()
+            continue
+
         own_text = " ".join(filter(None, [
             str((entry.get("model") or {}).get("name", "") or ""),
             str(entry.get("backend", "") or ""),

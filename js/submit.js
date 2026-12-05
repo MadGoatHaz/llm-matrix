@@ -15,6 +15,10 @@
   'use strict';
 
   // form field id -> canonical [COMMUNITY-SUBMISSION] key.
+  // Wave 2B (Item R): the verdict fields are assembled OUTSIDE the FIELDS/
+  // ORDER loop — 'sub-verdict-polarity' is not a block key (it rides along
+  // as a '[polarity]' prefix on the quality_verdict value), and the verdict
+  // needs that prefix logic, so it gets its own step in buildBlock().
   var FIELDS = {
     'sub-tier': 'tier',
     'sub-hardware': 'hardware',
@@ -36,6 +40,8 @@
   };
 
   // The canonical block order (matches the forum template + parse.py).
+  // quality_verdict is last: the newest key, and parse.py treats it as the
+  // authoritative verdict for the entry (it replaces prose inference).
   var ORDER = [
     'tier', 'hardware', 'backend', 'os_driver', 'model_name', 'quant_package',
     'weight_precision', 'download_url', 'primary_use_case', 'stable_context_tested',
@@ -135,6 +141,12 @@
       if (decode && !/\d/.test(decode)) {
         errors['sub-decode'] = 'Include a number (tokens per second).';
       }
+      // Wave 2B (Item R): a rating without words is a contradiction — the
+      // verdict text is what gets structured, so ask for it (or a reset).
+      if (val('sub-verdict-polarity') && !val('sub-verdict')) {
+        errors['sub-verdict'] =
+          'Add your assessment text, or reset the rating to "Not rated".';
+      }
       return errors;
     }
 
@@ -185,6 +197,16 @@
         var v = field ? val(field) : '';
         if (v) lines.push(key + ': ' + v);
       });
+      // Wave 2B (Item R): the optional quality assessment. The contributor's
+      // rating (when picked) rides as a '[polarity]' prefix — parse.py
+      // strips it and uses it as the explicit polarity; without a rating the
+      // text stands alone and parse.py infers the polarity from it.
+      var verdict = val('sub-verdict');
+      if (verdict) {
+        var pol = val('sub-verdict-polarity');
+        lines.push('quality_verdict: ' +
+          (pol ? '[' + pol + '] ' : '') + verdict);
+      }
       lines.push('[/COMMUNITY-SUBMISSION]');
       return lines.join('\n');
     }

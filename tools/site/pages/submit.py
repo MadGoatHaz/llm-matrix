@@ -10,6 +10,13 @@ ready-to-post block and offers two paths:
 * **Open a GitHub issue** — builds a pre-filled ``issues/new`` URL carrying the
   block in the body.
 
+Wave 2B (Item R): the form also carries an optional **quality assessment** —
+a rating select (the dataset's polarity vocabulary) + a free-text verdict.
+The block gains a ``quality_verdict:`` key (``[polarity]`` prefix when the
+contributor rated), which ``tools/parse.py`` structures into the submission's
+``quality_verdict`` field — the same structured data Wave 2A's prose
+extractor produces, but contributor-explicit.
+
 No server, no account, no storage — pure static HTML + client JS. The schema
 pick-lists (tiers, vendors, backends, …) are baked into a JSON config island at
 generation time, so the form needs no extra network request.
@@ -239,6 +246,28 @@ def render(schema: dict, content_dir: Path,
           <textarea id="sub-notes" name="setup_notes" rows="4"
                     placeholder="Launch flags, quirks, what worked, what didn't…" aria-describedby="sub-notes-err"></textarea>
           <p class="field-err" id="sub-notes-err" role="alert" hidden></p>
+        </div>
+      </fieldset>
+
+      <fieldset class="submit-group">
+        <legend>Quality assessment <span class="group-opt">(optional)</span></legend>
+        <div class="submit-field">
+          <label for="sub-verdict-polarity">Your rating</label>
+          <select id="sub-verdict-polarity" name="verdict_polarity" aria-describedby="sub-verdict-err">
+            <option value="">Not rated — let the words speak</option>
+            <option value="positive">Positive — it works well</option>
+            <option value="negative">Negative — it struggles</option>
+            <option value="mixed">Mixed — some wins, some pain</option>
+            <option value="comparative">Comparative — better or worse than something else</option>
+          </select>
+          <p class="field-hint">Skip the rating if you like — your words below are what gets structured.</p>
+        </div>
+        <div class="submit-field">
+          <label for="sub-verdict">How well does it work? <span class="opt">(optional)</span></label>
+          <textarea id="sub-verdict" name="quality_verdict" rows="3"
+                    placeholder="How well does this setup work for your use case? Any gotchas?" aria-describedby="sub-verdict-err"></textarea>
+          <p class="field-hint">Verdicts power the community ratings on the Recommend page: what works, what breaks, what surprised you. One or two honest sentences are plenty — "it works" is a verdict too.</p>
+          <p class="field-err" id="sub-verdict-err" role="alert" hidden></p>
         </div>
       </fieldset>
 

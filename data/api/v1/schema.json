@@ -259,7 +259,7 @@
         },
         "quality_verdict": {
           "type": "object",
-          "description": "Structured community quality verdict (v1.5, Wave 2A Enhancement G). Present only when the post's prose or the submission's own notes carry an attributable quality-assessment sentence: {polarity, text, source_post}. 'text' is the VERBATIM verdict sentence(s); polarity is the aggregate. Verdicts that cannot be attributed to one submission are flagged in notes with a '[VERDICT?]' marker for human review instead of landing here.",
+          "description": "Structured community quality verdict (v1.5, Wave 2A Enhancement G; explicit block-key intake added in Wave 2B). Present when the post's prose or the submission's own notes carry an attributable quality-assessment sentence, OR when the submission block carries an explicit 'quality_verdict:' key (the submit form's Quality assessment field — an optional '[polarity]' prefix on the key is the contributor's explicit rating; without it the polarity is inferred from the text). Shape: {polarity, text, source_post}. 'text' is the VERBATIM verdict text; polarity is the explicit rating or the aggregate. A 'quality_verdict:' key whose text resolves no polarity (no rating, no verdict sentence) is folded into notes instead — the structured field never fabricates a polarity. Verdicts that cannot be attributed to one submission are flagged in notes with a '[VERDICT?]' marker for human review instead of landing here.",
           "properties": {
             "polarity": {
               "type": "string",
