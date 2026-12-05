@@ -62,10 +62,24 @@
   // ------------------------------------------------------------------
   // Small helpers
   // ------------------------------------------------------------------
+  // P0 FIX 5: quote-aware HTML escaping (the audit's BUG-24 residual).
+  // The old textContent->innerHTML serializer escapes & < > but NOT " or '
+  // (the HTML spec only escapes those three in a text node), so a command
+  // containing a quote broke out of the data-copy attribute it was
+  // concatenated into: post_56's real Strata JSON config (full of ")
+  // produced a MALFORMED attribute today, and an event-handler-shaped
+  // value ("...\" onfocus=\"...") would have executed on the copy button
+  // (which auto-focuses on open). This matches js/matrix-rows.js's proven
+  // html.escape port — & FIRST (so the other escapes are not double-
+  // escaped), then < > " '. Attribute positions decode entities, so the
+  // copy action still yields the original string verbatim.
   function esc(value) {
-    var div = document.createElement('div');
-    div.textContent = (value == null) ? '' : String(value);
-    return div.innerHTML;
+    return String(value == null ? '' : value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#x27;');
   }
 
   // Replicates the generator's normalize_backend():
@@ -916,6 +930,11 @@
     isGuiOptionsContext: isGuiOptionsContext,
     stripCaptureArtifacts: stripCaptureArtifacts,
     forumUrlFor: forumUrlFor,
+    // P0 FIX 5: the dialog body renderer (a pure string function) — the
+    // data-copy XSS test drives it directly to prove the attribute is
+    // well-formed and round-trips.
+    renderResultBody: renderResultBody,
+    esc: esc,
     byId: byId
   };
 })();

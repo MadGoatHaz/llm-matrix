@@ -224,6 +224,38 @@ class TestCommands(unittest.TestCase):
         main_js = (ROOT / "js" / "main.js").read_text(encoding="utf-8")
         self.assertIn("window.FORUM_THREAD = FORUM_THREAD", main_js)
 
+    def test_data_copy_escaping_is_quote_aware(self):
+        # P0 FIX 5 (audit BUG-24 residual): esc() feeds the data-copy
+        # attribute of the copy button, which auto-focuses on open. The old
+        # textContent->innerHTML serializer escapes & < > but NOT " or '
+        # (the HTML spec only escapes those three in a text node), so a
+        # command containing a quote broke out of the attribute: post_56's
+        # real Strata JSON config (full of ") produced a MALFORMED data-copy
+        # today, and an event-handler-shaped value ("...\" onfocus=\"...")
+        # would have executed. The escaper must be quote-aware (matching
+        # js/matrix-rows.js's proven html.escape port) and escape & FIRST so
+        # the other entities are not double-escaped. The behavior is proven
+        # against the rendered dialog by TestCommandsJsDataCopyXss below.
+        js = (ROOT / "js" / "commands.js").read_text(encoding="utf-8")
+        start = js.index("function esc(value)")
+        esc_body = js[start:start + 500]
+        self.assertNotIn("createElement", esc_body,
+                         "esc() must not use the textContent->innerHTML serializer")
+        self.assertNotIn("innerHTML", esc_body,
+                         "esc() must not use the textContent->innerHTML serializer")
+        for ent in ("&amp;", "&lt;", "&gt;", "&quot;", "&#x27;"):
+            self.assertIn(ent, esc_body, f"esc() must escape {ent}")
+        # & escaped FIRST (the replacement chain order).
+        amp = esc_body.index("&amp;")
+        for ent in ("&lt;", "&gt;", "&quot;", "&#x27;"):
+            self.assertLess(
+                amp, esc_body.index(ent),
+                "esc() must escape & before the other entities (else "
+                "&amp;quot; double-escapes)")
+        # Both data-copy attributes route through the quote-aware esc().
+        self.assertIn("data-copy=\"' + esc(result.command)", js)
+        self.assertIn("data-copy=\"' + esc(result.configBlock)", js)
+
     def test_no_private_speed_context_parsers(self):
         # E7: parseSpeed / parseContext live ONCE in js/main.js (window.*) —
         # commands.js must consume the shared implementations, not its own
@@ -706,6 +738,195 @@ class TestCommandsJsComposition(unittest.TestCase):
             proc.stderr)
         # Every scenario ran (the harness prints one header per scenario).
         for marker in ("S1:", "S2:", "S3:", "S4:", "S5:"):
+            self.assertIn(marker, proc.stdout,
+                          f"scenario {marker} never ran")
+        self.assertIn("failures:0", proc.stdout)
+
+
+# ---------------------------------------------------------------------------
+# P0 FIX 5 (node layer): the data-copy XSS residual. The audit's BUG-24 was
+# half-fixed — the JSON island was escaped, but the data-copy ATTRIBUTE was
+# not: esc() (textContent->innerHTML) escapes & < > but not " or ', and the
+# copy button auto-focuses on open. post_56's real Strata JSON config (full
+# of ") produced a malformed data-copy attribute, and an event-handler-shaped
+# value would have executed. This harness runs the REAL commands.js esc() +
+# renderResultBody() and proves: the attribute is well-formed (no raw quote
+# breaks out), it round-trips to the verbatim command (the copy action works),
+# and a handler-shaped value stays INSIDE the attribute.
+# ---------------------------------------------------------------------------
+FIX5_XSS_HARNESS = r"""
+'use strict';
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+
+const ROOT = process.argv[2];
+const islandFile = process.argv[3];
+let failures = 0;
+function check(cond, msg) {
+  if (cond) console.log('  PASS  ' + msg);
+  else { console.log('  FAIL  ' + msg); failures++; }
+}
+
+function makeEl() {
+  const o = { className: '', hidden: false, _html: '', _text: '' };
+  Object.defineProperty(o, 'innerHTML', {
+    set(v) { this._html = v; },
+    get() { return this._text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  });
+  Object.defineProperty(o, 'textContent', {
+    set(v) { this._text = v == null ? '' : String(v); },
+    get() { return this._text; }
+  });
+  o.addEventListener = () => {}; o.appendChild = () => {};
+  o.querySelectorAll = () => []; o.querySelector = () => null; o.focus = () => {};
+  return o;
+}
+const configEl = makeEl();
+configEl.textContent = fs.readFileSync(islandFile, 'utf8');
+const documentShim = {
+  body: makeEl(), addEventListener: () => {},
+  getElementById: (id) => (id === 'commands-config' ? configEl : null),
+  createElement: () => makeEl(), activeElement: null
+};
+const mainSrc = fs.readFileSync(path.join(ROOT, 'js/main.js'), 'utf8');
+const cut = mainSrc.indexOf('// P4-2 sort coordination');
+const sandbox = { console, setTimeout: () => {}, navigator: {}, document: documentShim };
+sandbox.window = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(mainSrc.slice(0, cut), sandbox);
+vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/commands.js'), 'utf8'), sandbox);
+const LC = sandbox.window.LaunchCommand;
+if (!LC || typeof LC.renderResultBody !== 'function' || typeof LC.esc !== 'function') {
+  console.log('FAIL: commands.js did not expose renderResultBody / esc');
+  process.exit(1);
+}
+
+// Extract data-copy the way an HTML parser would: up to the next RAW quote.
+// A correct escaper leaves no raw quote inside the value, so this captures
+// the whole (escaped) payload; a buggy one truncates it.
+function extractDataCopy(html) {
+  const mm = html.match(/data-copy="([^"]*)"/);
+  return mm ? mm[1] : null;
+}
+// Decode the five entities (&amp; LAST — the escaper escapes & first).
+function decode(s) {
+  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+          .replace(/&quot;/g, '"').replace(/&#x27;/g, "'")
+          .replace(/&amp;/g, '&');
+}
+
+console.log('== X1: esc() is quote-aware and round-trips ==');
+{
+  const tricky = 'a"b\'c<d>e&f';
+  const e = LC.esc(tricky);
+  check(e === 'a&quot;b&#x27;c&lt;d&gt;e&amp;f',
+    'esc() escapes & < > " \' -> ' + e);
+  check(decode(e) === tricky, 'esc() round-trips through the five entities');
+  check(LC.esc('&lt;') === '&amp;lt;',
+    'a literal "&lt;" is escaped, not double-decoded');
+  check(LC.esc(null) === '' && LC.esc(undefined) === '',
+    'esc() maps null/undefined to the empty string');
+}
+
+console.log('== X2: post_56 Strata config data-copy is well-formed ==');
+{
+  const r = LC.generate(LC.byId['post_56_lambda_0']);
+  const html = LC.renderResultBody(r);
+  check(r.configBlock && r.configBlock.indexOf('"') !== -1,
+    'the live config really contains quotes (the bug case)');
+  const attr = extractDataCopy(html);
+  check(attr !== null, 'the data-copy attribute is extractable (not malformed)');
+  check(attr.indexOf('"') === -1, 'no RAW quote inside the attribute value');
+  check(decode(attr) === r.configBlock,
+    'the attribute decodes back to the verbatim config (the copy works)');
+  check(decode(attr).indexOf('"exe"') !== -1 &&
+        decode(attr).indexOf('strata-vision') !== -1,
+    'the whole config (head + tail) survives the attribute');
+}
+
+console.log('== X3: an event-handler-shaped command cannot break out ==');
+{
+  const evil = 'llama-server -m x.gguf" onfocus="alert(1)';
+  const sub = {
+    id: 'evil_0', tier: 't2', backend: 'llama.cpp',
+    hardware: { description: '1x RTX 4090 24GB', vendor: 'NVIDIA' },
+    model: { name: 'evil/model', url: '' }, notes: '',
+    context: {}, performance: {}, launch_command: { raw: evil },
+    source: { post_id: 1, username: 'evil' }
+  };
+  const r = LC.generate(sub);
+  const html = LC.renderResultBody(r);
+  const attr = extractDataCopy(html);
+  check(attr !== null, 'the attribute is extractable');
+  check(attr.indexOf('onfocus') !== -1 && attr.indexOf('"') === -1,
+    'the handler-shaped value stays INSIDE data-copy (escaped)');
+  check(decode(attr) === evil, 'the value round-trips exactly');
+  check(!/\sonfocus="/.test(html.replace(/data-copy="[^"]*"/, '')),
+    'no onfocus attribute is injected outside data-copy');
+  const codeBlock = html.match(/<pre class="cmd-code"><code>([\s\S]*?)<\/code><\/pre>/);
+  check(codeBlock && codeBlock[1].indexOf('"') === -1,
+    'the displayed code block carries no raw quote');
+  check(codeBlock && decode(codeBlock[1]) === evil,
+    'the displayed code block round-trips to the command');
+}
+
+console.log('== X4: a quoted command round-trips ==');
+{
+  const quoted = 'llama-server -m "my model.gguf" --prompt "say \\"hi\\""';
+  const sub = {
+    id: 'quoted_0', tier: 't2', backend: 'llama.cpp',
+    hardware: { description: '1x RTX 4090 24GB', vendor: 'NVIDIA' },
+    model: { name: 'q/model', url: '' }, notes: '',
+    context: {}, performance: {}, launch_command: { raw: quoted },
+    source: { post_id: 2, username: 'q' }
+  };
+  const r = LC.generate(sub);
+  const html = LC.renderResultBody(r);
+  const attr = extractDataCopy(html);
+  check(attr !== null && decode(attr) === quoted,
+    'a command with quotes round-trips through data-copy');
+}
+
+console.log('failures:' + failures);
+process.exit(failures ? 1 : 0);
+"""
+
+
+@unittest.skipIf(shutil.which("node") is None,
+                 "node not available — the data-copy XSS layer cannot run")
+class TestCommandsJsDataCopyXss(unittest.TestCase):
+    """The REAL commands.js data-copy attribute is quote-safe (node)."""
+
+    @classmethod
+    def setUpClass(cls):
+        if str(ROOT) not in sys.path:
+            sys.path.insert(0, str(ROOT))
+        from tools.site import utils as site_utils
+        cls.tmp = Path(tempfile.mkdtemp(prefix="las_commands_xss_"))
+        data = load_json("data/submissions.json")
+        schema = load_json("tools/schema.json")
+        real = site_utils.real_submissions(data)
+        island_html = site_utils.commands_config_island(real, schema)
+        m = ISLAND_RE.search(island_html)
+        (cls.tmp / "island.json").write_text(m.group(1), encoding="utf-8")
+        cls.harness = cls.tmp / "harness.js"
+        cls.harness.write_text(FIX5_XSS_HARNESS, encoding="utf-8")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_data_copy_attribute_is_quote_safe_and_round_trips(self):
+        proc = subprocess.run(
+            ["node", str(self.harness), str(ROOT),
+             str(self.tmp / "island.json")],
+            capture_output=True, text=True, timeout=120,
+        )
+        self.assertEqual(
+            proc.returncode, 0,
+            "data-copy XSS harness failed:\n" + proc.stdout + proc.stderr)
+        for marker in ("X1:", "X2:", "X3:", "X4:"):
             self.assertIn(marker, proc.stdout,
                           f"scenario {marker} never ran")
         self.assertIn("failures:0", proc.stdout)
