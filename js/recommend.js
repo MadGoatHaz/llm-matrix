@@ -363,10 +363,22 @@
       .replace(/'/g, '&#x27;');
   }
 
+  // P3-20 (T1/BUG-26): the CANONICAL short-model transform — the same
+  // chain as js/matrix-rows.js and tools/site/utils.short_model. The old
+  // copy was the leanest (no parens/brackets/truncation, split('/')[1]
+  // for repo prefixes). Parity is pinned by test_short_model_parity.py.
   function shortModel(name) {
     if (!name) return '';
-    var s = String(name).split(',')[0].trim();
-    if (s.indexOf('/') !== -1 && s.indexOf('http') !== 0) s = s.split('/')[1];
+    var s = String(name).trim();
+    if (s.charAt(0) === '[' && s.slice(-1) === ']') {
+      s = s.slice(1, -1).trim();
+    }
+    s = s.split(',')[0].trim();
+    if (s.indexOf('/') !== -1 && !/^(http|www)/i.test(s)) {
+      s = s.slice(s.indexOf('/') + 1);
+    }
+    s = s.replace(/\s*\([^)]*\)\s*$/, '').replace(/^[ ,]+|[ ,]+$/g, '');
+    if (s.length > 55) s = s.slice(0, 52) + '…';
     return s;
   }
 

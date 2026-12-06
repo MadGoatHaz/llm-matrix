@@ -44,11 +44,30 @@
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#x27;');
   }
+  // P3-20 (T1/BUG-26): the CANONICAL short-model transform — the same
+  // chain as js/matrix-rows.js and tools/site/utils.short_model (brackets,
+  // comma-first, everything after the FIRST slash for repo prefixes,
+  // trailing parenthetical, 55-char truncation). The old copy used
+  // split('/').pop() (the LAST segment — "org/sub/model" rendered "model"
+  // while the matrix rendered "sub/model"). compare's UI fallback ("Setup"
+  // for a nameless entry) stays — the transform is canonical, the fallback
+  // is this surface's copy. Parity is pinned by test_short_model_parity.py.
+  function shortModelName(name) {
+    if (!name) return '';
+    var s = String(name).trim();
+    if (s.charAt(0) === '[' && s.slice(-1) === ']') {
+      s = s.slice(1, -1).trim();
+    }
+    s = s.split(',')[0].trim();
+    if (s.indexOf('/') !== -1 && !/^(http|www)/i.test(s)) {
+      s = s.slice(s.indexOf('/') + 1);
+    }
+    s = s.replace(/\s*\([^)]*\)\s*$/, '').replace(/^[ ,]+|[ ,]+$/g, '');
+    if (s.length > 55) s = s.slice(0, 52) + '…';
+    return s;
+  }
   function shortModel(s) {
-    var name = (s.model && s.model.name) || '';
-    var first = String(name).split(',')[0].trim().replace(/\s*\([^)]*\)\s*$/g, '').trim();
-    if (first.indexOf('/') !== -1 && first.indexOf('http') !== 0) first = first.split('/').pop();
-    return first || name || 'Setup';
+    return shortModelName((s && s.model && s.model.name) || '') || 'Setup';
   }
   function normBackend(raw) {
     var aliases = { 'llamacpp': 'llama.cpp', 'llama-cpp': 'llama.cpp', 'llama cpp': 'llama.cpp' };

@@ -78,12 +78,22 @@
     return el ? el.value.trim() : '';
   }
 
+  // P3-20 (T1/BUG-26): the CANONICAL short-model transform — the same
+  // chain as js/matrix-rows.js and tools/site/utils.short_model. The old
+  // copy truncated at 40 (the canonical is 55) and used split('/')[1].
+  // This surface's "a model" fallback for an empty name stays.
   function shortModel(name) {
     if (!name) return 'a model';
-    var s = String(name).split(',')[0].trim();
-    if (s.indexOf('/') !== -1 && s.indexOf('http') !== 0) s = s.split('/')[1];
-    s = s.replace(/\s*\([^)]*\)\s*$/g, '').trim();
-    if (s.length > 40) s = s.slice(0, 37) + '…';
+    var s = String(name).trim();
+    if (s.charAt(0) === '[' && s.slice(-1) === ']') {
+      s = s.slice(1, -1).trim();
+    }
+    s = s.split(',')[0].trim();
+    if (s.indexOf('/') !== -1 && !/^(http|www)/i.test(s)) {
+      s = s.slice(s.indexOf('/') + 1);
+    }
+    s = s.replace(/\s*\([^)]*\)\s*$/, '').replace(/^[ ,]+|[ ,]+$/g, '');
+    if (s.length > 55) s = s.slice(0, 52) + '…';
     return s;
   }
 

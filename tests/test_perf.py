@@ -149,7 +149,27 @@ CSS_BUDGET = 72 * 1024        # style.css
 # one enhancement's input flow + its documentation, not payload creep — the
 # gzip figure is what users fetch and it stays bounded. Raise-justification
 # style mirrors the notes above; OWNER VETO WELCOME.
-JS_BUDGET = 48 * 1024         # total JS per page
+# P3-20 (post-audit validation, 2026-12): the T1/BUG-26 short_model
+# unification — the five client copies of the compact model label had
+# diverged (3-segment repo names rendered three ways: compare.js
+# split('/').pop() -> "model", main/recommend/submit split('/')[1] ->
+# "sub", matrix-rows/Python after-first-slash -> "sub/model"; the URL
+# skip missed www/upper-case forms; truncation was 40 vs 55 vs none).
+# All four non-canonical copies now carry the canonical chain verbatim
+# (the js/matrix-rows.js / utils.short_model chain), pinned
+# byte-identical by tests/test_short_model_parity.py — the same model
+# name renders identically site-wide. The canonical chain is longer than
+# the leanest copy it replaces (parens + brackets + truncation +
+# case-insensitive URL skip): js/main.js +677B raw (+285B gzip),
+# js/recommend.js +553B raw (+248B gzip); the heaviest page (main +
+# recommend + wizard + commands) sits at ~48.3KB gzip / ~156.5KB raw —
+# 265B over the 48KB gzip budget when the unification landed. The gzip
+# budget rises 48KB -> 50KB (~3.5% headroom); the raw total stays under
+# the documented 160KB cap. The growth is one consistency fix's canonical
+# chain, not payload creep — the gzip figure is what users fetch and it
+# stays bounded. Raise-justification style mirrors the notes above;
+# OWNER VETO WELCOME.
+JS_BUDGET = 50 * 1024         # total JS per page
 # DATA_JSON_BUDGET was 200KB against the ~152KB dataset. Wave 2A (2026-12:
 # the capture enhancements — structured quality verdicts, the recovered
 # benchmark tables (post 8's matrix + NIAH ladder attach per submission;

@@ -963,11 +963,24 @@ function initDetailPanel() {
             .replace(/'/g, '&#x27;');
     }
 
+    // P3-20 (T1/BUG-26): the CANONICAL short-model transform — the same
+    // chain as js/matrix-rows.js and tools/site/utils.short_model. The
+    // old copy used split('/')[1] (the SECOND segment — "org/sub/model"
+    // rendered "sub" while the matrix rendered "sub/model") and skipped
+    // only position-0 "http" (www-prefixed and upper-case URLs were
+    // split). The call site keeps its own fallback ("Setup details").
     function shortModel(name) {
         if (!name) return '';
-        let s = String(name).split(',')[0].trim();
-        if (s.indexOf('/') !== -1 && s.indexOf('http') !== 0) s = s.split('/')[1];
-        s = s.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+        var s = String(name).trim();
+        if (s.charAt(0) === '[' && s.slice(-1) === ']') {
+            s = s.slice(1, -1).trim();
+        }
+        s = s.split(',')[0].trim();
+        if (s.indexOf('/') !== -1 && !/^(http|www)/i.test(s)) {
+            s = s.slice(s.indexOf('/') + 1);
+        }
+        s = s.replace(/\s*\([^)]*\)\s*$/, '').replace(/^[ ,]+|[ ,]+$/g, '');
+        if (s.length > 55) s = s.slice(0, 52) + '…';
         return s;
     }
 

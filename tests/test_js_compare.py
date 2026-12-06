@@ -405,11 +405,14 @@ console.log('\n== CMP5: the parsers + normBackend + fmtRatio ==');
   check(C.normBackend('some-new-engine') === 'some-new-engine' &&
         C.normBackend('') === '' && C.normBackend(null) === '',
     'unknown backends pass through trimmed; empty -> ""');
-  // shortModel: the object form. The documented divergence from the Python
-  // canonical (split('/').pop() keeps the LAST segment; Python keeps the
-  // remainder after the FIRST) is T1 debt — pinned here as-is.
+  // shortModel: the object form. P3-20 (T1): the transform is now the
+  // CANONICAL chain (same as matrix-rows.js / Python — everything after
+  // the FIRST slash), and test_short_model_parity.py pins all five
+  // copies byte-identical. compare's "Setup" UI fallback stays.
   check(C.shortModel({ model: { name: 'org/model-name, extra' } }) === 'model-name',
-    'shortModel: comma split + repo prefix -> the last segment');
+    'shortModel: comma split + repo prefix -> after the first slash');
+  check(C.shortModel({ model: { name: 'org/sub/model-name' } }) === 'sub/model-name',
+    'shortModel: 3-segment repos keep everything after the FIRST slash (canonical)');
   check(C.shortModel({ model: { name: '' } }) === 'Setup',
     'shortModel falls back to "Setup" for a nameless entry');
   check(C.shortModel({ model: { name: 'https://huggingface.co/org/model' } }) ===
