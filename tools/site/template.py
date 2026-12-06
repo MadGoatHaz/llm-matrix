@@ -111,13 +111,18 @@ def nav(depth: int = 0, guides_menu: list[tuple[str, str]] | None = None) -> str
         <li><a href="{p}use-cases/">By Use Case</a></li>
         <li><a href="{p}compare/">Compare</a></li>
         <li><a href="{p}recommend/">Recommend</a></li>
-        <li><a href="{p}benchmarks/">Benchmarks</a></li>
-        <li><a href="{p}rigs/">Rigs</a></li>
         <li><a href="{p}community.html">Community</a></li>
-        <li><a href="{p}submit/">Submit</a></li>
-        <li><a href="{GITHUB_REPO}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a></li>
 {guides_item}
         <li><a href="{p}about.html">About</a></li>
+        <li class="nav-dropdown">
+          <a href="#" class="nav-dropdown-toggle" aria-expanded="false" aria-controls="more-menu">More <span class="icon" aria-hidden="true">▾</span></a>
+          <ul class="nav-dropdown-menu" id="more-menu">
+            <li><a href="{p}benchmarks/">Benchmarks</a></li>
+            <li><a href="{p}rigs/">Rigs</a></li>
+            <li><a href="{p}submit/">Submit</a></li>
+            <li><a href="{GITHUB_REPO}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a></li>
+          </ul>
+        </li>
       </ul>
     </div>
   </nav>'''
