@@ -13,12 +13,18 @@ can never silently skip):
 
 * **W — wizard behavior** (port of ``verify_wizard_c1.js``): the generated
   page's card contract (one card per schema tier band, the Mac follow-up,
-  the use-case + priority mappings, aria-hidden icons, script order,
-  hidden steps, focusable headings) plus the S1-S8 flows — happy path
-  (tier → use case → priority writes the form selects and fires the
-  wizard-marked change events), the Mac unified-memory flow (the size, not
-  a hardcoded tier, decides), "Not sure" manual entry, "Skip to advanced",
-  "Start over" reset, user-driven dismissal, and Back navigation;
+  the OPTIONAL hybrid/RAM follow-up (P2 Enh 2), the use-case + priority
+  mappings, aria-hidden icons, script order,
+  hidden steps, focusable headings) plus the S1-S9 flows — happy path
+  (tier → RAM answer → use case → priority writes the form selects and
+  fires the wizard-marked change events), the Mac unified-memory flow (the
+  size, not
+  a hardcoded tier, decides; the RAM follow-up stays hidden — a Mac's
+  unified memory IS the VRAM+RAM pool), "Not sure" manual entry, "Skip to
+  advanced",
+  "Start over" reset (the RAM state included), user-driven dismissal (the
+  #rec-ram select included), Back navigation, and the hybrid/RAM flow
+  ("128+" → #rec-ram "128", "64–128 GB" → "64");
 * **E — wizard → engine e2e** (port of ``p0_fix3_wizard_e2e.js``, updated
   for P1 FIX 1): the tier the wizard writes produces the RIGHT result set
   from the REAL live island — t1 returns every sub-16-GB row (INCLUDING
@@ -64,7 +70,7 @@ function check(cond, msg) {
 // ---------------------------------------------------------------------------
 // Extract the real wizard markup from the generated page.
 // ---------------------------------------------------------------------------
-const STEP_IDS = ['1', '2', '3', 'mac'];
+const STEP_IDS = ['1', '2', '3', 'mac', 'ram'];
 
 function stepSpan(id) {
   const start = page.indexOf('id="wizard-step-' + id + '"');
@@ -96,6 +102,7 @@ function extractCards(id) {
 
 const step1 = extractCards('1');
 const macStep = extractCards('mac');
+const ramStep = extractCards('ram');
 const step2 = extractCards('2');
 const step3 = extractCards('3');
 
@@ -144,6 +151,7 @@ function buildSandbox() {
   const tierSel = makeEl('rec-tier');
   const useSel = makeEl('rec-usecase');
   const prioSel = makeEl('rec-priority', { value: 'balanced' });
+  const ramSel = makeEl('rec-ram');
   const advanced = makeEl('rec-advanced');
   const results = makeEl('rec-results');
 
@@ -171,6 +179,7 @@ function buildSandbox() {
 
   const s1 = makeStep('1', step1, false, null);
   const sm = makeStep('mac', macStep, true, 1);
+  const sram = makeStep('ram', ramStep, true, 1);
   const s2 = makeStep('2', step2, true, 1);
   const s3 = makeStep('3', step3, true, 2);
 
@@ -184,10 +193,12 @@ function buildSandbox() {
     'rec-tier': tierSel,
     'rec-usecase': useSel,
     'rec-priority': prioSel,
+    'rec-ram': ramSel,
     'rec-advanced': advanced,
     'rec-results': results,
     'wizard-step-1': s1.step,
     'wizard-step-mac': sm.step,
+    'wizard-step-ram': sram.step,
     'wizard-step-2': s2.step,
     'wizard-step-3': s3.step,
   };
@@ -205,7 +216,7 @@ function buildSandbox() {
   };
   vm.createContext(sandbox);
   vm.runInContext(jsSrc, sandbox);
-  return { elements: elements, s1: s1, sm: sm, s2: s2, s3: s3 };
+  return { elements: elements, s1: s1, sm: sm, sram: sram, s2: s2, s3: s3 };
 }
 
 function click(cards, value) {
@@ -232,15 +243,24 @@ check(macStep.map(function (c) { return c.value; }).join(',') ===
 check(macStep.map(function (c) { return c.title; }).join(',') ===
       '16 GB,32 GB,48 GB,64 GB,96 GB,128 GB+',
       'the mac follow-up asks for the unified-memory size');
+check(ramStep.map(function (c) { return c.value; }).join(',') ===
+      ',64,128',
+      'the RAM follow-up maps No/standard, 64-128 GB, 128+ GB -> ""/"64"/"128" (P2 Enh 2)');
+check(ramStep.map(function (c) { return c.title; }).join(',') ===
+      'No / standard,64–128 GB,128+ GB',
+      'the RAM follow-up asks about large system RAM for hybrid/offload');
+check(page.indexOf('Optional — large system RAM enables hybrid inference') !== -1,
+      'the RAM step explains WHY it matters (hybrid VRAM+RAM offload)');
 check(step2.map(function (c) { return c.value; }).join(',') ===
       'General Chat,Agentic Coding,RAG,Agentic Coding,',
       'step 2 maps chat/coding/agents/docs to schema-legal use cases, exploring->""');
 check(step3.map(function (c) { return c.value; }).join(',') ===
       'speed,quality,context,balanced', 'step 3 values match the priority select');
-check(step1.concat(macStep, step2, step3).every(function (c) { return c.iconHidden; }),
+check(step1.concat(macStep, ramStep, step2, step3).every(function (c) { return c.iconHidden; }),
       'every card icon is aria-hidden (the text is the accessible name)');
-check(step1.length === 8 && macStep.length === 6 && step2.length === 5 && step3.length === 4,
-      'card counts: 8 step1 (6 bands + mac + not-sure) / 6 mac / 5 / 4');
+check(step1.length === 8 && macStep.length === 6 && ramStep.length === 3 &&
+      step2.length === 5 && step3.length === 4,
+      'card counts: 8 step1 (6 bands + mac + not-sure) / 6 mac / 3 ram / 5 / 4');
 check(page.indexOf('id="wizard"') < page.indexOf('id="rec-form"'),
       'the wizard sits BEFORE the form in the page');
 check(page.indexOf('js/main.js') < page.indexOf('js/recommend.js') &&
@@ -249,18 +269,20 @@ check(page.indexOf('js/main.js') < page.indexOf('js/recommend.js') &&
       'script order: main.js -> recommend.js -> wizard.js -> commands.js');
 check(page.indexOf('id="wizard-step-2" hidden') !== -1 &&
       page.indexOf('id="wizard-step-3" hidden') !== -1 &&
-      page.indexOf('id="wizard-step-mac" hidden') !== -1,
-      'steps 2-3 + the mac follow-up start hidden');
+      page.indexOf('id="wizard-step-mac" hidden') !== -1 &&
+      page.indexOf('id="wizard-step-ram" hidden') !== -1,
+      'steps 2-3 + the mac and ram follow-ups start hidden');
 check(/tabindex="-1">What do you have\?/.test(page) &&
       /tabindex="-1">What do you want to do\?/.test(page) &&
       /tabindex="-1">What matters most to you\?/.test(page) &&
-      /tabindex="-1">How much unified memory\?/.test(page),
+      /tabindex="-1">How much unified memory\?/.test(page) &&
+      /tabindex="-1">Large system RAM\?/.test(page),
       'every step heading is focusable (tabindex="-1")');
 
 // ---------------------------------------------------------------------------
-// S1 — happy path: a tier card -> use case -> priority
+// S1 — happy path: a tier card -> (RAM follow-up) -> use case -> priority
 // ---------------------------------------------------------------------------
-console.log('\n== S1: happy path (tier -> Help me code -> Speed) ==');
+console.log('\n== S1: happy path (tier -> RAM -> Help me code -> Speed) ==');
 {
   const w = buildSandbox();
   const e = w.elements;
@@ -268,8 +290,14 @@ console.log('\n== S1: happy path (tier -> Help me code -> Speed) ==');
         e['wizard-step-3'].hidden, 'boot: step 1 visible, 2-3 hidden');
 
   click(w.s1.cards, 't2');
-  check(e['wizard-step-1'].hidden && !e['wizard-step-2'].hidden,
-        'tapping the 16-23 GB card advances to step 2');
+  check(e['wizard-step-1'].hidden && !e['wizard-step-ram'].hidden &&
+        e['wizard-step-2'].hidden,
+        'tapping the 16-23 GB card opens the OPTIONAL RAM follow-up (P2 Enh 2), not step 2 yet');
+  check(w.sram.h2.focused === 1, 'focus moves to the RAM follow-up heading');
+
+  click(w.sram.cards, '');            // "No / standard" — the common path
+  check(e['wizard-step-ram'].hidden && !e['wizard-step-2'].hidden,
+        'answering the RAM question continues to step 2');
   check(w.s2.h2.focused === 1, 'focus moves to the step 2 heading');
 
   click(w.s2.cards, 'Agentic Coding');
@@ -280,6 +308,7 @@ console.log('\n== S1: happy path (tier -> Help me code -> Speed) ==');
   check(e['rec-tier'].value === 't2', '#rec-tier set to t2');
   check(e['rec-usecase'].value === 'Agentic Coding', '#rec-usecase set to Agentic Coding');
   check(e['rec-priority'].value === 'speed', '#rec-priority set to speed');
+  check(e['rec-ram'].value === '', '#rec-ram left empty ("No / standard" writes nothing)');
   check(e['wizard'].hidden === true, 'wizard hidden after completion');
   check(e['wizard-actions'].hidden === false, 'refine/start-over row revealed');
   check(e['wizard-refine'].focused === 1, 'focus moves to "Refine your search"');
@@ -293,6 +322,8 @@ console.log('\n== S1: happy path (tier -> Help me code -> Speed) ==');
   });
   marked = true; // dispatch ran without throwing
   check(marked, 'wizard-marked change events dispatch cleanly');
+  check((e['rec-ram'].listeners['change'] || []).length >= 1,
+        'wizard.js wires a dismissal listener on #rec-ram (the returning-user path)');
 }
 
 // ---------------------------------------------------------------------------
@@ -306,17 +337,21 @@ console.log('\n== S2: Mac -> unified memory -> Just exploring -> Quality (FIX 5)
   click(w.s1.cards, 'mac');
   check(e['wizard-step-1'].hidden && !e['wizard-step-mac'].hidden,
         'tapping "Mac" opens the unified-memory follow-up (no hardcoded tier)');
-  check(e['wizard-step-2'].hidden, 'step 2 not shown yet');
+  check(e['wizard-step-2'].hidden && e['wizard-step-ram'].hidden,
+        'step 2 AND the RAM follow-up not shown yet (the Mac flow skips RAM: unified memory IS the VRAM+RAM pool)');
   check(w.sm.h2.focused === 1, 'focus moves to the follow-up heading');
   click(w.sm.cards, 't6');          // 128 GB+
   check(e['wizard-step-mac'].hidden && !e['wizard-step-2'].hidden,
         'the memory answer continues to step 2');
+  check(e['wizard-step-ram'].hidden,
+        'the RAM follow-up stays hidden through the whole Mac flow');
   click(w.s2.cards, '');            // Just exploring
   click(w.s3.cards, 'quality');
   check(e['rec-tier'].value === 't6',
         '#rec-tier set from the memory size (128+ GB -> t6, NOT a hardcoded t2)');
   check(e['rec-usecase'].value === '', '#rec-usecase left EMPTY (no filter)');
   check(e['rec-priority'].value === 'quality', '#rec-priority set to quality');
+  check(e['rec-ram'].value === '', '#rec-ram untouched (the Mac flow never asks)');
   check(e['wizard'].hidden, 'wizard completed and hidden');
 }
 
@@ -361,19 +396,22 @@ console.log('\n== S5: Start over ==');
   const w = buildSandbox();
   const e = w.elements;
   click(w.s1.cards, 't5');
+  click(w.sram.cards, '128');       // the hybrid answer is part of the state
   click(w.s2.cards, 'RAG');
   click(w.s3.cards, 'context');
   check(e['rec-tier'].value === 't5' && e['wizard'].hidden,
-        'completed (t5 / RAG / context)');
+        'completed (t5 / 128 GB RAM / RAG / context)');
+  check(e['rec-ram'].value === '128', '#rec-ram set to 128 before the reset');
 
   e['wizard-reset'].dispatchEvent(new CustomEvent('click'));
   check(e['rec-tier'].value === '', '#rec-tier reset to empty');
   check(e['rec-usecase'].value === '', '#rec-usecase reset to empty');
   check(e['rec-priority'].value === 'balanced', '#rec-priority reset to balanced default');
+  check(e['rec-ram'].value === '', '#rec-ram reset to empty');
   check(e['wizard'].hidden === false, 'wizard re-shown');
   check(!e['wizard-step-1'].hidden && e['wizard-step-2'].hidden &&
-        e['wizard-step-mac'].hidden,
-        'wizard back at step 1 (the mac follow-up hidden again)');
+        e['wizard-step-mac'].hidden && e['wizard-step-ram'].hidden,
+        'wizard back at step 1 (the mac + ram follow-ups hidden again)');
   check(e['wizard-actions'].hidden === true, 'actions row hidden again');
   check(w.s1.h2.focused === 1, 'focus moves to the step 1 heading');
 }
@@ -396,6 +434,18 @@ console.log('\n== S6: user drives the form directly ==');
   });
   check(e['wizard'].hidden === true, 'user change dismisses the wizard');
   check(e['wizard-actions'].hidden === false, 'actions row revealed');
+
+  // P2 Enh 2: a user change on #rec-ram dismisses the wizard too
+  const w2 = buildSandbox();
+  const e2 = w2.elements;
+  e2['rec-ram'].listeners['change'].forEach(function (fn) {
+    fn(new CustomEvent('change', { detail: { wizard: true } }));
+  });
+  check(e2['wizard'].hidden === false, 'wizard-marked #rec-ram change keeps the wizard up');
+  e2['rec-ram'].listeners['change'].forEach(function (fn) {
+    fn(new CustomEvent('change'));
+  });
+  check(e2['wizard'].hidden === true, 'user change on #rec-ram dismisses the wizard');
 }
 
 // ---------------------------------------------------------------------------
@@ -406,12 +456,56 @@ console.log('\n== S7: Back navigation ==');
   const w = buildSandbox();
   const e = w.elements;
   click(w.s1.cards, 't3');
+  check(!e['wizard-step-ram'].hidden && e['wizard-step-2'].hidden,
+        'advanced to the RAM follow-up (P2 Enh 2)');
+  e['wizard-step-ram'].querySelector('button.wizard-back')
+    .dispatchEvent(new CustomEvent('click'));
+  check(!e['wizard-step-1'].hidden && e['wizard-step-ram'].hidden,
+        'Back from the RAM follow-up returns to step 1');
+  check(w.s1.h2.focused === 1, 'focus moves to the step 1 heading');
+
+  // step 2's own Back still works (reach step 2 through the RAM step)
+  click(w.s1.cards, 't3');
+  click(w.sram.cards, '');
   check(!e['wizard-step-2'].hidden, 'advanced to step 2');
   e['wizard-step-2'].querySelector('button.wizard-back')
     .dispatchEvent(new CustomEvent('click'));
   check(!e['wizard-step-1'].hidden && e['wizard-step-2'].hidden,
         'Back returns to step 1');
-  check(w.s1.h2.focused === 1, 'focus moves to the step 1 heading');
+  check(w.s1.h2.focused === 2, 'focus moves to the step 1 heading again');
+}
+
+// ---------------------------------------------------------------------------
+// S9 — the hybrid/RAM flow (P2 Enh 2): 128+ GB writes "128" into
+//      #rec-ram; "64–128 GB" writes "64"; the rest of the wizard is
+//      unaffected.
+// ---------------------------------------------------------------------------
+console.log('\n== S9: hybrid/RAM flow (P2 Enh 2) ==');
+{
+  const w = buildSandbox();
+  const e = w.elements;
+  click(w.s1.cards, 't4');
+  check(!e['wizard-step-ram'].hidden, 'a tier tap opens the RAM follow-up');
+  click(w.sram.cards, '128');
+  check(e['wizard-step-ram'].hidden && !e['wizard-step-2'].hidden,
+        'the RAM answer continues to step 2');
+  click(w.s2.cards, 'RAG');
+  click(w.s3.cards, 'speed');
+  check(e['rec-tier'].value === 't4', '#rec-tier set to t4');
+  check(e['rec-ram'].value === '128', '#rec-ram set to 128 (128+ GB)');
+  check(e['rec-usecase'].value === 'RAG' && e['rec-priority'].value === 'speed',
+        'the remaining steps are unaffected');
+  check(e['wizard'].hidden, 'wizard completed and hidden');
+
+  // the "64–128 GB" card writes "64"
+  const w2 = buildSandbox();
+  const e2 = w2.elements;
+  click(w2.s1.cards, 't2');
+  click(w2.sram.cards, '64');
+  click(w2.s2.cards, '');
+  click(w2.s3.cards, 'balanced');
+  check(e2['rec-ram'].value === '64', '#rec-ram set to 64 (64-128 GB)');
+  check(e2['rec-tier'].value === 't2', '#rec-tier unaffected by the RAM answer');
 }
 
 // ---------------------------------------------------------------------------
@@ -476,7 +570,7 @@ function island(id) {
 const recCfg = island('recommend-config');
 const cmdCfg = island('commands-config');
 
-function runEngine(tierValue) {
+function runEngine(tierValue, ramValue) {
   const noop = () => {};
   let resultsHtml = '';
   const elements = {
@@ -486,6 +580,7 @@ function runEngine(tierValue) {
     'rec-usecase': { value: '', addEventListener: noop },
     'rec-vendor': { value: '', addEventListener: noop },
     'rec-priority': { value: 'balanced', addEventListener: noop },
+    'rec-ram': { value: ramValue || '', addEventListener: noop },
     'rec-results': {
       set innerHTML(v) { resultsHtml = v; },
       get innerHTML() { return resultsHtml; }
@@ -579,6 +674,105 @@ check(/data-value="t1"[\s\S]*?Under 16 GB/.test(wizardCards),
   'the "Under 16 GB" card writes t1 (an 8/12 GB owner routes to t1, not t2)');
 check(/data-value="t4"[\s\S]*?32–47 GB/.test(wizardCards),
   'the "32–47 GB" card writes t4 (a 32 GB owner routes to t4, not t3)');
+
+// ---------------------------------------------------------------------------
+// P2 Enh 2 — the hybrid/RAM boost.
+//
+// (1) SYNTHETIC island: three subs identical in every ranked field except
+//     engine_mode + model name (so no model grouping collapses them and
+//     every score tie breaks stably). With ram="" the engine must keep
+//     the natural (island) order; with ram="128" (or "64") the two HYBRID
+//     subs must outrank the VRAM-only one — the +10 boost is the only
+//     difference, so the reorder IS the boost.
+// (2) LIVE island: t3 carries gated hybrid subs (est 24 GB <= the t3
+//     floor); with ram set, the results must say why (the hybrid
+//     why-line clause); without it, they must not.
+// ---------------------------------------------------------------------------
+function mkSynthSub(id, model, engineMode) {
+  return {
+    id: id, tier: 't3',
+    hardware: { description: '1x RTX 4090 24GB', vendor: 'NVIDIA' },
+    backend: 'llama.cpp',
+    model: { name: model, url: '' },
+    quant: 'Q4_K_M', weight_precision: '',
+    use_cases: '', engine_mode: engineMode,
+    context: { stable: '32768' },
+    performance: { decode_tps: '50' },
+    notes: '',
+    source: { username: 'tester', post_number: 1, post_id: 1001,
+              submitted_at: '2026-11-20T00:00:00.000Z' },
+    confidence: 'community-reported', lifecycle: 'current'
+  };
+}
+const synthIsland = JSON.stringify({ submissions: [
+  mkSynthSub('synth_a', 'Synthetic Hybrid A', 'Hybrid (VRAM+RAM)'),
+  mkSynthSub('synth_b', 'Synthetic Plain B', 'VRAM-only'),
+  mkSynthSub('synth_c', 'Synthetic Hybrid C', 'Hybrid (VRAM+RAM+SSD)')
+] });
+
+function runEngineIsland(tierValue, ramValue, cmdsJson) {
+  const noop = () => {};
+  let resultsHtml = '';
+  const elements = {
+    'recommend-config': { textContent: recCfg },
+    'commands-config': { textContent: cmdsJson },
+    'rec-tier': { value: tierValue, addEventListener: noop },
+    'rec-usecase': { value: '', addEventListener: noop },
+    'rec-vendor': { value: '', addEventListener: noop },
+    'rec-priority': { value: 'balanced', addEventListener: noop },
+    'rec-ram': { value: ramValue || '', addEventListener: noop },
+    'rec-results': {
+      set innerHTML(v) { resultsHtml = v; },
+      get innerHTML() { return resultsHtml; }
+    }
+  };
+  const documentShim = {
+    addEventListener: (t, fn) => { if (t === 'DOMContentLoaded') fn(); },
+    getElementById: (id) => (id in elements ? elements[id] : null),
+    createElement: () => ({
+      _t: '',
+      set textContent(v) { this._t = v == null ? '' : String(v); },
+      get textContent() { return this._t; },
+      get innerHTML() {
+        return this._t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      },
+      addEventListener: noop, appendChild: noop, querySelectorAll: () => [],
+      querySelector: () => null, focus: noop
+    })
+  };
+  const sandbox = {
+    document: documentShim, console, window: windowShim.window,
+    fetch: () => Promise.reject(new Error('fetch'))
+  };
+  sandbox.window.document = documentShim;
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js/recommend.js'), 'utf-8'), sandbox);
+  return resultsHtml;
+}
+
+const sOff = idsIn(runEngineIsland('t3', '', synthIsland));
+const sOn = idsIn(runEngineIsland('t3', '128', synthIsland));
+const sOn64 = idsIn(runEngineIsland('t3', '64', synthIsland));
+check(sOff.join() === 'synth_a,synth_b,synth_c',
+  'ram="" keeps the natural order (no boost) — ' + sOff.join(','));
+check(sOn.join() === 'synth_a,synth_c,synth_b',
+  'ram="128" lifts BOTH hybrid subs above the VRAM-only one — ' + sOn.join(','));
+check(sOn64.join() === sOn.join(),
+  'ram="64" boosts identically (64-128 GB and 128+ GB are both "large RAM")');
+check(runEngineIsland('t3', '128', synthIsland).indexOf('large system RAM') !== -1,
+  'the boosted cards say why (the hybrid why-line clause)');
+check(runEngineIsland('t3', '', synthIsland).indexOf('large system RAM') === -1,
+  'without the RAM answer, no hybrid clause (the boost stays silent)');
+
+// (2) The LIVE t3 pool carries gated hybrid subs; the clause rides with them.
+const liveOn = runEngine('t3', '128');
+const liveOff = runEngine('t3', '');
+check(liveOn.indexOf('large system RAM') !== -1,
+  'the live t3 results with ram="128" carry the hybrid clause');
+check(liveOff.indexOf('large system RAM') === -1,
+  'the live t3 results without a RAM answer carry no hybrid clause');
+check(idsIn(liveOn).length >= idsIn(liveOff).length,
+  'the RAM answer never REMOVES results (the boost only re-ranks)');
 
 console.log('FAILURES: ' + failures);
 process.exit(failures ? 1 : 0);

@@ -134,7 +134,22 @@ CSS_BUDGET = 72 * 1024        # style.css
 # feature wave's grouping logic + its documentation, not payload creep — the
 # gzip figure is what users fetch and it stays bounded. Raise-justification
 # style mirrors the notes above; OWNER VETO WELCOME.
-JS_BUDGET = 46 * 1024         # total JS per page
+# P2 Enh 2 (post-audit synthesis, 2026-12): the hybrid/RAM input (js/
+# wizard.js + js/recommend.js — a homelabber with 32 GB VRAM + 128 GB RAM
+# could not express the half of their setup that matters; a tier selection
+# now follows the OPTIONAL "Large system RAM?" question and the engine
+# boosts engine_mode "Hybrid (VRAM+RAM*)" setups +10 when it's indicated)
+# grew js/wizard.js 9.1KB -> 11.7KB raw (+631B gzip: the RAM follow-up
+# step, its card handlers, reset/dismissal wiring) and js/recommend.js
+# 48.5KB -> 50.2KB raw (+579B gzip: the #rec-ram selection, the hybrid
+# preload flag, the ranking bonus, the why-line clause). The heaviest page
+# (main + recommend + wizard + commands) now sits at ~48.1KB gzip /
+# ~156.7KB raw. The gzip budget rises 46KB -> 48KB (~2.2% headroom); the
+# raw cap rises 152KB -> 160KB in lockstep (~4.4% headroom). The growth is
+# one enhancement's input flow + its documentation, not payload creep — the
+# gzip figure is what users fetch and it stays bounded. Raise-justification
+# style mirrors the notes above; OWNER VETO WELCOME.
+JS_BUDGET = 48 * 1024         # total JS per page
 # DATA_JSON_BUDGET was 200KB against the ~152KB dataset. Wave 2A (2026-12:
 # the capture enhancements — structured quality verdicts, the recovered
 # benchmark tables (post 8's matrix + NIAH ladder attach per submission;
@@ -385,13 +400,14 @@ class TestPerformanceBudget(unittest.TestCase):
                 # in recommend.js — 32->40KB gzip, 104->128KB raw; P0 FIX 4:
                 # the launch-command composition in commands.js — 40->44KB
                 # gzip, 128->144KB raw; P1 FIX 4: the model grouping in
-                # recommend.js — 44->46KB gzip, 144->152KB raw, justification
-                # at the JS_BUDGET definition). Unminified source gzips
-                # ~3.3:1, so this stays a loose bound on the committed
-                # source, not on the payload users fetch.
+                # recommend.js — 44->46KB gzip, 144->152KB raw; P2 Enh 2:
+                # the hybrid/RAM input — 46->48KB gzip, 152->160KB raw,
+                # justification at the JS_BUDGET definition). Unminified
+                # source gzips ~3.3:1, so this stays a loose bound on the
+                # committed source, not on the payload users fetch.
                 self.assertLess(
-                    raw, 152 * 1024,
-                    f"{page} loads {raw}B raw JS (anti-bloat cap 152KB)")
+                    raw, 160 * 1024,
+                    f"{page} loads {raw}B raw JS (anti-bloat cap 160KB)")
                 # the page must reference exactly those scripts
                 for s in scripts:
                     self.assertIn(f"js/{s}", text,

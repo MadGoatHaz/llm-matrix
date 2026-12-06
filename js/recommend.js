@@ -38,6 +38,13 @@
 // on the card, and the "why this matched" line leading with the verdict
 // evidence. Unjudged setups keep the B1 heuristic (never penalized for
 // lacking a verdict).
+//
+// P2 Enh 2: the hybrid/RAM input — when the user indicates large system
+// RAM (#rec-ram: "64"/"128", written by the form or the wizard's
+// follow-up step), submissions with engine_mode "Hybrid (VRAM+RAM*)" get
+// a +10 ranking boost and the "why this matched" line says so. A
+// homelabber with 32 GB VRAM + 128 GB RAM can now express the half of
+// their setup that matters; VRAM-only ranking under-served them.
 
 (function () {
   'use strict';
@@ -393,6 +400,10 @@
     var useSel = document.getElementById('rec-usecase');
     var vendorSel = document.getElementById('rec-vendor');
     var prioritySel = document.getElementById('rec-priority');
+    // P2 Enh 2: the hybrid/RAM input ("" = no/standard, "64" = 64–128 GB,
+    // "128" = 128+ GB) — large system RAM boosts hybrid (VRAM+RAM
+    // offload) setups. The wizard's follow-up step writes it too.
+    var ramSel = document.getElementById('rec-ram');
     var resultsEl = document.getElementById('rec-results');
     if (!configEl || !tierSel || !resultsEl) return; // not the recommend page
 
@@ -452,6 +463,10 @@
           precision: precisionRank(s),
           modelScore: modelCapabilityScore(s), // B1: 60% of quality
           modelSize: modelSizeLabel(s),
+          // P2 Enh 2: the hybrid flag — engine_mode "Hybrid (VRAM+RAM)"
+          // / "Hybrid (VRAM+RAM+SSD)" are the offload setups large
+          // system RAM unlocks (the boost's target).
+          hybrid: /^hybrid/i.test(String(s.engine_mode || '')),
           // Wave 3B K: the structured community verdict → the quality
           // signal (null = unjudged → the B1 heuristic stands).
           verdictQ: verdictQuality(s.quality_verdict,
@@ -496,7 +511,7 @@
     }
     boot();
 
-    [tierSel, useSel, vendorSel, prioritySel].forEach(function (el) {
+    [tierSel, useSel, vendorSel, prioritySel, ramSel].forEach(function (el) {
       if (el) el.addEventListener('change', render);
     });
 
@@ -530,7 +545,9 @@
         tier: tierSel.value,
         useCase: useSel ? useSel.value : '',
         vendor: vendorSel ? vendorSel.value : '',
-        priority: prioritySel ? prioritySel.value : 'balanced'
+        priority: prioritySel ? prioritySel.value : 'balanced',
+        // P2 Enh 2: "" = no/standard, "64" = 64–128 GB, "128" = 128+ GB.
+        ram: ramSel ? ramSel.value : ''
       };
     }
 
@@ -591,10 +608,16 @@
 
         var vendorBonus = (sel.vendor && s.vendor === sel.vendor) ? 8 : 0;
         var tierBonus = (s.tier === sel.tier) ? 6 : 2; // fits; exact tier preferred
+        // P2 Enh 2: large system RAM ("64"/"128") boosts the hybrid
+        // (VRAM+RAM offload) setups it unlocks — a homelabber with 32 GB
+        // VRAM + 128 GB RAM runs models no VRAM-only ranking would show
+        // them. The bonus sits above the vendor match (8): RAM capacity
+        // is exactly what hybrid inference consumes.
+        var hybridBonus = (sel.ram && s.hybrid) ? 10 : 0;
 
         return {
           sub: s,
-          total: (primary + vendorBonus + tierBonus) * trustWeight(s)
+          total: (primary + vendorBonus + tierBonus + hybridBonus) * trustWeight(s)
         };
       }).sort(function (a, b) { return b.total - a.total; });
     }
@@ -675,6 +698,11 @@
         parts.push('Built for ' + sel.useCase);
       }
       if (sel.vendor && s.vendor === sel.vendor) parts.push('runs on ' + s.vendor);
+      // P2 Enh 2: the hybrid boost's visible reason — the user told us
+      // they have large system RAM and this setup uses it.
+      if (sel.ram && s.hybrid) {
+        parts.push('hybrid VRAM+RAM offload — matches your large system RAM');
+      }
       if (sel.priority === 'speed' && s.speed) parts.push(s.speed + ' t/s decode');
       else if (sel.priority === 'quality') {
         // B1: the quality blend is model + quant — show both halves.

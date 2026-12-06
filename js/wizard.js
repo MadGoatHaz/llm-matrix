@@ -21,8 +21,17 @@
 // tier (robustness FIX 5) — a Mac's unified memory IS its VRAM, so the tap
 // opens a follow-up ("How much unified memory?": 16/32/48/64/96/128+ GB →
 // t2/t4/t5/t5/t6/t6, each size landing in its own band). "Not sure" skips
-// to manual entry; "Just exploring" applies no use-case filter. This file
-// is value-agnostic: it writes whatever data-value the server generated.
+// to manual entry; "Just exploring" applies no use-case filter.
+//
+// P2 Enh 2 — a tier selection follows the OPTIONAL hybrid/RAM question
+// ("Large system RAM?": No/standard · 64–128 GB · 128+ GB → #rec-ram):
+// a homelabber with 32 GB VRAM + 128 GB RAM could not express the half
+// of their setup that matters; js/recommend.js boosts hybrid
+// (VRAM+RAM offload) setups when large RAM is indicated. The Mac flow
+// skips it (unified memory IS the VRAM+RAM pool), and "No / standard"
+// keeps the flow unblocked for everyone else.
+//
+// This file is value-agnostic: it writes whatever data-value the server generated.
 //
 // Returning users: "Skip to advanced options" jumps straight to the form;
 // touching the form while the wizard is up dismisses it. After the wizard
@@ -53,6 +62,13 @@
     // outside `steps` — showStep always hides it, showMacStep reveals it.
     var macStep = document.getElementById('wizard-step-mac');
 
+    // P2 Enh 2 — the OPTIONAL hybrid/RAM follow-up (same pattern as the
+    // Mac step): a tier selection asks about large system RAM (which
+    // enables hybrid VRAM+RAM offload — js/recommend.js boosts those
+    // setups when it's indicated). Outside `steps` too; the Mac flow
+    // skips it (a Mac's unified memory IS the VRAM+RAM pool).
+    var ramStep = document.getElementById('wizard-step-ram');
+
     var actions = document.getElementById('wizard-actions');
     var skipLink = document.getElementById('wizard-skip');
     var refineLink = document.getElementById('wizard-refine');
@@ -61,10 +77,11 @@
     var tierSel = document.getElementById('rec-tier');
     var useSel = document.getElementById('rec-usecase');
     var prioSel = document.getElementById('rec-priority');
+    var ramSel = document.getElementById('rec-ram');
     var advanced = document.getElementById('rec-advanced');
     var results = document.getElementById('rec-results');
 
-    var state = { tier: '', useCase: '', priority: '' };
+    var state = { tier: '', useCase: '', priority: '', ram: '' };
     var active = true; // the wizard is on screen
 
     function smooth() {
@@ -77,12 +94,14 @@
                                   block: 'start' });
     }
 
-    // Reveal step n (1-based) and move focus to its heading. The Mac
-    // follow-up step is always hidden here — it only shows via
-    // showMacStep (so Back / Start over clean it up automatically).
+    // Reveal step n (1-based) and move focus to its heading. The Mac +
+    // RAM follow-up steps are always hidden here — they only show via
+    // showMacStep / showRamStep (so Back / Start over clean them up
+    // automatically).
     function showStep(n) {
       for (var i = 0; i < steps.length; i++) steps[i].hidden = (i !== n - 1);
       if (macStep) macStep.hidden = true;
+      if (ramStep) ramStep.hidden = true;
       var h = steps[n - 1].querySelector('h2');
       if (h) h.focus();
     }
@@ -91,8 +110,19 @@
     function showMacStep() {
       if (!macStep) return;
       for (var i = 0; i < steps.length; i++) steps[i].hidden = true;
+      if (ramStep) ramStep.hidden = true;
       macStep.hidden = false;
       var h = macStep.querySelector('h2');
+      if (h) h.focus();
+    }
+
+    // Reveal the hybrid/RAM follow-up (P2 Enh 2) and focus its heading.
+    function showRamStep() {
+      if (!ramStep) return;
+      for (var i = 0; i < steps.length; i++) steps[i].hidden = true;
+      if (macStep) macStep.hidden = true;
+      ramStep.hidden = false;
+      var h = ramStep.querySelector('h2');
       if (h) h.focus();
     }
 
@@ -109,9 +139,11 @@
       if (state.tier) tierSel.value = state.tier;
       if (state.useCase) useSel.value = state.useCase;
       if (state.priority) prioSel.value = state.priority;
+      if (state.ram) ramSel.value = state.ram;
       fireChange(tierSel);
       fireChange(useSel);
       fireChange(prioSel);
+      fireChange(ramSel);
     }
 
     // Hide the wizard, reveal the refine/start-over row, and scroll the
@@ -142,14 +174,15 @@
                 return;
               }
               state.tier = value;
+              // P2 Enh 2: a tier selection follows the OPTIONAL hybrid/
+              // RAM question before step 2 (showRamStep; the Mac flow
+              // and "Not sure" never reach it).
+              showRamStep();
             } else if (idx === 1) {
               state.useCase = value; // '' = "Just exploring" → no filter
+              showStep(3);
             } else {
               state.priority = value;
-            }
-            if (idx < 2) {
-              showStep(idx + 2);
-            } else {
               applySelection();
               dismiss(results);
               if (refineLink) refineLink.focus();
@@ -187,6 +220,29 @@
       }
     }
 
+    // The hybrid/RAM follow-up (P2 Enh 2): its cards write #rec-ram
+    // ("" = no/standard, "64" = 64–128 GB, "128" = 128+ GB) and
+    // continue to step 2 like any other step-1 answer. Back returns to
+    // step 1. The engine reads the select on its next render — the
+    // boost only fires when large RAM is indicated.
+    if (ramStep) {
+      var ramCards = ramStep.querySelectorAll('button.wizard-card');
+      for (var rc = 0; rc < ramCards.length; rc++) {
+        (function (card) {
+          card.addEventListener('click', function () {
+            state.ram = card.getAttribute('data-value') || '';
+            showStep(2);
+          });
+        })(ramCards[rc]);
+      }
+      var ramBack = ramStep.querySelector('button.wizard-back');
+      if (ramBack) {
+        ramBack.addEventListener('click', function () {
+          showStep(1);
+        });
+      }
+    }
+
     if (skipLink) {
       skipLink.addEventListener('click', function (e) {
         e.preventDefault();
@@ -206,13 +262,15 @@
 
     if (resetBtn) {
       resetBtn.addEventListener('click', function () {
-        state = { tier: '', useCase: '', priority: '' };
+        state = { tier: '', useCase: '', priority: '', ram: '' };
         if (tierSel) tierSel.value = '';
         if (useSel) useSel.value = '';
         if (prioSel) prioSel.value = 'balanced';
+        if (ramSel) ramSel.value = '';
         fireChange(tierSel);
         fireChange(useSel);
         fireChange(prioSel);
+        fireChange(ramSel);
         if (actions) actions.hidden = true;
         wizard.hidden = false;
         active = true;
@@ -222,7 +280,7 @@
 
     // A returning user drives the form directly (any non-wizard change) →
     // the wizard steps out of the way.
-    [tierSel, useSel, prioSel].forEach(function (el) {
+    [tierSel, useSel, prioSel, ramSel].forEach(function (el) {
       if (!el) return;
       el.addEventListener('change', function (e) {
         if (active && !(e.detail && e.detail.wizard)) dismiss(el);

@@ -8,10 +8,12 @@ what I need?" — with a fully client-side tool. The page carries:
   "what do you have / want to do / matters most" and feed the form below —
   skippable via "Skip to advanced options"; the Mac card asks how much
   unified memory the Mac has (robustness FIX 5) instead of hardcoding a
-  tier;
-* an interactive form (VRAM tier required; use case / vendor / priority
-  optional) using progressive disclosure (the advanced options sit in a
-  collapsible ``<details>``);
+  tier; a tier selection follows with the OPTIONAL hybrid/RAM question
+  (P2 Enh 2 — large system RAM enables hybrid VRAM+RAM offload, and
+  saying so ranks those setups higher);
+* an interactive form (VRAM tier required; use case / vendor / system
+  RAM / priority optional) using progressive disclosure (the advanced
+  options sit in a collapsible ``<details>``);
 * a **config island** (``<script type="application/json"
   id="recommend-config">``) that embeds the schema's tier / use-case / vendor
   lists, so the client needs no extra network request for them;
@@ -166,6 +168,28 @@ def _wizard_tier_cards(schema: dict) -> list[str]:
     return cards
 
 
+#: P2 Enh 2 — the hybrid/RAM follow-up cards (OPTIONAL, after tier
+#: selection). The task's option list ("No / 16-32 GB / 64-128 GB /
+#: 128+ GB") maps onto THREE values: "No" and "16-32 GB" are both
+#: "no large system RAM" ("" — the hybrid boost changes nothing for
+#: them), so they share one card; 64-128 GB -> "64" and 128+ GB ->
+#: "128" are the boost tiers. The Mac flow skips this step: a Mac's
+#: unified memory IS the VRAM+RAM pool (the memory-size question
+#: already covers it).
+_RAM_CARDS = [
+    ("➖", "No / standard", "16–32 GB is plenty for most setups", ""),
+    ("📦", "64–128 GB", "Hybrid VRAM+RAM offload setups", "64"),
+    ("🗄️", "128+ GB", "Big hybrid / Strata-class setups", "128"),
+]
+
+
+def _wizard_ram_cards() -> list[str]:
+    """The hybrid/RAM follow-up step's cards (values: "" / "64" /
+    "128" — written into ``#rec-ram`` by ``js/wizard.js``)."""
+    return [_wizard_card(icon, title, desc, value)
+            for icon, title, desc, value in _RAM_CARDS]
+
+
 def _wizard_html(schema: dict) -> str:
     """The "Start Here" 3-step wizard (C1), shown before the form.
 
@@ -191,6 +215,17 @@ def _wizard_html(schema: dict) -> str:
       Coding, documents → RAG. "Just exploring" applies no filter.
     * **Step 3 — "What matters most to you?"** sets the priority (the
       engine's main sort key): speed / quality / context / balanced.
+
+    P2 Enh 2 — between step 1 and step 2 sits the OPTIONAL hybrid/RAM
+    follow-up (``#wizard-step-ram``, like the Mac step it rides with):
+    a tier selection asks "Large system RAM?" (No / standard · 64–128 GB
+    · 128+ GB → ``#rec-ram``), because a homelabber running 32 GB VRAM +
+    128 GB RAM could not express the half of their setup that matters —
+    ``js/recommend.js`` boosts ``engine_mode: "Hybrid (VRAM+RAM*)"``
+    submissions when large RAM is indicated. The Mac flow skips it (a
+    Mac's unified memory IS the VRAM+RAM pool; the memory-size question
+    covers it), and "No / standard" keeps the flow unblocked for the
+    majority without hybrid setups.
 
     Each step heading carries ``tabindex="-1"`` so ``js/wizard.js`` can move
     focus to it on entry (screen readers announce the new step). The
@@ -222,6 +257,7 @@ def _wizard_html(schema: dict) -> str:
         _wizard_card("🧠", "Long conversations", "Big context", "context"),
         _wizard_card("⚖️", "Balance", "A bit of everything", "balanced"),
     ])
+    ram_cards = "\n".join(_wizard_ram_cards())
     return f'''
   <section class="wizard" id="wizard">
     <div class="wizard-top">
@@ -244,6 +280,16 @@ def _wizard_html(schema: dict) -> str:
       <p class="wizard-sub">Apple Silicon shares one memory pool — how much you have sets your class.</p>
       <div class="wizard-cards" role="group" aria-label="Your Mac's unified memory">
 {mac_cards}
+      </div>
+    </div>
+
+    <div class="wizard-step" id="wizard-step-ram" hidden>
+      <button type="button" class="wizard-back" data-back="1">← Back</button>
+      <p class="wizard-progress" aria-hidden="true">Step 1 of 3</p>
+      <h2 id="wizard-step-ram-title" tabindex="-1">Large system RAM?</h2>
+      <p class="wizard-sub">Optional — large system RAM enables hybrid inference (VRAM + RAM offload) for bigger models. Skip it if you don't know; you can set it later.</p>
+      <div class="wizard-cards" role="group" aria-label="Your system RAM">
+{ram_cards}
       </div>
     </div>
 
@@ -318,6 +364,14 @@ def render(subs: list[dict], schema: dict, content_dir: Path,
             </select>
           </div>
           <div class="rec-field">
+            <label for="rec-ram">Large system RAM for hybrid/offload setups?</label>
+            <select id="rec-ram" name="ram">
+              <option value="">No / standard (16–32 GB)</option>
+              <option value="64">64–128 GB — hybrid VRAM+RAM offload</option>
+              <option value="128">128+ GB — hybrid VRAM+RAM offload</option>
+            </select>
+          </div>
+          <div class="rec-field">
             <label for="rec-priority">What matters most to you?</label>
             <select id="rec-priority" name="priority">
               <option value="balanced" selected>Balanced (a bit of everything)</option>
@@ -347,7 +401,7 @@ def render(subs: list[dict], schema: dict, content_dir: Path,
     <h2 id="rec-how-title" class="section-title">How the ranking works</h2>
     <div class="card">
       <p><strong>Fit first.</strong> Results are filtered to your VRAM class — a setup only appears if its estimated VRAM fits within your card. A setup in your class may still need tuning to fit your exact card, so check the VRAM estimate in the details.</p>
-      <p><strong>Then your needs.</strong> Pick a use case and we match it against what each setup was actually used for. Pick a vendor and matching hardware ranks higher. Your priority (speed / quality / context) sets the main sort order.</p>
+      <p><strong>Then your needs.</strong> Pick a use case and we match it against what each setup was actually used for. Pick a vendor and matching hardware ranks higher. Tell us your system RAM and hybrid (VRAM+RAM offload) setups rank higher — large system RAM lets bigger models run than VRAM alone allows. Your priority (speed / quality / context) sets the main sort order.</p>
       <p><strong>Community verdicts lead.</strong> When the forum thread judged a setup — praise ("this thing is nuts"), warnings ("unusable for translation"), or measured suite scores (165/180) — that verdict ranks the setup, and its card quotes the verdict with a link to the source post. Setups nobody has judged yet fall back to a model-size × quant heuristic, so they are never penalized for lacking a verdict.</p>
       <p><strong>Always honest.</strong> Every card is a real community submission with a plain-English "why this matched." The numbers are community-reported, not lab-tested — a starting point, not a guarantee.</p>
     </div>
