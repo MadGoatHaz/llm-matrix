@@ -100,11 +100,14 @@
   ],
   "vendor_keywords": {
     "NVIDIA": ["nvidia", "rtx", "geforce", "a100", "h100", "h200", "quadro",
+               "gtx", "tesla",
                "2080", "3080", "3090", "4080", "4090", "5080", "5090"],
     "AMD": ["amd", "r9700", "r9600", "mi210", "mi250", "mi300", "radeon",
-            "rx 6", "rx 7", "rx 9", "w7900", "v620"],
+            "rx 6", "rx 7", "rx 9", "rx 5", "rx 1",
+            "rx6", "rx7", "rx9", "rx5", "rx1",
+            "w7900", "v620"],
     "Apple": ["apple", "mac", "mlx", "m1", "m2", "m3", "m4", "m5"],
-    "Intel": ["intel"]
+    "Intel": ["intel", "arc ", "battlemage"]
   },
   "model_author_prefixes": [
     "swift", "carnice", "unsloth", "bartowski", "deadbydawn101", "d0xin",

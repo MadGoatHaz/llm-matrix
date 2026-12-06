@@ -443,6 +443,34 @@ class TestInferVendor(unittest.TestCase):
         self.assertEqual(self.parse.infer_vendor("Ryzen 9 5900X + Threadripper"), "")
         self.assertEqual(self.parse.infer_vendor(""), "")
 
+    def test_p3_vendor_keyword_gaps(self):
+        # P3-19 (audit B13 / BUG-12): the keyword gaps the audit found —
+        # GTX-era and Tesla NVIDIA cards, RX 5xxx / RX 1xxx (spaced and
+        # glued), Intel Arc / Battlemage without the "Intel" prefix.
+        cases = {
+            "1x GTX 1080": "NVIDIA",
+            "GTX 1660 Super": "NVIDIA",
+            "Tesla T4 16GB": "NVIDIA",
+            "RX 580 8GB": "AMD",
+            "RX 5700 XT": "AMD",
+            "rx6600": "AMD",          # glued form
+            "1xRX 6800 XT": "AMD",    # count glued to the prefix
+            "Arc A770 16GB": "Intel",
+            "Battlemage graphics": "Intel",
+        }
+        for hardware, expected in cases.items():
+            with self.subTest(hardware=hardware):
+                self.assertEqual(self.parse.infer_vendor(hardware), expected)
+
+    def test_arc_keyword_is_substring_safe(self):
+        # "arc " carries a trailing space ON PURPOSE: a bare "arc" would
+        # match "search" / "research" / "March" — prose that names no GPU
+        # must stay vendor-less.
+        for hardware in ("card for search and research",
+                         "March 5th build", "a research box"):
+            with self.subTest(hardware=hardware):
+                self.assertEqual(self.parse.infer_vendor(hardware), "")
+
 
 class TestNormalizeTier(unittest.TestCase):
     """A3: the schema's tiers are DISJOINT bands (v2.3) — t1 <16 <= t2 <24
