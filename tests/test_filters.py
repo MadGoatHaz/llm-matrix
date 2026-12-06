@@ -169,7 +169,8 @@ class TestShareableFilters(unittest.TestCase):
                     meta, f"no island row meta for {sub['id']}")
                 expected_uc = self._utils.match_use_cases(sub.get("use_cases"),
                                                           schema)
-                uc = expected_uc[0] if expected_uc else ""
+                # P3-19 (audit B10): the FULL pipe-joined category list.
+                uc = "|".join(expected_uc)
                 mode = self._utils.clean_value(sub.get("engine_mode"))
                 self.assertEqual(meta["use_case"], uc,
                                  f"{sub['id']}: data-use-case should be {uc!r}")
@@ -190,7 +191,7 @@ class TestShareableFilters(unittest.TestCase):
             if meta is None:
                 continue
             uc = self._utils.match_use_cases(sub.get("use_cases"), schema)
-            expected_uc = uc[0] if uc else ""
+            expected_uc = "|".join(uc)  # P3-19 (B10): full list, pipe-joined
             expected_mode = self._utils.clean_value(sub.get("engine_mode"))
             with self.subTest(sub=sub["id"]):
                 self.assertEqual(meta["use_case"], expected_uc)

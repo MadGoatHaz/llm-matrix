@@ -472,7 +472,14 @@ def row_meta(s: dict, schema: dict) -> dict:
     return {
         "vendor": clean_value(hw(s).get("vendor")),
         "backend": normalize_backend(s.get("backend", ""), schema),
-        "use_case": use_cases[0] if use_cases else "",
+        # P3-19 (audit B10 / BUG-27): the FULL pipe-joined matched-category
+        # list — the first-category-only emit made the matrix's use-case
+        # filter disagree with the recommend page (which checks every
+        # category the free text covers): a "coding agent + security
+        # triage" submission was unreachable under the Security Research
+        # filter. main.js's matches() splits on '|' (matrix-rows.js passes
+        # the attribute through); single-category values are unchanged.
+        "use_case": "|".join(use_cases),
         "mode": clean_value(s.get("engine_mode")),
         "sort_vram": f"{vram:g}" if vram is not None else "",
         "sort_size": f"{size:g}" if size is not None else "",

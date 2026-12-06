@@ -36,7 +36,11 @@ def render(subs: list[dict], schema: dict, stats: dict,
             vendor = utils.clean_value(utils.hw(s).get("vendor"))
             backend = utils.normalize_backend(s.get("backend", ""), schema)
             use_case = utils.match_use_cases(s.get("use_cases"), schema)
-            use_case_attr = use_case[0] if use_case else ''
+            # P3-19 (audit B10): the FULL pipe-joined category list — the
+            # community filter runs the same main.js matches() as the
+            # matrix, which splits on '|' (first-category-only made the
+            # page disagree with the recommend page).
+            use_case_attr = "|".join(use_case)
             mode = utils.clean_value(s.get("engine_mode"))
             parts = [f'<strong>{utils.html_escape(utils.short_model(utils.model_name(s)))}</strong>']
             hw_desc = utils.clean_value(utils.hw(s).get("description"))

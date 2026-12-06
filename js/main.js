@@ -570,7 +570,14 @@ function initFilters() {
             const vals = state[urlKey(ms)] || [];
             if (!vals.length) continue;
             const dv = el.dataset[dsKey(ms.dataset.filter)] || '';
-            if (!vals.includes(dv)) return false;
+            // P3-19 (audit B10): the use-case axis carries the FULL
+            // pipe-joined matched-category list (row_meta emits every
+            // category the free text covers, so the matrix filter agrees
+            // with the recommend page) — a row matches when ANY of its
+            // categories is checked. Other axes carry a single value; the
+            // split is a no-op for them.
+            const dvs = dv.split('|');
+            if (!vals.some(v => dvs.indexOf(v) !== -1)) return false;
         }
         return true;
     }

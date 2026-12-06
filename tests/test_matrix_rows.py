@@ -542,9 +542,9 @@ class TestMatrixRowsJsParity(unittest.TestCase):
                     "data-vendor": u.clean_value(u.hw(sub).get("vendor")),
                     "data-backend": u.normalize_backend(
                         sub.get("backend", ""), self._schema),
-                    "data-use-case": (
+                    "data-use-case": "|".join(
                         u.match_use_cases(sub.get("use_cases"),
-                                          self._schema) or [""])[0],
+                                          self._schema) or []),
                     "data-mode": u.clean_value(sub.get("engine_mode")),
                     "data-search": u.search_blob(sub),
                 }

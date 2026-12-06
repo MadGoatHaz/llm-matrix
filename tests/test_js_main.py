@@ -27,8 +27,8 @@ logic then runs on those rows and is pinned:
   params.
 * **MN4 — multi-select axes**: OR within an axis (backend), the
   "X +1" label, repeated URL params, AND across axes (backend + tier),
-  and the use-case axis (pinned at today's first-category semantics —
-  audit B10 / P3-19d changes this and updates the pin).
+  and the use-case axis (P3-19 / audit B10: the FULL pipe-joined
+  matched-category list — a row shows under every category it matches).
 * **MN5 — dropdown sort**: the global speed axis (headers hidden,
   unknown-hints last in BOTH directions — the pinned actual behavior;
   the in-code comment claiming "first (descending)" is wrong), the
@@ -638,19 +638,39 @@ console.log('\n== MN4: multi-select — OR within, AND across, the label ==');
   check(vis2.length === expected2.length,
     'the intersection is exact (' + vis2.length + ' == ' + expected2.length + ')');
 
-  // The use-case axis — pinned at TODAY's first-category semantics
-  // (audit B10: row_meta emits only the first matched category; the
-  // P3-19d fix changes main.js to split on '|' and updates this pin).
+  // The use-case axis — P3-19 (audit B10): row_meta emits the FULL
+  // pipe-joined matched-category list and matches() splits on '|', so a
+  // row shows under EVERY category it matches (the matrix filter agrees
+  // with the recommend page).
   const b2 = boot({});
   const msUC = b2.msStubs.find(m => m.dataset.filter === 'use-case');
   const rag = msUC._cbs.find(c => c.value === 'RAG');
   check(!!rag, 'the use-case multiselect carries RAG');
   rag.checked = true; fire(rag, 'change');
   const visUC = visible(b2);
-  check(visUC.length > 0 && visUC.every(r => r.dataset.useCase === 'RAG'),
-    'use-case=RAG shows the first-category RAG rows (' + visUC.length + ')');
+  check(visUC.length > 0 && visUC.every(r =>
+        (r.dataset.useCase || '').split('|').indexOf('RAG') !== -1),
+    'use-case=RAG shows every row whose category list carries RAG (' +
+    visUC.length + ')');
   check(b2.msStubs.find(m => m.dataset.filter === 'use-case')._label._text === 'RAG',
     'the single-check label reads the value');
+  // A multi-category row shows under its NON-first category (the fix).
+  const multiRow = dataRows(b2).find(r =>
+    (r.dataset.useCase || '').indexOf('|') !== -1);
+  check(!!multiRow, 'the corpus carries a multi-category row');
+  if (multiRow) {
+    const cats = multiRow.dataset.useCase.split('|');
+    const nonFirst = cats[cats.length - 1];
+    const b3 = boot({});
+    const msUC3 = b3.msStubs.find(m => m.dataset.filter === 'use-case');
+    const cb3 = msUC3._cbs.find(c => c.value === nonFirst);
+    check(!!cb3, 'the non-first category is a filter option (' + nonFirst + ')');
+    if (cb3) {
+      cb3.checked = true; fire(cb3, 'change');
+      check(visible(b3).some(r => r.id === multiRow.id),
+        'the multi-category row shows under its NON-first category (B10)');
+    }
+  }
 }
 
 console.log('\n== MN5: dropdown sort — global / within-group / default ==');
