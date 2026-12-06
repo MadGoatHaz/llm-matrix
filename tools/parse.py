@@ -1672,7 +1672,7 @@ _VRAM_RESIDENCY_RE = re.compile(
 
 
 def infer_engine_mode(hardware, notes, backend=""):
-    """Infer a schema-legal engine_mode for an EMPTY field, or "".
+    r"""Infer a schema-legal engine_mode for an EMPTY field, or "".
 
     Signals, most specific first (first unambiguous match wins):
 
@@ -3133,8 +3133,30 @@ def main():
                       f"(auto-parsed entries only).")
                 manual_data = None
             else:
-                manual_count = len(manual_data)
-                submissions.extend(manual_data)
+                # P3-19 (audit B14 / BUG-28): a manual entry is curated
+                # prose the AUTO-parser could not extract. If the post now
+                # yields auto entries, the manual entry is STALE — merging
+                # it published the same post twice. The ids live in
+                # different namespaces (manual_post_N_0 vs post_N_user_i),
+                # so the duplicate-id check never sees it: two matrix rows,
+                # double-counted totals. Auto wins; the skip is logged so
+                # the curator sees the promotion was superseded.
+                auto_posts = {
+                    (e.get("source") or {}).get("post_number")
+                    for e in submissions
+                }
+                merged = []
+                for entry in manual_data:
+                    pn = (entry.get("source") or {}).get("post_number")
+                    if pn is not None and pn in auto_posts:
+                        print(f"⚠ manual.json entry for post #{pn} skipped — "
+                              f"the post now parses into auto submission(s); "
+                              f"the manual entry is stale.")
+                        continue
+                    merged.append(entry)
+                manual_data = merged
+                manual_count = len(merged)
+                submissions.extend(merged)
     # Wave 2B (Item P): the entries that ACTUALLY merged — a refused
     # manual.json (bad shape) counts as no promotion, so a "promote"
     # disposition is correctly flagged when its manual entry never merged.
