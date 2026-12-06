@@ -376,12 +376,23 @@ class TestRollupPipelineLogic(unittest.TestCase):
                             f"Required directory missing: {rel}")
 
     def test_capture_golden_golden_files_list(self):
-        """GOLDEN_FILES lists the expected baseline files."""
+        """GOLDEN_FILES lists the expected baseline files — the SAME set
+        TestGoldenRegression compares against (capture and regression must
+        not drift apart). P3-19 (B18) extended both to the stable depth-1
+        pages; the guides/<slug> pages stay out (markdown renderer drift —
+        the CI written-this-run gate covers their skip risk)."""
         from tests.util import load_tool
         mod = load_tool("tests/capture_golden.py")
         expected = {"index.html", "matrix.html", "community.html",
-                    "guides.html", "about.html", "data.json", "api/index.html"}
+                    "guides.html", "about.html", "data.json", "api/index.html",
+                    "recommend/index.html", "compare/index.html",
+                    "submit/index.html", "rigs/index.html",
+                    "benchmarks/index.html", "use-cases/index.html",
+                    "gpu-lookup/index.html", "changelog/index.html"}
         self.assertEqual(set(mod.GOLDEN_FILES), expected)
+        from tests.test_generate import TestGoldenRegression
+        self.assertEqual(set(TestGoldenRegression.GOLDEN), expected,
+                         "capture set and regression set must match")
 
     def test_golden_dir_exists(self):
         """tests/golden/ directory exists with baseline files."""

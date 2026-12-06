@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0e17">
+    <title>Benchmarks — The Local AI Stack</title>
+    <meta name="description" content="Community-measured LLM performance: the benchmark suite&#x27;s five-model matrix and NIAH ladder, the Strata-vs-Basalt suite scores, and the Crucible thread results — extracted verbatim from the forum&#x27;s own tables.">
+    <meta property="og:title" content="The Local AI Stack — Models, Hardware, Backends &amp; Community Data">
+    <meta property="og:description" content="A community-driven guide to running AI models on your own hardware. Browse the matrix, explore guides, and see what the community is running.">
+    <meta property="og:url" content="https://madgoathaz.github.io/llm-matrix/">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://madgoathaz.github.io/llm-matrix/og-image.png">
+    <link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Skip to content</a>
+  <nav class="nav" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="../index.html" class="nav-logo"><span class="icon" aria-hidden="true">📊</span> Local AI <span>Stack</span></a>
+      <button class="nav-toggle" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-links">☰</button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="../index.html">Home</a></li>
+        <li><a href="../matrix.html">Matrix</a></li>
+        <li><a href="../use-cases/">By Use Case</a></li>
+        <li><a href="../compare/">Compare</a></li>
+        <li><a href="../recommend/">Recommend</a></li>
+        <li><a href="../community.html">Community</a></li>
+        <li class="nav-dropdown">
+          <a href="../guides/" class="nav-dropdown-toggle" aria-expanded="false" aria-controls="guides-menu">Guides <span class="icon" aria-hidden="true">▾</span></a>
+          <ul class="nav-dropdown-menu" id="guides-menu">
+            <li><a href="../guides/quantization/">Quantization Basics</a></li>
+            <li><a href="../guides/file-formats/">File Formats</a></li>
+            <li><a href="../guides/quantization-methods/">Quantization Methods</a></li>
+            <li><a href="../guides/model-architectures/">Model Architectures</a></li>
+            <li><a href="../guides/kv-cache/">KV Cache</a></li>
+            <li><a href="../guides/context-extension/">Context Extension</a></li>
+            <li><a href="../guides/backends/">Backends</a></li>
+            <li><a href="../guides/multi-gpu/">Multi-GPU &amp; Hybrid</a></li>
+          </ul>
+        </li>
+        <li><a href="../about.html">About</a></li>
+        <li class="nav-dropdown">
+          <a href="#" class="nav-dropdown-toggle" aria-expanded="false" aria-controls="more-menu">More <span class="icon" aria-hidden="true">▾</span></a>
+          <ul class="nav-dropdown-menu" id="more-menu">
+            <li><a href="../gpu-lookup/">GPU Lookup</a></li>
+            <li><a href="../benchmarks/">Benchmarks</a></li>
+            <li><a href="../rigs/">Rigs</a></li>
+            <li><a href="../submit/">Submit</a></li>
+            <li><a href="https://github.com/MadGoatHaz/llm-matrix/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </nav>
+<main class="container" id="main-content">
+
+  <div class="page-header">
+    <h1>Benchmarks</h1>
+    <p class="subtitle">The community's measured performance data — every
+       number extracted from the thread's own tables</p>
+    <p class="meta">263
+       measured entries · 5 submissions with attached tables ·
+       17 Crucible posts · updated 2026-11-24</p>
+  </div>
+
+  <div class="card bench-intro">
+    <p><strong>How this page is built.</strong> The forum's benchmark tables
+       are extracted conservatively (Wave 2A): a table attaches to a
+       submission when its rows map 1:1 onto the post's submissions; tables
+       that span submissions (or have none) bank as post-level suite
+       benchmarks. Values are rendered <strong>verbatim</strong> — the
+       contributors' own units, percentage deltas, and caveats included; a
+       "–" cell means not reported. Metric labels are transcribed from the
+       original table headers.</p>
+    <p><strong>What these numbers are.</strong> Community-reported runs on
+       the contributors' own hardware — not independently reproduced, not
+       a controlled lab comparison. Read them as "what the community
+       measured", and check the source posts for setup context.</p>
+  </div>
+
+  
+    <section class="bench-section" id="bench-suite" aria-labelledby="bench-suite-title">
+      <h2 id="bench-suite-title"><span class="icon" aria-hidden="true">📊</span> Community benchmark suite</h2>
+      <p class="bench-count">5 submissions carry attached benchmark
+         tables (60 measured entries) — extracted from the posts'
+         own tables, values verbatim.</p>
+
+      <div class="bench-post">
+        <h3><a href="https://forum.level1techs.com/t/256443#post-4119449" target="_blank" rel="noopener">post #8</a> — benchmark
+           tables</h3>
+        <p class="bench-meta">by <strong>s1ugh34d</strong> · rig: Radeon VII 16GB HBM2 (gfx906), 32-core EPYC host, 67GB RAM · backend: llama-swap</p>
+        <div class="table-wrapper bench-table-wrap"><table class="bench-table"><thead><tr><th scope="col">Model</th><th scope="col">Dec tok/s</th><th scope="col">Prefill tok/s</th><th scope="col">VRAM peak</th><th scope="col">Cold-load TTFT</th><th scope="col">Power peak</th><th scope="col">GPU util</th></tr></thead><tbody><tr><th scope="row">Carnice-Qwen3.6-MoE-35B-A3B <span class="bench-quant mono">GGUF I-Nano</span></th><td>54.4</td><td>215</td><td>12.7 GB</td><td>19.3 s</td><td>150 W</td><td>99 %</td></tr><tr><th scope="row">gemma-4-E4B-Agentic-Opus-Reasoning-GeminiCLI-GGUF <span class="bench-quant mono">GGUF Q4_K_M</span></th><td>86.7</td><td>408</td><td>4.9 GB</td><td>0.2 s (already loaded)</td><td>214 W</td><td>99 %</td></tr><tr><th scope="row">Qwen3.8-27B-GGUF <span class="bench-quant mono">GGUF UD-Q2_K_XL</span></th><td>13.9</td><td>79</td><td>13.8 GB</td><td>4.4 s</td><td>233 W</td><td>100 %</td></tr><tr><th scope="row">DeepSeek-R1-0528-Qwen3-8B-GGUF <span class="bench-quant mono">GGUF Q4_K_M</span></th><td>84.4</td><td>490</td><td>7.4 GB</td><td>3.1 s</td><td>268 W</td><td>93 %</td></tr><tr><th scope="row">Qwen_Qwen3.5-4B-GGUF <span class="bench-quant mono">GGUF Q4_K_M</span></th><td>96.4</td><td>468</td><td>5.4 GB</td><td>5.0 s</td><td>225 W</td><td>99 %</td></tr></tbody></table></div>
+        <div class="table-wrapper bench-table-wrap"><table class="bench-table"><thead><tr><th scope="col">Needle-in-a-haystack retrieval</th><th scope="col">4k</th><th scope="col">8k</th><th scope="col">16k</th><th scope="col">32k</th><th scope="col">49k</th><th scope="col">65k</th></tr></thead><tbody><tr><th scope="row">Carnice-Qwen3.6-MoE-35B-A3B</th><td>–</td><td>YES</td><td>YES</td><td>YES</td><td>YES</td><td>YES</td></tr><tr><th scope="row">gemma-4-E4B-Agentic-Opus-Reasoning-GeminiCLI-GGUF</th><td>YES</td><td>YES</td><td>YES</td><td>YES</td><td>YES</td><td>–</td></tr><tr><th scope="row">Qwen3.8-27B-GGUF</th><td>–</td><td>YES</td><td>YES</td><td>YES</td><td>YES</td><td>– (server cap via RoPE not tested)</td></tr><tr><th scope="row">DeepSeek-R1-0528-Qwen3-8B-GGUF</th><td>–</td><td>YES</td><td>YES (native 16k cap)</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Qwen_Qwen3.5-4B-GGUF</th><td>YES</td><td>YES</td><td>YES</td><td>YES</td><td>–</td><td>YES (native 65k cap)</td></tr></tbody></table></div>
+        <blockquote class="rec-verdict rec-verdict--positive">&ldquo;Best “leave always loaded” generalist.&rdquo;<cite>— <a href="../matrix.html#post_8_s1ugh34d_4">Qwen_Qwen3.5-4B-GGUF</a>, <a href="https://forum.level1techs.com/t/256443#post-4119449" target="_blank" rel="noopener">post #8</a></cite></blockquote>
+      </div>
+    </section>
+  
+    <section class="bench-section" id="bench-suites" aria-labelledby="bench-suites-title">
+      <h2 id="bench-suites-title"><span class="icon" aria-hidden="true">⚔️</span> Strata vs Basalt suites</h2>
+      <p class="bench-count">203 post-level entries —
+         the thread's engine/quant/temperature suite tables, organized by
+         post and setup. Values are the contributors' own runs (not
+         independently reproduced), verbatim — a "–" cell means not
+         reported.</p>
+
+      <div class="bench-post">
+        <h3><a href="https://forum.level1techs.com/t/256443#post-4139798" target="_blank" rel="noopener">post #68</a> — suite benchmarks</h3>
+        <p class="bench-meta">8 entries across
+           2 setups · measured by <strong>ZandoBob</strong></p>
+        <div class="table-wrapper bench-table-wrap"><table class="bench-table"><thead><tr><th scope="col">Metric</th><th scope="col">Strata</th><th scope="col">Basalt</th></tr></thead><tbody><tr><th scope="row">Median Decode</th><td>93.9 tok/s</td><td>124.2 tok/s</td></tr><tr><th scope="row">Prompt Prefill @ 32k</th><td>2547 tok/s</td><td>3032 tok/s</td></tr><tr><th scope="row">Prompt Prefill @ 110k</th><td>3078 tok/s</td><td>3468 tok/s</td></tr><tr><th scope="row">Draft acceptance</th><td>72.7 %</td><td>75 %</td></tr></tbody></table></div>
+        <blockquote class="rec-verdict rec-verdict--negative">&ldquo;It’s MLX because Splash runs that faster than GGUFs (and no noticeable quality loss), and only goes down to 4-bit because 3-bit was actually slower due to math things the people who make GPUs probably understand. It j…&rdquo;<cite>— <a href="../matrix.html#post_68_zandobob_0">Qwen3.8-27B</a>, <a href="https://forum.level1techs.com/t/256443#post-4139798" target="_blank" rel="noopener">post #68</a></cite></blockquote>
+      </div>
+
+      <div class="bench-post">
+        <h3><a href="https://forum.level1techs.com/t/256443" target="_blank" rel="noopener">post #69</a> — suite benchmarks</h3>
+        <p class="bench-meta">84 entries across
+           8 setups</p>
+        <div class="table-wrapper bench-table-wrap"><table class="bench-table"><thead><tr><th scope="col">Metric</th><th scope="col">Strata</th><th scope="col">Basalt</th><th scope="col">NVFP4-Q8</th><th scope="col">NVFP4-DQ6_K</th><th scope="col">Strata low</th><th scope="col">Basalt low</th><th scope="col">Basalt xhigh</th><th scope="col">Strata xhigh</th></tr></thead><tbody><tr><th scope="row">Decode tok/s (median)</th><td>93.9</td><td>124.2 (+32%)</td><td>151.4 (+61%)</td><td>156.8 (+67%)</td><td>99.0</td><td>124.3</td><td>88.7</td><td>75.6</td></tr><tr><th scope="row">d1 / d2 / d3</th><td>93.9 / 82.2 / 99.8</td><td>125.5 / 101.1 / 125.2</td><td>151.4 / 116.6 / 155.1</td><td>156.9 / 131.7 / 159.1</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Draft accept</th><td>72.7 %</td><td>75.0 %</td><td>79.3 %</td><td>76.1 %</td><td>72.9 %</td><td>78.1 %</td><td>73.3 %</td><td>62.6 %</td></tr><tr><th scope="row">Prefill tok/s @ 32k</th><td>2,547</td><td>3,032 (+19%)</td><td>3,489 (+37%)</td><td>3,496 (+37%)</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Prefill tok/s @ 110k</th><td>3,078</td><td>3,468 (+13%)</td><td>4,285 (+39%)</td><td>4,176 (+36%)</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Byte-Identical Output to Strata</th><td>5/5, 10/10</td><td>4/5, 8/10</td><td>2/5, 4/10</td><td>1/5, 3/10</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">conformance</th><td>–</td><td>–</td><td>–</td><td>–</td><td>pass</td><td>fail tc-xml</td><td>fail tc-xml</td><td>pass</td></tr><tr><th scope="row">reasoning</th><td>–</td><td>–</td><td>–</td><td>–</td><td>167/180</td><td>165/180</td><td>162/180</td><td>163/180</td></tr><tr><th scope="row">agentic-fix</th><td>–</td><td>–</td><td>–</td><td>–</td><td>35/35</td><td>35/35</td><td>34/35</td><td>34/35</td></tr><tr><th scope="row">agentic-multitask</th><td>–</td><td>–</td><td>–</td><td>–</td><td>3/3</td><td>3/3</td><td>3/3</td><td>2/3</td></tr><tr><th scope="row">loop-battery</th><td>–</td><td>–</td><td>–</td><td>–</td><td>38/40</td><td>36/40</td><td>29/40</td><td>30/40</td></tr><tr><th scope="row">needle</th><td>–</td><td>–</td><td>–</td><td>–</td><td>2/2</td><td>2/2</td><td>2/2</td><td>2/2</td></tr><tr><th scope="row">sleuth</th><td>–</td><td>–</td><td>–</td><td>–</td><td>3/4</td><td>3/4</td><td>3/4</td><td>2/4</td></tr><tr><th scope="row">Suite wall time</th><td>–</td><td>–</td><td>–</td><td>–</td><td>133 min</td><td>72 min</td><td>209 min</td><td>261 min (excluding a 17-min stall)</td></tr><tr><th scope="row">Score</th><td>–</td><td>–</td><td>–</td><td>–</td><td>167/180</td><td>165/180</td><td>162/180</td><td>163/180</td></tr><tr><th scope="row">Completion tokens</th><td>–</td><td>–</td><td>–</td><td>–</td><td>179K</td><td>178K</td><td>612K</td><td>599K</td></tr><tr><th scope="row">Request time</th><td>–</td><td>–</td><td>–</td><td>–</td><td>31 min</td><td>24 min</td><td>124 min</td><td>142 min</td></tr><tr><th scope="row">160K (200K target) @ 160k</th><td>–</td><td>–</td><td>–</td><td>–</td><td>found, 53 s</td><td>found, 49 s</td><td>found, 48 s</td><td>found, 54 s</td></tr><tr><th scope="row">400K (500K target) @ 400k</th><td>–</td><td>–</td><td>–</td><td>–</td><td>found, 141 s (2,869 tok/s)</td><td>found, 165 s (2,444 tok/s)</td><td>found, 359 s (1,118 tok/s)</td><td>found, 141 s (2,867 tok/s)</td></tr></tbody></table></div>
+        
+      </div>
+
+      <div class="bench-post">
+        <h3><a href="https://forum.level1techs.com/t/256443#post-4140784" target="_blank" rel="noopener">post #75</a> — suite benchmarks</h3>
+        <p class="bench-meta">111 entries across
+           15 setups · measured by <strong>ZandoBob</strong></p>
+        <div class="table-wrapper bench-table-wrap"><table class="bench-table"><thead><tr><th scope="col">Metric</th><th scope="col">DQ8 low t0.6</th><th scope="col">DQ8 low t1.0</th><th scope="col">DQ8 xhigh</th><th scope="col">DQ6_K low t0.6</th><th scope="col">DQ6_K low t1.0</th><th scope="col">DQ6_K xhigh</th><th scope="col">Strata Q4 low t0.6</th><th scope="col">Strata Q4 low t1.0</th><th scope="col">Basalt Q4 low t0.6</th><th scope="col">Basalt Q4 xhigh</th><th scope="col">Strata Q4 xhigh</th><th scope="col">DQ6_K</th><th scope="col">DQ8</th><th scope="col">Basalt Q4 low</th><th scope="col">Strata Q4 low</th></tr></thead><tbody><tr><th scope="row">Reasoning /180</th><td>162</td><td>167</td><td>159</td><td>163</td><td>166</td><td>160</td><td>167</td><td>164</td><td>165</td><td>162</td><td>163</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Loop /40</th><td>37</td><td>37</td><td>27</td><td>35</td><td>32</td><td>31</td><td>38</td><td>33</td><td>36</td><td>29</td><td>30</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">conflicting-opt</th><td>7/8</td><td>6/8</td><td>0/8</td><td>6/8</td><td>3/8</td><td>1/8</td><td>7/8</td><td>6/8</td><td>7/8</td><td>0/8</td><td>0/8</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">pronoun-math</th><td>6/8</td><td>7/8</td><td>3/8</td><td>5/8</td><td>5/8</td><td>6/8</td><td>7/8</td><td>3/8</td><td>5/8</td><td>5/8</td><td>6/8</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Needle</th><td>2/2</td><td>2/2</td><td>2/2</td><td>2/2</td><td>2/2</td><td>2/2</td><td>2/2</td><td>–</td><td>2/2</td><td>2/2</td><td>2/2</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">160K / 400K read @ 160k</th><td>39 s / 128 s</td><td>39 s / 131 s</td><td>39 s / 131 s</td><td>39 s / 121 s</td><td>39 s / 122 s</td><td>39 s / 122 s</td><td>53 s / 141 s</td><td>–</td><td>49 s / 165 s</td><td>48 s / 359 s</td><td>54 s / 141 s</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Reasoning decode tok/s</th><td>148.4</td><td>141.0</td><td>104.8</td><td>158.4</td><td>149.6</td><td>110.1</td><td>99.0</td><td>97.1</td><td>124.3</td><td>88.7</td><td>75.6</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Draft accept</th><td>78.0 %</td><td>76.0 %</td><td>70.1 %</td><td>77.9 %</td><td>75.5 %</td><td>69.7 %</td><td>72.9 %</td><td>71.0 %</td><td>78.1 %</td><td>73.3 %</td><td>62.6 %</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">Reasoning tokens / time</th><td>178K / 20 min</td><td>180K / 22 min</td><td>529K / 93 min</td><td>213K / 23 min</td><td>177K / 20 min</td><td>667K / 109 min</td><td>179K / 31 min</td><td>184K / 33 min</td><td>178K / 24 min</td><td>612K / 124 min</td><td>599K / 142 min</td><td>–</td><td>–</td><td>–</td><td>–</td></tr><tr><th scope="row">agentic-fix</th><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>34/35 (easy 27/28, hard 7/7)</td><td>35/35</td><td>35/35</td><td>35/35</td></tr><tr><th scope="row">agentic-multitask</th><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>3/3</td><td>3/3</td><td>3/3</td><td>3/3</td></tr><tr><th scope="row">sleuth</th><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>2/4</td><td>3/4</td><td>3/4</td><td>3/4</td></tr><tr><th scope="row">fix + multitask wall time</th><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td><td>7.0 + 4.0 min</td><td>8.2 + 4.2 min</td><td>–</td><td>–</td></tr></tbody></table></div>
+        <blockquote class="rec-verdict rec-verdict--comparative">&ldquo;Same weights, rig and probes as my Strata row: +32% decode, +13–19% prompt reads, same quality (MMLU-Pro CS 165/180 vs 167, agentic bug fixes 35/35, multi-file builds 3/3, needle found at 400K, debugging tasks 3/4).&rdquo;<cite>— <a href="../matrix.html#post_75_zandobob_1">Qwen3.8-Flash-Next</a>, <a href="https://forum.level1techs.com/t/256443#post-4140784" target="_blank" rel="noopener">post #75</a></cite></blockquote><blockquote class="rec-verdict rec-verdict--comparative">&ldquo;Same rig as my Strata and Basalt Q4 rows: +22% decode over Basalt on Q4, +61% over Strata, and the same quality within noise (MMLU-Pro CS 162/180 at temp 0.6 and 167 at 1.0, vs 164–167 on Q4; agentic bug fixes 35/35,…&rdquo;<cite>— <a href="../matrix.html#post_75_zandobob_2">Qwen3.8-Flash-Next</a>, <a href="https://forum.level1techs.com/t/256443#post-4140784" target="_blank" rel="noopener">post #75</a></cite></blockquote><blockquote class="rec-verdict rec-verdict--comparative">&ldquo;Same rig as my other rows: +26% decode over Basalt on Q4, +67% over Strata. Same quality as Q4 within noise on reasoning (MMLU-Pro CS 163/180 at temp 0.6 and 166 at 1.0, vs 164–167 on Q4) and long context (needle foun…&rdquo;<cite>— <a href="../matrix.html#post_75_zandobob_3">Qwen3.8-Flash-Next</a>, <a href="https://forum.level1techs.com/t/256443#post-4140784" target="_blank" rel="noopener">post #75</a></cite></blockquote>
+      </div>
+    </section>
+  
+    <section class="bench-section" id="bench-crucible" aria-labelledby="bench-crucible-title">
+      <h2 id="bench-crucible-title"><span class="icon" aria-hidden="true">⚗️</span> Crucible results</h2>
+      <p class="bench-count">17 posts from the
+         <a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531" target="_blank" rel="noopener">Crucible: LLM
+         Bench</a> thread — 4 with structured specs,
+         13 preview-only (most Crucible posts are
+         discussion rather than measurements; what exists is shown, the
+         rest lives in the thread).</p>
+      <div class="bench-crucible-grid">
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4124180" target="_blank" rel="noopener">post #1</a> <span class="badge badge-green">structured</span></h3>
+        <p class="bench-meta">MadGoat · 2026-10-01</p>
+        <dl class="bench-crucible-fields"><dt>Power</dt><dd>200.0 W</dd></dl>
+        <p class="bench-crucible-notes">This release also folds in the corrections from 0.1.6: I&#x27;d been hardcoding a per-GPU TDP table so the power clamp knew, say, &quot;an A4000 is 200 W&quot; - the kind of assumption a general benchmarking tool shouldn&#x27;t make - so I removed it. | A sub-10 ms answer window (say, a 2-token answer delivered in one batch) used to divide by a clamped 1 ms sliver and mint a fake ~2000 t/s - the old &quot;C2 avg 799 t/s on a 27B model.&quot; Now an unmeasurable window reads n/a and is excluded from the averages, instead of a fabricated number.</p>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4124218" target="_blank" rel="noopener">post #2</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">thr3e · 2026-10-01</p>
+        
+        <blockquote class="bench-crucible-preview">You might pull some ideas from GitHub - local-inference-lab/llm-inference-bench: LLM inference decode throughput benchmark with Rich TUI dashboard. Measures token generation speed across concurrency levels and context lengths. Supports SGLang and vLLM engines. · GitHub this is the blackwell performa…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4124293" target="_blank" rel="noopener">post #6</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">robertcarter · 2026-10-02</p>
+        
+        <blockquote class="bench-crucible-preview">The idea of measuring per-user performance instead of only aggregate tokens/sec is really useful. I especially like the &quot;practical sweet spot&quot; concept, because a server can look great in a benchmark while individual users are already getting poor response times. The TUI and CI/JSON output also make…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4124760" target="_blank" rel="noopener">post #10</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">Strawberry · 2026-10-03</p>
+        
+        <blockquote class="bench-crucible-preview">Screenshot 2026-10-03 I&#x27;m glad I upgraded the power supply recently...…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4125343" target="_blank" rel="noopener">post #11</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">MadGoat · 2026-10-04</p>
+        
+        <blockquote class="bench-crucible-preview">Crucible LLM v0.1.2 - GPU Monitoring for Everyone - Pushed Again: Any and all feedback VERY welcome. THANKS! Strawberry: I&#x27;m glad I upgraded the power supply recently... If you could - I would love to know how Crucible reports the power for your AMD cards. I don&#x27;t have any AMD cards to test on (nor…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4125384" target="_blank" rel="noopener">post #12</a> <span class="badge badge-green">structured</span></h3>
+        <p class="bench-meta">Strawberry · 2026-10-05</p>
+        <dl class="bench-crucible-fields"><dt>Hardware</dt><dd>9700</dd><dt>Power</dt><dd>400.0 W</dd></dl>
+        <p class="bench-crucible-notes">The 9700 spikes over 400 watts on NIAH test because it&#x27;s pure prefill.</p>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4125385" target="_blank" rel="noopener">post #13</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">MadGoat · 2026-10-05</p>
+        
+        <blockquote class="bench-crucible-preview">- That is INCREDIBLY helpful. Thank you. I was wondering if it was going to only grab one card, this confirms that - Also, are you using 0.1.3? - I have been working on adding a new power tab this evening - I wonder if the cards are reported in the power tab or if it&#x27;s still pulling GPU0? Thanks a m…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4125387" target="_blank" rel="noopener">post #14</a> <span class="badge badge-green">structured</span></h3>
+        <p class="bench-meta">Strawberry · 2026-10-05</p>
+        <dl class="bench-crucible-fields"><dt>Hardware</dt><dd>5090</dd><dt>Context</dt><dd>128K</dd></dl>
+        <p class="bench-crucible-notes">I have a pile of hardware lying around and most of these are doing double duty, like the 5090 in my daily driver, and so on. | So far, not a single model that I&#x27;ve loaded has been able to return anything at all on any position in the 128K context.</p>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4125859" target="_blank" rel="noopener">post #15</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">MadGoat · 2026-10-05</p>
+        
+        <blockquote class="bench-crucible-preview">- Crucible LLM v0.1.3 - GPU &amp; Power Monitor Released Lots of changes and polishing - Thank you @Strawberry for the feedback and testing!…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4126216" target="_blank" rel="noopener">post #16</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">mini-pouce · 2026-10-06</p>
+        
+        <blockquote class="bench-crucible-preview">Thank you for sharing your tool. MadGoat: The &quot;practical sweet spot&quot; - not just where aggregate throughput plateaus, but the maximum number of users where each one still gets a comfortable &gt;= 30 tokens/sec. May you consider for this aspect a dispersion behaviour, either in tk/s or more praticaly in…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4127529" target="_blank" rel="noopener">post #18</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">Gabor_Bikki · 2026-10-09</p>
+        
+        <blockquote class="bench-crucible-preview">With 4x9700?…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4127541" target="_blank" rel="noopener">post #19</a> <span class="badge badge-green">structured</span></h3>
+        <p class="bench-meta">Strawberry · 2026-10-09</p>
+        <dl class="bench-crucible-fields"><dt>Model</dt><dd>Qwen 3.8 flash next</dd><dt>Hardware</dt><dd>4x 9700 Pro</dd><dt>Backend</dt><dd>Radiance</dd></dl>
+        <p class="bench-crucible-notes">I am in fact using 4x 9700 pro cards. | Mostly qwen 3.8 flash next, qwen 3.8 27b models and their derivatives.</p>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4127653" target="_blank" rel="noopener">post #20</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">Strawberry · 2026-10-10</p>
+        
+        <blockquote class="bench-crucible-preview">Hey, so I have one more question / suggestion / discussion item. I asked some colleagues to run the needle in a haystack check on their models as a sanity check on mine. They were getting some very interesting results and it was failing almost 100% of the time no matter what their settings were. So,…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4128204" target="_blank" rel="noopener">post #22</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">MadGoat · 2026-10-11</p>
+        
+        <blockquote class="bench-crucible-preview">- v0.1.4 is out - Big one, mostly under the hood. Short version: I went after measurement integrity , and the main culprit turned out to be reasoning models quietly breaking several of the older numbers. What&#x27;s new in 0.1.4 : Reasoning models handled - thinking is suppressed where the backend allows…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4128287" target="_blank" rel="noopener">post #23</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">MadGoat · 2026-10-12</p>
+        
+        <blockquote class="bench-crucible-preview">- v0.1.5 is out: Reasoning, Done Right The foundational one. Last release suppressed a reasoning model&#x27;s thinking to keep the capability tests fair - until you hit a server that ignores that (a lot of newer &quot;config-only&quot; ones do, and Qwen3.5+ won&#x27;t honor /no_think ), which silently turned good model…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4128329" target="_blank" rel="noopener">post #24</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">mohan226 · 2026-10-12</p>
+        
+        <blockquote class="bench-crucible-preview">Hey @MadGoat , Nice work on the bench! I got to know about this one after @Strawberry told me. The issues only help anybody using it, even myself so I&#x27;m glad they could be fixed. I might have a couple more regarding the GPU power monitoring, but I need to verify first if it&#x27;s actually a quirk of my…</blockquote>
+      </article>
+      <article class="card bench-crucible-card">
+        <h3><a href="https://forum.level1techs.com/t/crucible-llm-bench-your-llm-and-server-is-it-fast-enough-for-everyone/257531#post-4133452" target="_blank" rel="noopener">post #25</a> <span class="badge badge-amber">preview only</span></h3>
+        <p class="bench-meta">MadGoat · 2026-10-25</p>
+        
+        <blockquote class="bench-crucible-preview">Crucible LLM is at v0.1.9 : a measurement-integrity pass so every number means what it says. No more phantom token rates (an unmeasurable window reads n/a , a paste-ready run-end [DIGEST] , and an unambiguous multi-GPU hardware line. The easiest way to add your rig to the Local LLM Matrix - run it,…</blockquote>
+      </article>
+      </div>
+    </section>
+  
+    <section class="bench-section" id="bench-links" aria-labelledby="bench-links-title">
+      <h2 id="bench-links-title"><span class="icon" aria-hidden="true">🔗</span> Per-submission benchmarks</h2>
+      <p class="bench-count">These 5 Matrix entries carry
+         attached benchmark tables (decode / prefill / VRAM / TTFT / power /
+         GPU util, plus the NIAH ladder). The table markup maps 1:1 onto
+         the submissions when a post's rows match its submissions — that
+         conservative gate is why only some posts qualify. Speeds reported
+         in free text (the majority) live on the rows themselves.</p>
+      <ul class="bench-link-list">
+        <li>
+          <a href="../matrix.html#post_8_s1ugh34d_0">Carnice-Qwen3.6-MoE-35B-A3B</a>
+           — GGUF I-Nano · Radeon VII 16GB HBM2 (gfx906), 32-core EPYC host, 67GB RAM
+          <span class="bench-entry-count">12 measured entries</span>
+        </li>
+        <li>
+          <a href="../matrix.html#post_8_s1ugh34d_1">gemma-4-E4B-Agentic-Opus-Reasoning-GeminiCLI-GGUF</a>
+           — GGUF Q4_K_M · Radeon VII 16GB HBM2 (gfx906)
+          <span class="bench-entry-count">12 measured entries</span>
+        </li>
+        <li>
+          <a href="../matrix.html#post_8_s1ugh34d_2">Qwen3.8-27B-GGUF</a>
+           — GGUF UD-Q2_K_XL · Radeon VII 16GB HBM2 (gfx906)
+          <span class="bench-entry-count">12 measured entries</span>
+        </li>
+        <li>
+          <a href="../matrix.html#post_8_s1ugh34d_3">DeepSeek-R1-0528-Qwen3-8B-GGUF</a>
+           — GGUF Q4_K_M · Radeon VII 16GB HBM2 (gfx906)
+          <span class="bench-entry-count">12 measured entries</span>
+        </li>
+        <li>
+          <a href="../matrix.html#post_8_s1ugh34d_4">Qwen_Qwen3.5-4B-GGUF</a>
+           — GGUF Q4_K_M · Radeon VII 16GB HBM2 (gfx906)
+          <span class="bench-entry-count">12 measured entries</span>
+        </li>
+      </ul>
+    </section>
+</main>
+  <footer class="footer">
+    <div>The Local AI Stack — data from the <a href="https://forum.level1techs.com/t/256443">Local LLM Matrix thread</a> on Level1Techs · <a href="https://github.com/MadGoatHaz/llm-matrix">GitHub</a> · <a href="../api/">Data API</a> · <a href="../changelog/">Changelog</a> · <a href="https://github.com/MadGoatHaz/llm-matrix/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">Contribute</a></div>
+    <div class="forum-credit">Not an official Level1Techs project. All data is community-reported — check the thread for context.</div>
+  </footer>
+<script src="../js/main.js" defer></script>
+</body>
+</html>

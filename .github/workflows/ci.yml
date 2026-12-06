@@ -190,7 +190,12 @@ jobs:
         run: pip install -e .
 
       - name: Generate the site
-        run: python -m tools.site
+        run: |
+          # P3-19 (audit B18): capture the build log — the verify step
+          # below asserts every expected page was WRITTEN in this run
+          # (a stale committed page must not pass on existence alone).
+          set -o pipefail
+          python -m tools.site 2>&1 | tee gen-output.log
 
       - name: Verify every output file exists and is non-empty
         run: |
@@ -212,6 +217,7 @@ jobs:
               "use-cases/index.html",
               "benchmarks/index.html", "rigs/index.html",
               "submit/index.html", "api/index.html",
+              "gpu-lookup/index.html", "changelog/index.html",
               "guides/index.html",
           ]
           # The versioned data API (P4-4): generated payloads + the
@@ -241,8 +247,39 @@ jobs:
           if not guides:
               print("::error::No guide pages found under guides/")
               sys.exit(1)
+          # P3-19 (audit B18 / BUG-32): existence alone passes on a STALE
+          # committed page when the generator SKIPS it (the old build
+          # checked existence only). The build log must show every
+          # expected HTML page WRITTEN in this run, and carry no skip
+          # warnings — a skipped page is a hard failure here, not a
+          # warning that scrolls past.
+          log = root / "gen-output.log"
+          if not log.exists():
+              print("::error::gen-output.log missing — the generate step "
+                    "did not capture its output")
+              sys.exit(1)
+          wrote = set()
+          warnings = []
+          for line in log.read_text(encoding="utf-8").splitlines():
+              s = line.strip()
+              if s.startswith("wrote "):
+                  wrote.add(s.split()[1])
+              elif "WARNING" in s or "skipped" in s:
+                  warnings.append(s)
+          html_expected = [p for p in generated if p.endswith(".html")]
+          not_written = [p for p in html_expected if p not in wrote]
+          if not_written:
+              print("::error::Outputs not written by this run (stale?):")
+              print("\n".join(not_written))
+              sys.exit(1)
+          if warnings:
+              print("::error::Generator reported skips/warnings — a page "
+                    "degraded or was skipped:")
+              print("\n".join(warnings))
+              sys.exit(1)
           print(f"OK: {len(authored)} authored assets, {len(generated)} core "
-                f"outputs, {len(guides)} guide pages — all present, non-empty")
+                f"outputs, {len(guides)} guide pages — all present, "
+                f"non-empty, and written by this run (no skips)")
           PY
 
   # --------------------------------------------------------------------------

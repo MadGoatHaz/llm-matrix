@@ -181,8 +181,20 @@ class TestGoldenRegression(unittest.TestCase):
     """
 
     #: The canonical golden set: the 5 core pages + data.json + the /api/
-    #: documentation page (P4-4).
-    GOLDEN = (*PAGES, "data.json", "api/index.html")
+    #: documentation page (P4-4). P3-19 (audit B18 / BUG-32) extended it to
+    #: the remaining STABLE depth-1 pages — the golden coverage used to stop
+    #: at 7 of ~15 outputs, so a regression that broke recommend/compare/
+    #: submit/rigs/benchmarks/use-cases/gpu-lookup/changelog passed CI. The
+    #: guides/<slug> pages are excluded deliberately: their markdown layer
+    #: has a known renderer-drift class (the nested-em flips), and the CI
+    #: build job's written-this-run gate covers their skip risk instead.
+    #: data/api/v1/submissions.json is byte-identical to data.json (verified)
+    #: — the data.json baseline covers it.
+    GOLDEN = (*PAGES, "data.json", "api/index.html",
+              "recommend/index.html", "compare/index.html",
+              "submit/index.html", "rigs/index.html",
+              "benchmarks/index.html", "use-cases/index.html",
+              "gpu-lookup/index.html", "changelog/index.html")
 
     @classmethod
     def setUpClass(cls):

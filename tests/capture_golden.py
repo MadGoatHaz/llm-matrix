@@ -16,8 +16,9 @@ the committed golden files — review the resulting diff before committing:
 
 The capture mirrors the test's setup: it copies the generator's required
 inputs into a throwaway workspace, runs ``tools.site.main()`` there, and
-copies the canonical outputs (5 core pages + data.json + the /api/ docs
-page) back into ``tests/golden/``. The committed site is never touched.
+copies the canonical outputs (the 5 core pages + data.json + the /api/
+docs page + the stable depth-1 pages — P3-19/B18 extended the set) back
+into ``tests/golden/``. The committed site is never touched.
 """
 
 from __future__ import annotations
@@ -56,8 +57,11 @@ REQUIRED_FILES = (
 )
 REQUIRED_DIRS = ("content",)
 
-# The canonical outputs captured as golden baselines (the /api/ page is
-# included from P4-4).
+# The canonical outputs captured as golden baselines. The /api/ page is
+# included from P4-4; P3-19 (audit B18 / BUG-32) extends the set to the
+# remaining STABLE depth-1 pages (the guides/<slug> pages are excluded —
+# their markdown layer has a known renderer-drift class; the CI build
+# job's written-this-run gate covers their skip risk).
 GOLDEN_FILES = (
     "index.html",
     "matrix.html",
@@ -66,6 +70,14 @@ GOLDEN_FILES = (
     "about.html",
     "data.json",
     "api/index.html",
+    "recommend/index.html",
+    "compare/index.html",
+    "submit/index.html",
+    "rigs/index.html",
+    "benchmarks/index.html",
+    "use-cases/index.html",
+    "gpu-lookup/index.html",
+    "changelog/index.html",
 )
 
 
