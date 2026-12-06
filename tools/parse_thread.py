@@ -739,12 +739,32 @@ def split_machines(text):
 
 def _split_lined(lined, n):
     """Split line-preserved text at the same neofetch anchors used on the
-    collapsed text (anchors are unique strings, so they locate cleanly)."""
+    collapsed text (anchors are unique strings, so they locate cleanly).
+
+    P3-19 (audit BUG-16): mirror split_machines' segment STRUCTURE — a
+    spec-bearing lead segment (n = anchors + 1) must carry its lined lead
+    too, and an empty collapsed text (n = 0) yields no lined segments.
+    Before the fix the lined list was anchors-only, so a lead post paired
+    its lead with machine 1's neofetch lines (the lead's GPU/CPU/OS fields
+    parsed from the WRONG machine's block) and the last machine fell back
+    to the collapsed text. Latent today (the only live lead/anchor count
+    mismatch is a 0-segment post, which generates no items) — structural
+    insurance for the next multi-machine post with a prose lead.
+    """
+    if n == 0:
+        return []
     anchors = [m.start() for m in _NEOFETCH_ANCHOR.finditer(lined)]
     if n <= 1 or len(anchors) < 2:
         return [lined]
-    return [lined[a:(anchors[i + 1] if i + 1 < len(anchors) else len(lined))]
+    segs = [lined[a:(anchors[i + 1] if i + 1 < len(anchors) else len(lined))]
             for i, a in enumerate(anchors)]
+    if n > len(anchors):
+        # split_machines kept a spec-bearing lead — the lined lead is the
+        # text before the first anchor (same text, newlines preserved).
+        lead = lined[:anchors[0]].strip()
+        if lead:
+            segs = [lead] + segs
+    return segs
 
 
 def _neofetch(lined):
@@ -1347,6 +1367,16 @@ def main():
 
     if args.thread != "all":
         threads = [t for t in threads if t["id"] == args.thread]
+        if not threads:
+            # P3-19 (audit BUG-31): an unknown thread id used to filter
+            # the list to empty and fall through to a silent `return 0` —
+            # a typo in --thread looked like a successful parse. Fail
+            # loudly with the known ids.
+            known = ", ".join(t.get("id", "?")
+                              for t in schema.get("monitored_threads", []))
+            print(f"✗ Unknown thread id '{args.thread}' — "
+                  f"known threads: {known or '(none)'}")
+            return 1
 
     for thread in threads:
         tid = thread["id"]

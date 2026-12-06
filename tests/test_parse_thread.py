@@ -21,8 +21,10 @@ Stdlib only, per project convention.
 import json
 import re
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tests.util import ROOT, load_tool
 
@@ -115,6 +117,119 @@ class TestTextUtils(unittest.TestCase):
     def test_split_machines_no_block(self):
         text = "just a normal post with no neofetch"
         self.assertEqual(pt.split_machines(text), [text])
+
+    def test_split_lined_mirrors_the_lead_segment(self):
+        # P3-19 (BUG-16): a spec-bearing lead segment (n = anchors + 1)
+        # must carry its lined lead — the old anchors-only list paired
+        # the lead with machine 1's neofetch lines.
+        lined = ("Lead prose with a 4090 and 64GB DDR5 running big models.\n"
+                 "user1@host1 OS: Ubuntu\n"
+                 "user2@host2 OS: Arch\n")
+        segs = pt._split_lined(lined, 3)
+        self.assertEqual(len(segs), 3)
+        self.assertIn("4090", segs[0], "the lead carries its own text")
+        self.assertIn("user1@host1", segs[1])
+        self.assertIn("user2@host2", segs[2])
+
+    def test_split_lined_no_lead_when_collapsed_has_none(self):
+        # n == anchors (no lead) — the lined list stays anchors-only.
+        lined = "user1@host1 OS: Ubuntu\nuser2@host2 OS: Arch\n"
+        segs = pt._split_lined(lined, 2)
+        self.assertEqual(len(segs), 2)
+        self.assertIn("user1@host1", segs[0])
+
+    def test_split_lined_empty_collapsed_is_empty(self):
+        # n == 0 (empty collapsed text) yields NO lined segments — the
+        # old code returned [lined] (the benign post-#10 mismatch).
+        self.assertEqual(pt._split_lined("user1@host1 OS: Ubuntu", 0), [])
+
+
+class TestRigsLeadAlignment(unittest.TestCase):
+    """P3-19 (BUG-16) end-to-end: a multi-machine post with a spec-bearing
+    prose lead attributes each machine's fields to THAT machine.
+
+    The old anchors-only lined list mispaired every segment: the lead got
+    machine 1's neofetch lines, machine 1 got machine 2's, and the last
+    machine fell back to the collapsed text (garbage in its CPU field).
+    Verified against the pre-fix parser: the lead's GPU/CPU came from
+    machine 1's block and the last machine's CPU carried raw collapsed
+    text.
+    """
+
+    COOKED = ("<p>My backup rig: a 4090 and 128GB DDR5, mostly idle.</p>"
+              "<pre>user1@rig1 OS: Ubuntu 24.04\n"
+              "CPU: Ryzen 9 5950X\n"
+              "GPU 1: NVIDIA RTX 3080\n"
+              "Memory: 128GB\n"
+              "user2@rig2 OS: Arch Linux\n"
+              "CPU: Threadripper 3960X\n"
+              "GPU 1: NVIDIA RTX 4090\n"
+              "GPU 2: NVIDIA RTX 4090\n"
+              "Memory: 64GB</pre>")
+
+    def _parse(self):
+        post = {"post_number": 99, "username": "tester", "id": 9901,
+                "cooked": self.COOKED, "created_at": "2026-11-01T00:00:00Z"}
+        return pt.parse_rigs({"post_stream": {"posts": [post]}})
+
+    def test_lead_and_machines_attribute_their_own_fields(self):
+        items = self._parse()
+        self.assertEqual(len(items), 3,
+                         "the lead + 2 neofetch machines = 3 rig items")
+        lead, rig1, rig2 = items
+        # The lead: its OWN text (a 4090), no CPU (the lead states none) —
+        # the old code gave it machine 1's Ryzen.
+        self.assertIn("4090", str(lead["gpu"]["model"]))
+        self.assertIsNone(lead.get("cpu"),
+                          "the lead states no CPU — not machine 1's")
+        # Machine 1: its own block.
+        self.assertIn("3080", str(rig1["gpu"]["model"]))
+        self.assertEqual(rig1.get("cpu"), "Ryzen 9 5950X")
+        self.assertEqual(rig1.get("os"), "Ubuntu 24.04")
+        # Machine 2: its own block (2x 4090 — the old fallback collapsed
+        # the count AND polluted the CPU field with raw text).
+        self.assertIn("4090", str(rig2["gpu"]["model"]))
+        self.assertEqual(rig2["gpu"]["count"], 2)
+        self.assertEqual(rig2.get("cpu"), "Threadripper 3960X")
+        self.assertEqual(rig2.get("os"), "Arch")
+
+
+class TestCliThreadValidation(unittest.TestCase):
+    """P3-19 (BUG-31): an unknown --thread id fails loudly instead of a
+    silent exit 0."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.tmp_path = Path(self.tmp.name)
+        schema = {"monitored_threads": [
+            {"id": "rigs", "name": "Rigs", "url": "https://x/rigs.json"},
+            {"id": "crucible", "name": "Crucible",
+             "url": "https://x/crucible.json"},
+        ]}
+        self.schema_path = self.tmp_path / "schema.json"
+        self.schema_path.write_text(json.dumps(schema), encoding="utf-8")
+        self.raw_dir = self.tmp_path / "raw"
+        self.raw_dir.mkdir()
+
+    def _run(self, argv):
+        with mock.patch.object(pt, "SCHEMA", self.schema_path), \
+             mock.patch.object(pt, "DATA_DIR", self.tmp_path), \
+             mock.patch.object(sys, "argv", ["parse_thread"] + argv):
+            return pt.main()
+
+    def test_unknown_thread_fails_loudly(self):
+        code = self._run(["--thread", "bogus"])
+        self.assertEqual(code, 1, "an unknown thread id must not exit 0")
+
+    def test_known_thread_proceeds(self):
+        # 'rigs' is known: no raw data -> the honest "No data" warning,
+        # exit 0 (the guard must not fire on a valid id).
+        code = self._run(["--thread", "rigs"])
+        self.assertEqual(code, 0)
+
+    def test_all_proceeds(self):
+        self.assertEqual(self._run(["--thread", "all"]), 0)
 
 
 # ---------------------------------------------------------------------------
