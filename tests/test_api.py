@@ -293,5 +293,121 @@ class TestDataApi(unittest.TestCase):
                       "the /api/ page must reference the canonical payload")
 
 
+class TestApiDocAgreement(unittest.TestCase):
+    """P3-18 (audit B2): the documentation must agree with the shipped
+    payload — the raw-strip shipped undocumented (README said "currently
+    1.7", documented `raw`, the schema listed it, no v1.8 changelog), so
+    every contract surface is pinned against the others:
+
+    * the README's "currently X" == ``api.API_VERSION``;
+    * the README field table + the JSON Schema agree on the submission
+      shape BOTH ways (every schema property is documented; no phantom
+      documented field) — `raw` is gone from both, `launch_command.raw`
+      (a separate, still-published field) stays in both;
+    * the README changelog carries the v1.8 BREAKING entry with the
+      migration path, and the versioning policy documents the
+      provenance-only-removal exception the entry relies on;
+    * the committed payload has no `raw` key on any submission, and the
+      "19-key core" the README + api.md claim == the actual intersection
+      of the published submissions' key sets;
+    * content/api.md (the /api/ page source) carries the same claim.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.readme = (ROOT / "data/api/README.md").read_text(encoding="utf-8")
+        cls.api_md = (ROOT / "content/api.md").read_text(encoding="utf-8")
+        cls.schema = json.loads(
+            (ROOT / SCHEMA_PATH).read_text(encoding="utf-8"))
+        cls.payload = json.loads(
+            (ROOT / f"{API_V1}/submissions.json").read_text(encoding="utf-8"))
+
+    def _submission_props(self):
+        return self.schema["$defs"]["submission"]["properties"]
+
+    def test_readme_version_matches_api_version(self):
+        from tools.site import api
+        m = re.search(r"currently `(\d+\.\d+)`", self.readme)
+        self.assertIsNotNone(m,
+                             "the README must state the current API version")
+        self.assertEqual(m.group(1), api.API_VERSION,
+                         "the README's 'currently X' must be the shipped "
+                         "API_VERSION")
+        self.assertEqual(self.payload["version"], api.API_VERSION)
+
+    def test_raw_dropped_from_readme_and_schema(self):
+        # The top-level `raw` field (stripped in v1.8) is gone from both
+        # contract surfaces...
+        self.assertNotIn("\n| `raw` |", self.readme,
+                         "the README field table must not document `raw`")
+        self.assertNotIn("raw", self._submission_props(),
+                         "the schema must not list `raw` on a submission")
+        # ...while launch_command.raw (the submitter's own working
+        # command, v1.7) stays published and documented in both.
+        lc = self._submission_props()["launch_command"]
+        self.assertIn("raw", lc["properties"],
+                      "launch_command.raw must stay in the schema")
+        self.assertIn("{raw, backend, notes}", self.readme,
+                      "the README must still document launch_command.raw")
+
+    def test_schema_and_readme_agree_both_ways(self):
+        # The submission-field table: between the "Each submission record"
+        # intro and the honesty note.
+        section = self.readme.split("Each submission record", 1)[1]
+        section = section.split("**Honesty note:**", 1)[0]
+        documented = set(re.findall(r"^\| `([a-z_]+)` \|", section,
+                                    re.MULTILINE))
+        props = set(self._submission_props())
+        self.assertEqual(
+            documented, props,
+            "the README field table and the schema must document exactly "
+            "the same submission fields (undocumented: "
+            f"{sorted(props - documented)}; phantom: "
+            f"{sorted(documented - props)})")
+
+    def test_changelog_has_v18_breaking_entry(self):
+        self.assertIn("**v1.8 — 2026-12-05**", self.readme,
+                      "the README changelog must carry the v1.8 entry")
+        entry = self.readme.split("**v1.8 — 2026-12-05**", 1)[1] \
+                           .split("**v1.7", 1)[0]
+        self.assertIn("BREAKING", entry,
+                      "the v1.8 entry must disclose the break")
+        self.assertIn("raw", entry)
+        self.assertIn("Migration", entry,
+                      "the v1.8 entry must carry the migration path")
+        self.assertIn("launch_command.raw", entry,
+                      "the entry must state what is NOT affected")
+
+    def test_versioning_policy_documents_the_exception(self):
+        self.assertIn("Documented exception", self.readme,
+                      "the versioning policy must document the "
+                      "provenance-only-removal exception v1.8 relies on")
+        self.assertIn("provenance-only", self.readme)
+
+    def test_published_payload_has_no_raw_and_core_count(self):
+        subs = self.payload["submissions"]
+        self.assertTrue(subs)
+        for s in subs:
+            self.assertNotIn("raw", s,
+                             f"{s.get('id')}: the published payload must "
+                             "not carry `raw` (v1.8)")
+        core = set(subs[0])
+        for s in subs[1:]:
+            core &= set(s)
+        # The documented core count == the actual intersection.
+        self.assertIn(f"{len(core)}-key core shape", self.readme,
+                      "the README's core-key claim must match the payload")
+        self.assertIn(f"{len(core)}-key core shape", self.api_md,
+                      "api.md's core-key claim must match the payload")
+
+    def test_api_md_documents_the_raw_removal(self):
+        self.assertIn("removed from the published payload in v1.8",
+                      self.api_md,
+                      "the /api/ page source must disclose the v1.8 raw "
+                      "removal")
+        self.assertNotIn("20-key canonical shape", self.api_md,
+                         "the stale 20-key claim must be gone")
+
+
 if __name__ == "__main__":
     unittest.main()

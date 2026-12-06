@@ -34,7 +34,7 @@ Top level (all seven keys required):
 
 | Field | Type | Meaning |
 |-------|------|---------|
-| `version` | string | The API version (`major.minor`) — currently `1.7`. |
+| `version` | string | The API version (`major.minor`) — currently `1.8`. |
 | `generated_at` | string (ISO 8601) | When the pipeline last produced this dataset. |
 | `schema_version` | string | The `tools/schema.json` version the data was parsed against. |
 | `source_thread` | string (URL) | The forum thread the data came from. |
@@ -43,15 +43,16 @@ Top level (all seven keys required):
 | `submissions` | array | The records — see below. |
 | `post_benchmarks` | array | *(v1.6)* Benchmark entries recovered from the thread's `<table>` markup that do **not** map 1:1 onto submissions (row-oriented Strata-vs-Basalt suite tables, tables spanning several submissions, tables in posts with no submission block). Always present (empty when none); each entry carries its `source_post`. See `benchmarks` below for the entry shape. |
 
-Each submission record (21-key canonical shape; the full formal definition
-is [`v1/schema.json`](v1/schema.json)):
+Each submission record (a 19-key core shape plus optional additions —
+`quality_verdict`, `benchmarks`, `launch_command`, `inherited_from`,
+`highlight_reason`; the full formal definition is
+[`v1/schema.json`](v1/schema.json)):
 
 | Field | Type | Meaning |
 |-------|------|---------|
 | `id` | string | Stable unique ID: `post_<n>_<username>_<i>`. |
 | `source` | object | `{post_number, post_id, username, submitted_at, marked}` — provenance + credit. `marked` is `false` for entries recovered from an unmarked structured post (v1.2). |
 | `type` | string | `"full"` (complete template) or `"quick"` (minimal report). |
-| `raw` | object | The original `[COMMUNITY-SUBMISSION]` block, verbatim. For provenance — use the normalized fields. |
 | `tier` | string or null | VRAM tier `t1`…`t6` — disjoint bands (v1.3): t1 = under 16GB, t2 = 16–23GB, t3 = 24–31GB, t4 = 32–47GB, t5 = 48–95GB, t6 = 96GB+. `null` = no VRAM tier (e.g. a CPU-only rig); renders under the matrix's "Unclassified" group (v1.2). |
 | `hardware` | object | `{description, vendor}` — free text + one of `NVIDIA`/`AMD`/`Apple`/`Intel`/`Mixed`/`""`. |
 | `backend` | string | Inference engine as reported (leading token is canonical: `vLLM (…MTP=8)` → `vLLM`). |
@@ -70,6 +71,7 @@ is [`v1/schema.json`](v1/schema.json)):
 | `launch_command` | object | *(optional, v1.7)* The REAL launch command captured verbatim from the community post: `{raw, backend, notes}`. `raw` is the submitter's own working command (multi-line env blocks / engine-config JSON keep their line structure); `backend` is the engine it runs on; `notes` is provenance (+ alternates when several commands were found). The site's launch-command generator shows this with a **community-verified** badge and falls back to its template only when no real command exists. |
 | `lifecycle` | string | `current` / `watch` / `superseded` / `discontinued`. |
 | `highlight` | boolean | Curator flag. |
+| `highlight_reason` | string | *(optional)* The curator's stated reason for `highlight: true` (the curation layer's justification). Present on highlighted entries. |
 | `tags` | string[] | Curator tags. |
 | `inherited_from` | object | *(optional, v1.2)* Provenance for fields inherited from the post's primary block (cross-block inheritance): a map of field → source block id, e.g. `{"hardware": "block_0"}`. Present only when the block omitted hardware/backend/quant its post's primary block supplied. |
 
@@ -180,11 +182,39 @@ conformance check of `data.json` against the schema on every CI run.
   change) bump the *major*: `1.0` → `2.0`, published under a **new
   `data/api/v2/` path**. `v1/` files stay frozen so existing consumers
   never break silently.
+  - **Documented exception — provenance-only removals (v1.8 precedent).**
+    Removing a field that is *provenance-only* — it carries the submitter's
+    raw template block, never a normalized value — may ship as a *minor*
+    when all of these hold: (1) the changelog carries a **BREAKING** entry
+    with the migration path, (2) the field is removed from this README and
+    from the JSON Schema in the same change, and (3) the provenance stays
+    retrievable from the internal dataset (`data/submissions.json`, not
+    part of the published contract) and the raw forum mirrors (`data/raw/`).
+    Rationale: v1.8's `raw` removal duplicated the normalized fields
+    verbatim and was never a surface to build on; the disclosure makes the
+    removal loud rather than silent, which is the policy's actual goal.
+    Every OTHER removal follows the major-bump rule without exception.
 - The changelog is below. If you build on this data, pin the major version
   in your code and check `version` at runtime.
 
   ### Changelog
 
+  - **v1.8 — 2026-12-05** — **BREAKING (documented exception): the
+    per-submission `raw` field is no longer published.** Wave 4 stripped
+    the original `[COMMUNITY-SUBMISSION]` block from the payload — each
+    submission's published shape is now the 19-key core (plus the optional
+    additions), down from the 20-key internal contract. **Migration:**
+    every value `raw` carried is available as a normalized field
+    (`hardware`, `backend`, `model`, `quant`, `context`, `performance`,
+    `notes`, …); the verbatim block itself remains in the internal dataset
+    (`data/submissions.json` — the auditability source, not part of the
+    published contract) and in the raw forum mirrors (`data/raw/`).
+    Field-level provenance is unchanged (`source`, `inherited_from`).
+    Why a minor, not a major: `raw` was provenance-only — under the
+    versioning exception above it ships with this disclosure instead of a
+    `v2/` path. **`launch_command.raw` is unaffected** — it is a separate
+    field (the submitter's own working command, v1.7) and is still
+    published.
   - **v1.7 — 2026-12-05** — Wave 2A capture enhancements (additive):
     **real launch-command capture**. Submitters supply exact working
     commands (#17 full llama-server argv, #56 complete Strata JSON

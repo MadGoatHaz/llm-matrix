@@ -149,10 +149,6 @@
           "enum": ["full", "quick"],
           "description": "'full' = the complete submission template; 'quick' = a minimal report."
         },
-        "raw": {
-          "type": "object",
-          "description": "The original [COMMUNITY-SUBMISSION] block fields, verbatim. The key set varies by submission type (quick reports carry fewer). Preserved for provenance — consumers should use the normalized fields."
-        },
         "tier": {
           "anyOf": [
             {"enum": ["t1", "t2", "t3", "t4", "t5", "t6"]},

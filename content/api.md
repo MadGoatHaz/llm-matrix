@@ -20,7 +20,7 @@ The full contract — every field, the versioning policy, the changelog — is d
 
 ## The shape of a record
 
-Each submission in <code>submissions[]</code> carries the 20-key canonical shape — provenance, hardware, OS/driver, model, quant, context, performance, and curation metadata:
+Each submission in <code>submissions[]</code> carries a 19-key core shape — provenance, hardware, OS/driver, model, quant, context, performance, and curation metadata — plus optional additions (<code>quality_verdict</code>, <code>benchmarks</code>, <code>launch_command</code>, <code>inherited_from</code>, <code>highlight_reason</code>). The per-submission <code>raw</code> template block was removed from the published payload in v1.8 (the normalized fields carry every value; the changelog in the <a href="https://github.com/MadGoatHaz/llm-matrix/blob/main/data/api/README.md" target="_blank" rel="noopener">API README</a> documents the migration):
 
 ```json
 {
