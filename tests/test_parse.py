@@ -930,6 +930,42 @@ class TestEngineModeInference(unittest.TestCase):
                                     "built on macOS, runs local models"),
                          "")
 
+    def test_bare_mac_token_in_notes_is_not_apple_hardware(self):
+        # P3-19 (audit B5): post 75's shape — an NVIDIA rig whose notes
+        # mention "four older Mac models" (Mac *LLMs*). The bare \bmac\b
+        # token in free-text prose no longer infers a mode; the rig's
+        # genuine pinned-RAM signal still does (the value was always
+        # Hybrid — the REASON was wrong).
+        self.assertEqual(
+            self.infer("2x RTX 5060 Ti 16GB + 96GB DDR5-6000",
+                       "tested against four older Mac models, they failed; "
+                       "71.7 GiB of experts in pinned RAM runs fine"),
+            "Hybrid (VRAM+RAM)")
+        # With no genuine signal, the Mac mention alone infers NOTHING.
+        self.assertEqual(
+            self.infer("2x RTX 5060 Ti 16GB",
+                       "tested against four older Mac models, they failed"),
+            "")
+
+    def test_bare_m_digits_in_notes_are_not_chips(self):
+        # "MiniMax M2" is a model NAME; a bare M\d in notes is not an
+        # Apple-Silicon chip.
+        self.assertEqual(
+            self.infer("2x RTX 4090", "running MiniMax M2 the new model"),
+            "")
+        # The suffixed form IS a chip — in notes too.
+        self.assertEqual(self.infer("", "runs great on my M4 Max"),
+                         "Hybrid (VRAM+RAM)")
+
+    def test_apple_hardware_field_still_matches(self):
+        # The hardware/backend scan keeps the full marker set (a hardware
+        # listing names hardware; the bare tokens belong there).
+        self.assertEqual(
+            self.infer("MacBook Pro M4 Max, 128 GB unified memory", ""),
+            "Hybrid (VRAM+RAM)")
+        self.assertEqual(self.infer("Mac Studio M4 Max", ""),
+                         "Hybrid (VRAM+RAM)")
+
     def test_ssd_serving_tier_is_plus_ssd(self):
         # Post 26's shape: experts in VRAM, rest in RAM, lookup table on
         # NVMe — three tiers.

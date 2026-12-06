@@ -1597,10 +1597,25 @@ def normalize_engine_mode(value):
 #: to an explicit "unified" mention). "macOS" alone is a platform mention,
 #: not a hardware marker, and deliberately does NOT match (\bmac\b cannot
 #: match inside "macOS").
+#:
+#: P3-19 (audit B5): the BARE tokens (\bmac\b, \bm\d\b) only count in the
+#: HARDWARE/BACKEND text — a hardware listing names hardware ("MacBook Pro
+#: M4 Max", "M5 Pro 15c"). In free-text NOTES they are false-positive
+#: magnets: post 75's NVIDIA rig inferred Hybrid from "four older **Mac**
+#: models" (Mac *LLMs*), and "running MiniMax **M2**" (a model named M2)
+#: inferred Hybrid too. The notes scan keeps the unambiguous forms only:
+#: "unified", the product names, and M-chips WITH their pro/max/ultra
+#: suffix (a bare "M2" in prose is a model name; "M2 Pro" is a chip).
 _APPLE_UNIFIED_RE = re.compile(
     r"(?i)\bunified\b"
-    r"|\b(?:macbook|iMac|mac\s+mini|mac\s+pro|apple\s+silicon|mac)\b"
+    r"|\b(?:macbook|iMac|mac\s+mini|mac\s+pro|mac\s+studio|apple\s+silicon|mac)\b"
     r"|\bm\d(?:\s?(?:pro|max|ultra))?\b"
+)
+#: The notes-scoped variant: product names + suffixed M-chips + "unified".
+_APPLE_NOTES_RE = re.compile(
+    r"(?i)\bunified\b"
+    r"|\b(?:macbook|iMac|mac\s+mini|mac\s+pro|mac\s+studio|apple\s+silicon)\b"
+    r"|\bm\d\s?(?:pro|max|ultra)\b"
 )
 #: A storage tier the MODEL COMPONENTS are served from ("lookup table on
 #: NVMe", "PLE table served from SSD"). A hardware listing that merely names
@@ -1675,13 +1690,20 @@ def infer_engine_mode(hardware, notes, backend=""):
     The text scanned is the entry's OWN hardware + notes + backend: a
     cross-reference ("Same rig as my Strata row") is not this entry's
     signal, and a comparison ("vs 1786 slots int8 all-VRAM") is not a
-    residency claim either.
+    residency claim either. P3-19 (audit B5): the Apple/unified rule is
+    the exception — its bare tokens (``mac``, ``M\d``) only count in the
+    hardware/backend text; the notes scan is gated to the unambiguous
+    Apple forms (product names, suffixed M-chips, "unified"), so prose
+    mentioning Mac *models* or a model named "M2" never infers a mode.
     """
-    text = " ".join(filter(None, [str(hardware or ""), str(notes or ""),
-                                  str(backend or "")]))
+    hardware_s = str(hardware or "")
+    notes_s = str(notes or "")
+    backend_s = str(backend or "")
+    text = " ".join(filter(None, [hardware_s, notes_s, backend_s]))
     if not text.strip():
         return ""
-    if _APPLE_UNIFIED_RE.search(text):
+    hw_backend = " ".join(filter(None, [hardware_s, backend_s]))
+    if _APPLE_UNIFIED_RE.search(hw_backend) or _APPLE_NOTES_RE.search(notes_s):
         return "Hybrid (VRAM+RAM)"
     if _SSD_SERVE_RE.search(text) and not _SSD_NEGATED_RE.search(text):
         return "Hybrid (VRAM+RAM+SSD)"
