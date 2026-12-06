@@ -294,6 +294,16 @@ jobs:
             echo "Generated site is already in sync with the data — nothing to deploy."
           else
             git commit -m "chore(pages): regenerate site from current data [skip ci]"
+            # Robustness B17 (the FIX 8 convention, extended to this job):
+            # rebase onto origin/main before pushing. Without it a bot or
+            # human push in between rejects this push (non-fast-forward)
+            # and the deploy never lands. On conflict: abort the rebase,
+            # report, and FAIL — never force-push over someone else's work.
+            if ! git pull --rebase origin main; then
+              git rebase --abort 2>/dev/null || true
+              echo "::error::Rebase onto origin/main failed (conflict) — the regenerated site was NOT pushed. Resolve manually: git fetch origin && git rebase origin main, then push."
+              exit 1
+            fi
             git push origin main
             echo "Deployed: regenerated site committed to main (GitHub Pages source /)."
           fi

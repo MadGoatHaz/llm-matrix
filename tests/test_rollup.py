@@ -394,5 +394,54 @@ class TestRollupPipelineLogic(unittest.TestCase):
                             f"Golden file missing: {name}")
 
 
+class TestCiDeployRebaseGuard(unittest.TestCase):
+    """P3-19 (audit B17 / BUG-30): the ci.yml deploy job pushes generated
+    outputs to main — the FIX 8 convention (rebase before push, abort on
+    conflict, never force) now covers this job too. Without it, a bot or
+    human push in between rejects the deploy (non-fast-forward) and the
+    regenerated site never lands."""
+
+    CI_PATH = ROOT / ".github" / "workflows" / "ci.yml"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.wf = yaml.safe_load(cls.CI_PATH.read_text(encoding="utf-8"))
+
+    def _deploy_step(self):
+        steps = self.wf["jobs"]["deploy"]["steps"]
+        for step in steps:
+            if "Commit + push" in _step_name(step):
+                return step
+        return None
+
+    def test_rebase_before_push(self):
+        step = self._deploy_step()
+        self.assertIsNotNone(step, "the deploy commit+push step exists")
+        run_cmd = step.get("run", "")
+        idx_rebase = run_cmd.find("git pull --rebase")
+        idx_push = run_cmd.find("git push")
+        self.assertGreater(idx_rebase, -1, "Rebase command not found")
+        self.assertGreater(idx_push, -1, "Push command not found")
+        self.assertLess(idx_rebase, idx_push)
+
+    def test_rebase_conflict_aborts_cleanly(self):
+        step = self._deploy_step()
+        run_cmd = step.get("run", "")
+        self.assertIn("git rebase --abort", run_cmd)
+        self.assertIn("exit 1", run_cmd)  # never force-push over a conflict
+
+    def test_no_force_push(self):
+        step = self._deploy_step()
+        run_cmd = step.get("run", "")
+        self.assertNotIn("--force", run_cmd)
+
+    def test_staged_diff_gate_still_present(self):
+        # The rebase guard layers onto the existing staged-diff gate —
+        # a quiet week still deploys nothing.
+        step = self._deploy_step()
+        run_cmd = step.get("run", "")
+        self.assertIn("git diff --staged --quiet", run_cmd)
+
+
 if __name__ == "__main__":
     unittest.main()
