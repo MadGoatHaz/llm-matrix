@@ -41,6 +41,18 @@ VERDICT_COMPARATIVE_BASE = 68
 #: The unjudged neutral (curation-only; the engine uses its heuristic).
 UNJUDGED_NEUTRAL = 50
 
+#: P2 Enh 4 — the speed-sanity threshold. A curated pick whose BEST
+#: variant decodes below this many tokens/second is flagged "slow — not
+#: recommended for interactive use": t6 #1 used to be a 671B model at 1
+#: t/s quoted with a task-suitability verdict, which read as an
+#: interactive recommendation. The flag is a WARNING, never an exclusion
+#: (the slow setup may be the tier's only option — hiding it would be
+#: worse than showing it with the warning). The ranking itself is
+#: untouched: the panel's stated contract is "community verdict, then
+#: measured performance, then recency", and slowness is disclosed on
+#: the card rather than silently re-ordered around.
+SLOW_TPS_THRESHOLD = 5.0
+
 #: Intensity vocabulary — the same lists js/recommend.js carries. A token
 #: anywhere in the (lowercased) verdict text sets the intensity tier;
 #: strong outranks mild; neither outranks the structured polarity.
@@ -240,6 +252,57 @@ def submitted_date(sub: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
+# P2 Enh 4 — display normalization + model identity
+# ---------------------------------------------------------------------------
+
+#: The Apple Silicon core-count notation ("M5 Pro 15c CPU/16c GPU" —
+#: t4 #1 rendered it verbatim, which reads as a part number, not a
+#: machine). The rewrite is TARGETED: only this notation normalizes;
+#: every other hardware string passes through untouched (no speculative
+#: rewrites — the card quotes the contributor's own words otherwise).
+_APPLE_CORES_RE = re.compile(
+    r"\bM(\d)\s*((?:Pro|Max|Ultra)\s+)?(\d+)c\s+CPU\s*/\s*(\d+)c\s+GPU\b",
+    re.IGNORECASE)
+
+
+def normalize_hardware(text: object) -> str:
+    """"M5 Pro 15c CPU/16c GPU" -> "Apple M5 Pro (15-core CPU,
+    16-core GPU)" — the Apple Silicon core-count notation rendered as
+    readable hardware. Everything else passes through unchanged."""
+    s = str(text or "")
+
+    def repl(m: re.Match) -> str:
+        tier_word = (m.group(2) or "").strip()
+        label = f"Apple M{m.group(1)}"
+        if tier_word:
+            label += f" {tier_word}"
+        return f"{label} ({m.group(3)}-core CPU, {m.group(4)}-core GPU)"
+
+    return _APPLE_CORES_RE.sub(repl, s)
+
+
+#: P2 Enh 4 — the model-identity key, the PYTHON port of js/recommend.js's
+#: ``normalizeModelKey`` (P1 FIX 4): case/separator-insensitive, repo
+#: prefixes and parenthetical qualifiers stripped, the -GGUF packaging
+#: suffix removed. One semantics, two surfaces — the recommend cards and
+#: the Best-of-Tier panel must group the same models the same way (the
+#: parity is node-pinned by tests/test_curation.py). Known limit
+#: (documented in the JS): a quant embedded IN the model name does not
+#: collapse — under-grouping beats over-grouping.
+def model_key(name: object) -> str:
+    """The grouping key for a model name (``""`` when the name carries
+    no alphanumerics — the caller falls back to a per-id key so
+    nameless submissions never group with each other)."""
+    s = str(name or "").split(",")[0].strip()
+    if "/" in s and not s.startswith("http"):
+        s = s.split("/")[-1]
+    s = re.sub(r"\([^)]*\)", " ", s)
+    s = re.sub(r"\([^)]*$", " ", s)
+    s = re.sub(r"[-_\s]+gguf\b", " ", s, flags=re.IGNORECASE)
+    return re.sub(r"[^a-z0-9]+", "", s.lower())
+
+
+# ---------------------------------------------------------------------------
 # Best-of-tier curation (Enhancement L) + use-case scoping (Enhancement M)
 # ---------------------------------------------------------------------------
 
@@ -334,9 +397,17 @@ def category_index(subs: list[dict],
 
 
 def _make_pick(sub: dict, vq: dict | None, tier_subs: list[dict],
-               newest: datetime | None, schema: dict | None) -> dict:
+               newest: datetime | None, schema: dict | None,
+               variants: list[dict] | None = None) -> dict:
     """One curated pick: the submission + its score + the plain-English
-    "why picked" justification grounded in real verdicts/measurements."""
+    "why picked" justification grounded in real verdicts/measurements.
+
+    P2 Enh 4: ``variants`` is the model group this pick represents (the
+    pick's submission is the group's representative — the best variant
+    by the ranking); the card discloses the group size. The speed-sanity
+    flag (:data:`SLOW_TPS_THRESHOLD`) describes the REPRESENTATIVE — the
+    configuration the card actually recommends; a faster variant behind
+    the "N variants available" badge does not un-flag it."""
     decode = decode_tps(sub)
     tier_max = max((d for d in (decode_tps(s) for s in tier_subs)
                     if d is not None), default=None)
@@ -357,6 +428,12 @@ def _make_pick(sub: dict, vq: dict | None, tier_subs: list[dict],
         fastest = tier_max is not None and decode >= tier_max
         why.append(("fastest decode in tier: " if fastest
                     else "measured: ") + f"{decode:g} t/s decode")
+    # P2 Enh 4: the speed-sanity warning — a sub-5 t/s representative is
+    # disclosed as slow, never silently presented as interactive.
+    slow = decode is not None and decode < SLOW_TPS_THRESHOLD
+    if slow:
+        why.append(f"⚠ slow — {decode:g} t/s: not recommended for "
+                   f"interactive use")
     if not vq:
         date = submitted_date(sub)
         if date:
@@ -369,6 +446,8 @@ def _make_pick(sub: dict, vq: dict | None, tier_subs: list[dict],
         "why": " · ".join(why),
         "guides": guides_for(sub, schema),
         "decode_tps": decode,
+        "slow": slow,
+        "variants": list(variants) if variants else [sub],
     }
 
 
@@ -386,6 +465,18 @@ def best_of_tier(subs: list[dict], schema: dict, max_picks: int = 3,
     sorts, least-significant first. Unjudged = neutral 50, so a tier with
     no verdicts falls back to performance, then most-recent — and a
     negatively-judged setup never leads a tier.
+
+    P2 Enh 4 — two honesty layers on top of the ranking:
+
+    * **model dedup**: the ranked pool groups by :func:`model_key` — one
+      pick per MODEL (the best variant leads, the rest ride as
+      ``variants`` behind the card's "N variants available" badge). t3
+      used to show the same model three times (three quants of
+      Qwen3.8-Flash-Next read as three options);
+    * **speed sanity**: a pick whose representative decodes below
+      :data:`SLOW_TPS_THRESHOLD` carries the ``slow`` flag + the
+      "not recommended for interactive use" warning (never an exclusion —
+      the ranking stays verdict-primary).
     """
     if newest is None:
         newest = newest_submission_date(subs)
@@ -403,8 +494,25 @@ def best_of_tier(subs: list[dict], schema: dict, max_picks: int = 3,
                         key=lambda s: (verdict_quality(s, newest) or {}).get(
                             "score", UNJUDGED_NEUTRAL),
                         reverse=True)                      # primary: verdict
-        picks = [_make_pick(s, verdict_quality(s, newest), tier_subs,
-                            newest, schema) for s in ranked[:max_picks]]
+        # P2 Enh 4: group the ranked pool by model — the first entry of
+        # each group is its representative (the best variant), and the
+        # groups keep the representative's rank order (the same shape as
+        # js/recommend.js's groupByModel). A nameless submission falls
+        # back to a per-id key, so blanks never group with each other.
+        groups: list[dict] = []
+        by_key: dict[str, dict] = {}
+        for s in ranked:
+            key = model_key(utils.model_name(s)) \
+                or ("#id:" + str(s.get("id")))
+            if key not in by_key:
+                by_key[key] = {"rep": s, "variants": [s]}
+                groups.append(by_key[key])
+            else:
+                by_key[key]["variants"].append(s)
+        picks = [_make_pick(g["rep"], verdict_quality(g["rep"], newest),
+                            tier_subs, newest, schema,
+                            variants=g["variants"])
+                 for g in groups[:max_picks]]
         out.append({"tier_id": tier_id, "tier_label": tier_label,
                     "picks": picks})
     return out

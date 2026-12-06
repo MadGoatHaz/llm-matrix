@@ -195,12 +195,30 @@ def pick_article(pick: dict, schema: dict, base: str = "") -> str:
     """
     s = pick["sub"]
     model = utils.short_model(utils.model_name(s)) or "Unnamed setup"
+    # P2 Enh 4: the hardware string normalizes the Apple Silicon
+    # core-count notation ("M5 Pro 15c CPU/16c GPU" -> "Apple M5 Pro
+    # (15-core CPU, 16-core GPU)"); every other string passes through
+    # verbatim (curation.normalize_hardware is targeted, never a
+    # speculative rewrite).
     specs = " · ".join(filter(None, (
-        utils.clean_value(utils.hw(s).get("description")),
+        utils.clean_value(
+            curation.normalize_hardware(utils.hw(s).get("description"))),
         utils.clean_value(s.get("quant")),
         utils.clean_value(utils.normalize_backend(
             s.get("backend", ""), schema)),
     )))
+    # P2 Enh 4: the speed-sanity badge (a sub-5 t/s representative — the
+    # full warning rides in the why line) + the model-group disclosure
+    # (the same model at several quants collapses to one pick; the badge
+    # says how many variants exist). Both reuse the existing badge
+    # classes — zero new CSS.
+    badges = ""
+    if pick.get("slow"):
+        badges += ' <span class="badge badge-amber">⚠ slow</span>'
+    n_variants = len(pick.get("variants") or [])
+    if n_variants > 1:
+        badges += (f' <span class="badge badge-cyan">{n_variants} '
+                   f'variants available</span>')
     detail = (f'{base}matrix.html#{utils.html_escape(s["id"])}' if base
               else f'#{utils.html_escape(s["id"])}')
     links = [f'<a href="{detail}">Full submission →</a>']
@@ -208,7 +226,7 @@ def pick_article(pick: dict, schema: dict, base: str = "") -> str:
         links.append(f'<a href="{base}guides/{slug}/">'
                      f'{utils.html_escape(label)} guide</a>')
     return f'''<article class="bot-pick">
-            <p class="bot-pick-model"><strong>{utils.html_escape(model)}</strong></p>
+            <p class="bot-pick-model"><strong>{utils.html_escape(model)}</strong>{badges}</p>
             <p class="bot-pick-specs">{utils.html_escape(specs)}</p>
             {pick_verdict_quote(pick)}
             <p class="bot-pick-why"><strong>Why:</strong> {utils.html_escape(pick["why"])}</p>
@@ -247,7 +265,11 @@ def best_of_tier_panel(subs: list[dict], schema: dict) -> str:
     <p class="bot-note">Community-suggested starting points, not absolute
        recommendations — your use case and hardware tuning decide. Ranked by
        community verdict, then measured performance, then recency; a tier
-       without verdicts falls back to benchmarks, then most-recent.</p>
+       without verdicts falls back to benchmarks, then most-recent. The same
+       model at several quants collapses to one pick (its best variant
+       leads — the badge counts the variants); a pick decoding under 5 t/s
+       is flagged <strong>⚠ slow</strong> — not recommended for interactive
+       use.</p>
     <div class="bot-tiers">
 {chr(10).join(tier_html)}
     </div>
