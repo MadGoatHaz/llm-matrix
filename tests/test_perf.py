@@ -234,6 +234,7 @@ ALL_PAGES = (
     "index.html", "matrix.html", "community.html", "guides.html",
     "about.html", "compare/index.html", "recommend/index.html",
     "use-cases/index.html", "benchmarks/index.html", "rigs/index.html",
+    "gpu-lookup/index.html",
     "submit/index.html", "api/index.html", "changelog/index.html",
     "guides/index.html",
     "guides/quantization/index.html", "guides/file-formats/index.html",
@@ -260,6 +261,9 @@ REQUIRED_INPUTS = (
     # Wave 3A: the rigs page references it (gallery filter/sort layer);
     # a faithful build workspace carries it.
     "js/rigs.js",
+    # P2 Enh 1: the GPU lookup page references it (search + result
+    # rendering over the #gpu-lookup-config island).
+    "js/gpu-lookup.js",
     "content/recommend.md",
     "content/submit.md",
     "content/api.md",
@@ -334,7 +338,7 @@ class TestPerformanceBudget(unittest.TestCase):
             name: (ROOT / "js" / name).read_bytes()
             for name in ("main.js", "matrix-rows.js", "recommend.js",
                          "wizard.js", "compare.js", "commands.js",
-                         "submit.js", "rigs.js")
+                         "submit.js", "rigs.js", "gpu-lookup.js")
         }
         page_scripts = {
             "index.html": ["main.js"],
@@ -353,6 +357,9 @@ class TestPerformanceBudget(unittest.TestCase):
             # Wave 3A O: the gallery is server-rendered; rigs.js adds the
             # filter/sort layer on top (main.js -> rigs.js).
             "rigs/index.html": ["main.js", "rigs.js"],
+            # P2 Enh 1: the lookup is client-rendered from its island
+            # (main.js -> gpu-lookup.js).
+            "gpu-lookup/index.html": ["main.js", "gpu-lookup.js"],
             "submit/index.html": ["main.js", "submit.js"],
             "guides/index.html": ["main.js"],
             "changelog/index.html": ["main.js"],

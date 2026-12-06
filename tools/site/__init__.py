@@ -28,8 +28,8 @@ from . import api
 from . import guides
 from . import utils
 from .pages import (about, api as api_page, benchmarks, changelog, community,
-                    compare, guides_index, homepage, matrix, recommend, rigs,
-                    submit, use_cases)
+                    compare, gpu_lookup, guides_index, homepage, matrix,
+                    recommend, rigs, submit, use_cases)
 
 __all__ = ["main"]
 
@@ -204,6 +204,18 @@ def main(workspace: str | Path | None = None,
     rigs_path.parent.mkdir(parents=True, exist_ok=True)
     rigs_path.write_text(rigs_html, encoding="utf-8")
     print(f"  wrote rigs/index.html ({len(rigs_html)} bytes)")
+
+    # --- GPU quick lookup (gpu-lookup/index.html, depth 1; P2 Enh 1) ---
+    # The "what runs well on 4x R9700?" answer: a GPU-name search over
+    # the submissions + rigs. Pure Python rendering (the search layer is
+    # js/gpu-lookup.js over the #gpu-lookup-config island); written
+    # unconditionally like use-cases/rigs — a missing rig dataset just
+    # narrows the result pool (the chips section omits itself).
+    gpu_html = gpu_lookup.render(subs, rig_items, schema, guides_menu)
+    gpu_path = ws / "gpu-lookup" / "index.html"
+    gpu_path.parent.mkdir(parents=True, exist_ok=True)
+    gpu_path.write_text(gpu_html, encoding="utf-8")
+    print(f"  wrote gpu-lookup/index.html ({len(gpu_html)} bytes)")
 
     # --- Submit page (submit/index.html, depth 1; P3-4) ---
     # Static community submission form. Uses the same content dir as the

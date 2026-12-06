@@ -11,6 +11,7 @@ Modules:
     community    — ``community.html`` (contributor showcase)
     guides_index — ``guides.html`` (guides hub)
     about        — ``about.html`` (about the project)
+    gpu_lookup   — ``gpu-lookup/index.html`` (the GPU quick lookup, P2 Enh 1)
 """
 
 from __future__ import annotations

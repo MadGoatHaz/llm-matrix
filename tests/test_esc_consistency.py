@@ -10,7 +10,7 @@ js/main.js (TWO copies), and js/submit.js still carried the old serializer.
 
 Two layers:
 
-* **source lock (Python)** — every ``esc()`` definition in the six client
+* **source lock (Python)** — every ``esc()`` definition in the seven client
   files uses the canonical quote-aware chain in the canonical order, and no
   ``esc()`` body reaches for ``document.createElement`` / ``textContent``
   (the DOM serializer is the bug class, gone for good);
@@ -45,6 +45,7 @@ from tests.util import ROOT
 ESC_FILES = (
     "js/commands.js",
     "js/compare.js",
+    "js/gpu-lookup.js",  # P2 Enh 1: the GPU quick lookup
     "js/main.js",       # TWO copies (the filter-bar + detail-panel scopes)
     "js/matrix-rows.js",
     "js/recommend.js",

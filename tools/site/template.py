@@ -117,6 +117,7 @@ def nav(depth: int = 0, guides_menu: list[tuple[str, str]] | None = None) -> str
         <li class="nav-dropdown">
           <a href="#" class="nav-dropdown-toggle" aria-expanded="false" aria-controls="more-menu">More <span class="icon" aria-hidden="true">▾</span></a>
           <ul class="nav-dropdown-menu" id="more-menu">
+            <li><a href="{p}gpu-lookup/">GPU Lookup</a></li>
             <li><a href="{p}benchmarks/">Benchmarks</a></li>
             <li><a href="{p}rigs/">Rigs</a></li>
             <li><a href="{p}submit/">Submit</a></li>
