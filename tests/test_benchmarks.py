@@ -97,6 +97,30 @@ class TestMetricLabels(unittest.TestCase):
                                                 None, 99),
                          "some unknown metric")
 
+    def test_every_emitted_slug_has_a_transcribed_label(self):
+        # P3-20 (T3): METRIC_LABELS / METRIC_LABELS_DEFAULT are the manual
+        # transcriptions of the forum's table headers — this is the drift
+        # tripwire. Every metric slug the DATA emits must be covered by
+        # one of the dicts: a forum header change (a new slug) fails
+        # HERE, prompting the re-transcription, instead of silently
+        # rendering a spaced-out slug on the page (the fallback would
+        # hide the drift).
+        subs = load_json("data/submissions.json")["submissions"]
+        missing = []
+        for s in subs:
+            pn = (s.get("source") or {}).get("post_number")
+            labels = bench_mod.METRIC_LABELS.get(pn, {})
+            for e in s.get("benchmarks", []):
+                slug = e.get("metric")
+                if (slug and slug not in labels
+                        and slug not in bench_mod.METRIC_LABELS_DEFAULT):
+                    missing.append((pn, slug))
+        self.assertEqual(
+            missing, [],
+            "benchmark slugs without a transcribed label — re-transcribe "
+            "METRIC_LABELS (the forum table headers changed): "
+            f"{missing}")
+
 
 class TestCellFormatting(unittest.TestCase):
     """_cell — the verbatim-value rule."""
