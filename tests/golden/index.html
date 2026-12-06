@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0a0e17">
     <title>The Local AI Stack — What Should You Run?</title>
-    <meta name="description" content="Your community-driven guide to running AI models on your own hardware. Browse the matrix, explore guides, and see what the community is running.">
+    <meta name="description" content="Community-sourced answers for local LLM hardware: what should you run, on what you have, for what you need? Real setups, real performance, real tradeoffs — not a benchmark site, not a buy-recommender.">
     <meta property="og:title" content="The Local AI Stack — Models, Hardware, Backends &amp; Community Data">
     <meta property="og:description" content="A community-driven guide to running AI models on your own hardware. Browse the matrix, explore guides, and see what the community is running.">
     <meta property="og:url" content="https://madgoathaz.github.io/llm-matrix/">
@@ -56,8 +56,8 @@
 <main class="container" id="main-content">
 
   <section class="hero">
-    <h1>The <span>Local AI Stack</span></h1>
-    <p class="tagline">Your community-driven guide to running AI models on your own hardware</p>
+    <h1>What should I run, on what I have, for what I need?</h1>
+    <p class="tagline">Community-sourced answers for local LLM hardware. Not a benchmark site. Not a buy-recommender. Real setups, real performance, real tradeoffs.</p>
     <div class="actions">
       <a href="recommend/" class="btn-large btn-large-primary"><span class="icon" aria-hidden="true">🎯</span> Find My Model</a>
       <a href="matrix.html" class="btn-large btn-large-secondary">Browse the Matrix →</a>
@@ -65,6 +65,20 @@
     </div>
   </section>
 
+
+  <section aria-labelledby="why-thread-title">
+    <h2 class="section-title" id="why-thread-title"><span class="icon" aria-hidden="true">💬</span> Why not just the forum thread?</h2>
+    <div class="card">
+      <p><strong>The forum thread is the source of truth. This site organizes it.</strong> Every submission stays one click from its post — the site is the index, not a replacement:</p>
+      <ul>
+        <li>Filter by YOUR hardware (not someone else's blog post)</li>
+        <li>Compare side-by-side with tradeoff analysis</li>
+        <li>Get recommendations ranked by community verdicts, not vendor marketing</li>
+        <li>Copy-paste launch commands (not "figure it out yourself")</li>
+        <li>8 educational guides anchored to real submissions</li>
+      </ul>
+    </div>
+  </section>
 
   <div class="stats-row">
     <div class="stat-card"><div class="value">68</div><div class="label">Submissions</div></div>
@@ -125,13 +139,7 @@
       <h3><span class="icon" aria-hidden="true">⚡</span> 240 t/s</h3>
       <p>LFM2.5 8B-A1B</p>
       <p class="mono">1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200</p>
-      <p>by <strong>f41n</strong> · <a href="matrix.html">See in the matrix →</a></p>
-    </div>
-
-    <div class="card">
-      <h3><span class="icon" aria-hidden="true">⚡</span> 221 t/s</h3>
-      <p>LFM2.5 8B-A1B</p>
-      <p class="mono">1x RX 6800 XT 16GB + Ryzen 7 7700X + 32GB DDR5-5200</p>
+      <p>Q4_K_M + DSpark draft (Q4_K_M) · llama.cpp</p>
       <p>by <strong>f41n</strong> · <a href="matrix.html">See in the matrix →</a></p>
     </div>
 
@@ -139,7 +147,16 @@
       <h3><span class="icon" aria-hidden="true">⚡</span> 200 t/s</h3>
       <p>Swift 1.5 Flash Next</p>
       <p class="mono">2 x R9700 32GB, Threadripper 3960X, 128GB DDR4</p>
+      <p>IQ4 weights, FP8 PLE · Radiance</p>
       <p>by <strong>digitalscream</strong> · <a href="matrix.html">See in the matrix →</a></p>
+    </div>
+
+    <div class="card">
+      <h3><span class="icon" aria-hidden="true">⚡</span> 170 t/s</h3>
+      <p>Qwen3.8-Flash-Next</p>
+      <p class="mono">1x RTX 5080 16GB + 64GB DDR5-6400, Core Ultra 9 285K</p>
+      <p>IQ3_XXS, int8 KV · Strata</p>
+      <p>by <strong>Yehya_Karout</strong> · <a href="matrix.html">See in the matrix →</a></p>
     </div>
   </div>
   </section>
@@ -229,16 +246,20 @@
   <h2 class="section-title"><span class="icon" aria-hidden="true">🔄</span> How It Works</h2>
   <div class="card-grid">
     <div class="card">
-      <h3>1. <span class="icon" aria-hidden="true">📝</span> Submit</h3>
-      <p>Head to the <a href="https://forum.level1techs.com/t/256443">forum thread</a> and use the Quick Submit template in Post #2. 30 seconds: tier, hardware, model, speed.</p>
+      <h3>1. <span class="icon" aria-hidden="true">📊</span> Browse</h3>
+      <p>Filter the <a href="matrix.html">Matrix</a> by your hardware. See exactly what the community runs, at what speed, in what context — real setups, not blog posts.</p>
     </div>
     <div class="card">
-      <h3>2. <span class="icon" aria-hidden="true">⚙️</span> We Parse</h3>
-      <p>The pipeline pulls the thread, parses every submission, and organizes it by VRAM tier, hardware vendor, backend, and model.</p>
+      <h3>2. <span class="icon" aria-hidden="true">🧭</span> Find your tier</h3>
+      <p>Know your VRAM class? The <a href="recommend/">wizard</a> maps your GPU (or your Mac's unified memory) to a tier in a few taps.</p>
     </div>
     <div class="card">
-      <h3>3. <span class="icon" aria-hidden="true">📊</span> You Browse</h3>
-      <p>Filter the matrix by your hardware. See exactly what the community runs, at what speed, in what context.</p>
+      <h3>3. <span class="icon" aria-hidden="true">🎯</span> Get recommendations</h3>
+      <p>Ranked by community verdicts, not vendor marketing — every card is a real submission with a plain-English "why this matched" and copy-paste launch commands.</p>
+    </div>
+    <div class="card">
+      <h3>4. <span class="icon" aria-hidden="true">📝</span> Submit yours (optional)</h3>
+      <p>Already running something that fits? Post it in the <a href="https://forum.level1techs.com/t/256443">forum thread</a> (Quick Submit template, Post #2) — 30 seconds — and it joins the data on the next pull.</p>
     </div>
   </div>
 

@@ -1,5 +1,15 @@
 """``index.html`` — the homepage.
 
+P2 Enh 5: the homepage LEADS with the site's core question — "What
+should I run, on what I have, for what I need?" (the question the submit
+page and the forum's Post 1 already carry) — and answers the first-time
+visitor's obvious objection with a "Why not just the forum thread?"
+pitch (the thread is the source of truth; this site organizes it).
+"How It Works" runs in the visitor's order (Browse → Find your tier →
+Get recommendations → optionally Submit), and the "Fastest Setups" cards
+are deduped per unique setup with their differentiator (quant · backend)
+rendered.
+
 Hero, headline stats, the data-driven Community Highlights (trending models,
 popular backends, fastest setups), a "By the numbers" summary viz (P4-1:
 VRAM distribution + backend usage, inline SVG), How It Works, and Related
@@ -65,14 +75,23 @@ def render(subs: list[dict], schema: dict, stats: dict,
         f'\n  <div class="stats-row">\n{chr(10).join(backend_items)}\n  </div>'
         if backend_items else "")
 
-    # Fastest Setups: top 3 submissions by decode speed.
+    # --- Fastest Setups: top 3 submissions by decode speed.
+    # P2 Enh 5: fastest_setups dedupes per unique setup (the two
+    # identical cards — same model/rig/author at 240 and 221 t/s — were
+    # the audit's target; the differentiator lived in an unrendered
+    # field) and returns the quant + backend too, so every card carries
+    # its own differentiator.
     fast_cards = []
-    for username, model, speed, hardware in utils.fastest_setups(subs, n=3):
+    for username, model, speed, hardware, quant, backend in \
+            utils.fastest_setups(subs, schema, n=3):
+        diff_bits = " · ".join(filter(None, (
+            utils.html_escape(quant), utils.html_escape(backend))))
         fast_cards.append(f'''
     <div class="card">
       <h3>{utils.icon("⚡")} {speed:g} t/s</h3>
       <p>{utils.html_escape(utils.short_model(model))}</p>
       <p class="mono">{utils.html_escape(utils.clean_value(hardware))}</p>
+      {f'<p>{diff_bits}</p>' if diff_bits else ''}
       <p>by <strong>{utils.html_escape(username)}</strong> · <a href="matrix.html">See in the matrix →</a></p>
     </div>''')
     fast_html = (
@@ -109,21 +128,29 @@ def render(subs: list[dict], schema: dict, stats: dict,
     </div>
   </section>'''
 
-    # --- How It Works (kept as-is) ---
+    # --- How It Works (P2 Enh 5: reordered for a first-time VISITOR —
+    # the old Submit → Parse → Browse order was backwards: it asked a
+    # newcomer to contribute before the site had answered their
+    # question. New order: Browse → Find your tier → Get recommendations
+    # → (optionally) Submit your own.)
     how_html = '''
   <h2 class="section-title">''' + utils.icon("🔄") + ''' How It Works</h2>
   <div class="card-grid">
     <div class="card">
-      <h3>1. ''' + utils.icon("📝") + ''' Submit</h3>
-      <p>Head to the <a href="''' + utils.FORUM_THREAD + '''">forum thread</a> and use the Quick Submit template in Post #2. 30 seconds: tier, hardware, model, speed.</p>
+      <h3>1. ''' + utils.icon("📊") + ''' Browse</h3>
+      <p>Filter the <a href="matrix.html">Matrix</a> by your hardware. See exactly what the community runs, at what speed, in what context — real setups, not blog posts.</p>
     </div>
     <div class="card">
-      <h3>2. ''' + utils.icon("⚙️") + ''' We Parse</h3>
-      <p>The pipeline pulls the thread, parses every submission, and organizes it by VRAM tier, hardware vendor, backend, and model.</p>
+      <h3>2. ''' + utils.icon("🧭") + ''' Find your tier</h3>
+      <p>Know your VRAM class? The <a href="recommend/">wizard</a> maps your GPU (or your Mac's unified memory) to a tier in a few taps.</p>
     </div>
     <div class="card">
-      <h3>3. ''' + utils.icon("📊") + ''' You Browse</h3>
-      <p>Filter the matrix by your hardware. See exactly what the community runs, at what speed, in what context.</p>
+      <h3>3. ''' + utils.icon("🎯") + ''' Get recommendations</h3>
+      <p>Ranked by community verdicts, not vendor marketing — every card is a real submission with a plain-English "why this matched" and copy-paste launch commands.</p>
+    </div>
+    <div class="card">
+      <h3>4. ''' + utils.icon("📝") + ''' Submit yours (optional)</h3>
+      <p>Already running something that fits? Post it in the <a href="''' + utils.FORUM_THREAD + '''">forum thread</a> (Quick Submit template, Post #2) — 30 seconds — and it joins the data on the next pull.</p>
     </div>
   </div>'''
 
@@ -179,10 +206,29 @@ def render(subs: list[dict], schema: dict, stats: dict,
     </div>
   </section>'''
 
+    # --- The "why not just the thread" pitch (P2 Enh 5) ---
+    # The forum thread is the source of truth; this site organizes it.
+    # The guide count is DATA (len(guides_menu) — the nav dropdown's own
+    # list), never a stale hardcoded number.
+    why_html = f'''
+  <section aria-labelledby="why-thread-title">
+    <h2 class="section-title" id="why-thread-title">{utils.icon("💬")} Why not just the forum thread?</h2>
+    <div class="card">
+      <p><strong>The forum thread is the source of truth. This site organizes it.</strong> Every submission stays one click from its post — the site is the index, not a replacement:</p>
+      <ul>
+        <li>Filter by YOUR hardware (not someone else's blog post)</li>
+        <li>Compare side-by-side with tradeoff analysis</li>
+        <li>Get recommendations ranked by community verdicts, not vendor marketing</li>
+        <li>Copy-paste launch commands (not "figure it out yourself")</li>
+        <li>{len(guides_menu or [])} educational guides anchored to real submissions</li>
+      </ul>
+    </div>
+  </section>'''
+
     body = f'''
   <section class="hero">
-    <h1>The <span>Local AI Stack</span></h1>
-    <p class="tagline">Your community-driven guide to running AI models on your own hardware</p>
+    <h1>What should I run, on what I have, for what I need?</h1>
+    <p class="tagline">Community-sourced answers for local LLM hardware. Not a benchmark site. Not a buy-recommender. Real setups, real performance, real tradeoffs.</p>
     <div class="actions">
       <a href="recommend/" class="btn-large btn-large-primary">{utils.icon("🎯")} Find My Model</a>
       <a href="matrix.html" class="btn-large btn-large-secondary">Browse the Matrix →</a>
@@ -190,6 +236,7 @@ def render(subs: list[dict], schema: dict, stats: dict,
     </div>
   </section>
 
+{why_html}
 {stats_html}
 {teaser_html}
 {highlights_html}
@@ -198,6 +245,8 @@ def render(subs: list[dict], schema: dict, stats: dict,
 {related_html}'''
 
     title = "The Local AI Stack — What Should You Run?"
-    desc = ("Your community-driven guide to running AI models on your own hardware. "
-            "Browse the matrix, explore guides, and see what the community is running.")
+    desc = ("Community-sourced answers for local LLM hardware: what "
+            "should you run, on what you have, for what you need? Real "
+            "setups, real performance, real tradeoffs — not a benchmark "
+            "site, not a buy-recommender.")
     return page_shell(title, desc, body, guides_menu=guides_menu)

@@ -1441,14 +1441,41 @@ def popular_backends(subs: list[dict], schema: dict, n: int = 3) -> list[tuple[s
     return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0].lower()))[:n]
 
 
-def fastest_setups(subs: list[dict], n: int = 3) -> list[tuple[str, str, float, Any]]:
-    """Top-n submissions by decode speed: [(username, model, speed, hardware)]."""
+def fastest_setups(subs: list[dict], schema: dict,
+                   n: int = 3) -> list[tuple[str, str, float, Any, str, str]]:
+    """Top-n submissions by decode speed, DEDUPED per unique setup:
+    ``[(username, model, speed, hardware, quant, backend)]``.
+
+    P2 Enh 5: the homepage's two "Fastest Setups" cards used to be the
+    same rig/model/author at 240 and 221 t/s — the differentiator (a
+    DSpark draft variant) lived in an unrendered field, so the cards
+    looked like duplicates. Dedup key: (username, model key, hardware
+    description) — the model key is :func:`tools.site.curation.model_key`
+    (lazy import: curation imports THIS module, so a top-level import
+    would cycle — the same arrangement ``guides_for`` uses). The fastest
+    variant of each unique setup leads; the card renders quant + backend
+    (the returned extras) so the remaining cards are self-explanatory.
+    Submissions without a parseable speed are skipped, as before."""
+    from .curation import model_key  # lazy: curation imports utils
+
     rows = []
     for s in subs:
         sp = parse_speed(perf(s).get("decode_tps"))
         if sp is None:
             continue
         rows.append((sp, s["source"]["username"], model_name(s),
-                     hw(s).get("description")))
+                     hw(s).get("description"),
+                     clean_value(s.get("quant") or s.get("weight_precision")),
+                     normalize_backend(s.get("backend", ""), schema)))
     rows.sort(key=lambda r: -r[0])
-    return [(u, m, sp, h) for sp, u, m, h in rows[:n]]
+    seen: set[tuple] = set()
+    out = []
+    for sp, u, m, h, q, b in rows:
+        key = (u, model_key(m), clean_value(h))
+        if key in seen:
+            continue  # a slower variant of an already-listed setup
+        seen.add(key)
+        out.append((u, m, sp, h, q, b))
+        if len(out) >= n:
+            break
+    return out
