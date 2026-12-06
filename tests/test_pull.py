@@ -360,6 +360,46 @@ class TestWipeGuard(_PullTestBase):
         self.assertEqual(code, 0)
         self.assertIn("✓ main", out)
 
+    def test_wipe_guard_allows_tail_intact_deletion(self):
+        """P3-19 (audit B15): a >50% shrink whose TAIL survives is a
+        deletion event on older content — saved with a warning, not
+        refused. The prefix-window fetches above collapse the tail (the
+        loss signature); this one keeps it."""
+        self.raw.mkdir(parents=True, exist_ok=True)
+        mirror = {"post_stream": {"posts": _window_posts(1, 100)}}
+        (self.raw / "main_latest.json").write_text(json.dumps(mirror))
+
+        def fetch(url):
+            if "/t/1" in url:
+                # Posts 81..100 — 20 posts (<50 of 100) but the tail (100)
+                # is intact: the older 80 were deleted, not truncated.
+                return {"post_stream": {"posts": _window_posts(81, 20)}}
+            return _category_payload()
+
+        code, out = self._run(self.pull, fetch)
+        self.assertEqual(code, 0, out)
+        self.assertIn("tail is intact", out)
+        saved = json.loads((self.raw / "main_latest.json").read_text())
+        self.assertEqual(len(saved["post_stream"]["posts"]), 20)
+
+    def test_wipe_guard_refuses_tail_collapse_names_the_signal(self):
+        """The refusal message names the tail signal (the secondary
+        fingerprint) — the prefix window 1..10 of a 100-post thread."""
+        self.raw.mkdir(parents=True, exist_ok=True)
+        mirror = {"post_stream": {"posts": _window_posts(1, 100)}}
+        (self.raw / "main_latest.json").write_text(json.dumps(mirror))
+
+        def fetch(url):
+            if "/t/1" in url:
+                return {"post_stream": {"posts": _window_posts(1, 10)}}
+            return _category_payload()
+
+        code, out = self._run(self.pull, fetch)
+        self.assertEqual(code, 1)
+        self.assertIn("tail collapsed", out)
+        saved = json.loads((self.raw / "main_latest.json").read_text())
+        self.assertEqual(len(saved["post_stream"]["posts"]), 100)
+
     def test_wipe_guard_does_not_fire_on_increases(self):
         """Normal growth (more posts) always passes."""
         self.raw.mkdir(parents=True, exist_ok=True)

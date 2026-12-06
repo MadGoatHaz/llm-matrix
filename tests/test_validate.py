@@ -514,6 +514,46 @@ class TestWipeGuardChecks(unittest.TestCase):
         results = self.mod.check_submission_drop([make_sub()], {})
         self.assertEqual(results[0]["status"], "pass")
 
+    # --- P3-19 (audit B15): the tail is the secondary content signal --------
+    def test_legitimate_deletion_with_intact_tail_warns(self):
+        # A moderation sweep of OLDER submissions: the count collapses but
+        # the dataset tail (the newest post_number) survives. That is a
+        # deletion event, not a loss — a warning, and the baseline
+        # re-stamps on the clean pass (the old deadlock: a legitimate >50%
+        # shrink blocked every future run).
+        subs = [make_sub(id=f"post_{66 + i}_u_0",
+                         source={"post_number": 66 + i, "post_id": 300 + i,
+                                 "username": "u", "submitted_at": ""})
+                for i in range(10)]  # posts 66..75, tail 75
+        results = self.mod.check_submission_drop(
+            subs, {"previous_count": 26, "previous_max_post": 75})
+        self.assertEqual(results[0]["status"], "warn")
+        self.assertIn("tail is intact", results[0]["detail"])
+        self.assertIn("#75", results[0]["detail"])
+
+    def test_tail_collapse_still_fails(self):
+        # The loss-event signature: the count collapses AND the recent
+        # submissions vanished (a prefix window — partial fetch, parser
+        # regression). Hard fail.
+        subs = [make_sub(id=f"post_{i}_u_0",
+                         source={"post_number": i, "post_id": 300 + i,
+                                 "username": "u", "submitted_at": ""})
+                for i in range(1, 11)]  # posts 1..10, tail 10 < 75
+        results = self.mod.check_submission_drop(
+            subs, {"previous_count": 26, "previous_max_post": 75})
+        self.assertEqual(results[0]["status"], "fail")
+        self.assertIn("tail collapsed", results[0]["detail"])
+        self.assertIn("re-baseline", results[0]["detail"])
+
+    def test_legacy_baseline_without_tail_stays_conservative(self):
+        # A pre-B15 baseline (no previous_max_post) has no secondary
+        # signal — the count-only verdict stands (fail), with the manual
+        # re-baseline path named.
+        results = self.mod.check_submission_drop(
+            [make_sub()], {"previous_count": 26})
+        self.assertEqual(results[0]["status"], "fail")
+        self.assertIn("re-baseline", results[0]["detail"])
+
     # --- end-to-end through validate() ---------------------------------------
     def test_empty_dataset_fails_end_to_end(self):
         tmp = make_workspace([], {})

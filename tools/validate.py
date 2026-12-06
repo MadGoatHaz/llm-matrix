@@ -233,6 +233,18 @@ def check_submission_drop(subs, last_seen):
     (moderation sweep, partial fetch, parser regression) — hard fail, even
     when the surviving rows are individually well-formed. A missing baseline
     (first run, pre-A1 state file) skips the comparison.
+
+    P3-19 (audit B15 / BUG-14): the count alone cannot tell a loss event
+    from a legitimate deletion — the secondary signal is the dataset's
+    TAIL (the highest ``source.post_number``, baseline
+    ``previous_max_post`` vs now). A partial fetch / parser regression
+    loses the RECENT submissions (the tail collapses) -> hard fail. A
+    moderation sweep of OLDER submissions keeps the tail -> WARNING (the
+    baseline re-stamps on the clean pass — which also resolves the old
+    deadlock where a legitimate >50% shrink blocked every future run).
+    A genuine thread reset is a human decision: re-baseline
+    ``previous_count`` / ``previous_max_post`` in ``data/last_seen.json``
+    (documented in ``work/docs/manual-pull.md``).
     """
     prev = last_seen.get("previous_count") if isinstance(last_seen, dict) else None
     if not isinstance(prev, int) or prev <= 0:
@@ -240,9 +252,28 @@ def check_submission_drop(subs, last_seen):
                        "no previous baseline to compare (first run)")]
     cur = len(subs)
     if cur < prev / 2:
+        prev_max = last_seen.get("previous_max_post")
+        cur_max = max(
+            ((s.get("source") or {}).get("post_number") or 0 for s in subs),
+            default=0)
+        if isinstance(prev_max, int) and prev_max > 0 and cur_max >= prev_max:
+            return [_check("submission-drop", "warn",
+                           f"count dropped {prev} -> {cur} but the dataset "
+                           f"tail is intact (post #{cur_max}) — an "
+                           f"older-content deletion event, not a loss; the "
+                           f"baseline re-stamps on this clean pass")]
+        tail_note = ""
+        if isinstance(prev_max, int) and prev_max > 0:
+            tail_note = (f" and the dataset tail collapsed (post #{cur_max} "
+                         f"vs baseline #{prev_max})")
+        else:
+            tail_note = (" (no tail baseline yet — a legitimate shrink "
+                         "needs the manual re-baseline below)")
         return [_check("submission-drop", "fail",
-                       f"Submission count dropped from {prev} to {cur} — "
-                       f"possible data loss")]
+                       f"Submission count dropped from {prev} to {cur}{tail_note}"
+                       f" — possible data loss. A genuine thread reset needs "
+                       f"a manual re-baseline of data/last_seen.json "
+                       f"(see work/docs/manual-pull.md).")]
     return [_check("submission-drop", "pass",
                    f"{cur} submissions vs previous baseline {prev}")]
 
@@ -624,6 +655,13 @@ def _stamp_previous_count(data_dir=DATA_DIR):
         last_seen = load_json(last_seen_path)
         subs = load_json(Path(data_dir) / "submissions.json").get("submissions", [])
         last_seen["previous_count"] = len(subs)
+        # P3-19 (audit B15): the tail (highest source.post_number) is the
+        # drop guard's secondary content signal — stamped alongside the
+        # count so a legitimate older-content deletion (tail intact) is a
+        # warning, not a hard fail.
+        last_seen["previous_max_post"] = max(
+            ((s.get("source") or {}).get("post_number") or 0 for s in subs),
+            default=0)
         with open(last_seen_path, "w", encoding="utf-8") as f:
             json.dump(last_seen, f, indent=2)
     except (ValueError, OSError) as e:

@@ -42,11 +42,31 @@ class WipeGuardError(RuntimeError):
 
     Raised by :func:`save_thread` when the on-disk thread mirror already has
     a non-empty ``post_stream`` and the new fetch carries 0 posts (or fewer
-    than half the previous count) — the signature of a deleted/moderated
-    thread, an API change returning empty, or a partial network response.
-    The mirror is left untouched and the process must exit non-zero so the
+    than half the previous count AND the thread's tail — its highest
+    post_number — collapsed). P3-19 (audit B15): the count alone cannot
+    distinguish a truncation/wipe (the RECENT posts vanish — a partial
+    response, a deleted thread) from a legitimate moderation sweep of
+    OLDER content (the tail survives); the tail is the secondary content
+    signal. A tail-intact shrink is saved with a warning. The mirror is
+    left untouched on refusal and the process must exit non-zero so the
     pipeline stops instead of pushing an empty site to production.
+
+    Documented baseline reset: a genuine thread reset (forum migration,
+    intentional archive) needs a human decision — update
+    ``data/last_seen.json``'s ``previous_count`` / ``previous_max_post``
+    (and re-mirror the thread) to re-baseline the guards. See
+    ``work/docs/manual-pull.md``.
     """
+
+
+def _max_post_number(posts):
+    """The thread's tail: the highest post_number in a post list (0 if none).
+
+    P3-19 (audit B15): the wipe guard's secondary content fingerprint — a
+    truncated or wiped fetch loses the recent posts (the tail collapses);
+    a deletion event on older content keeps the tail.
+    """
+    return max((p.get("post_number") or 0 for p in posts), default=0)
 
 
 #: Backfill window cap (audit Enhancement F): each deep-link page carries a
@@ -305,28 +325,54 @@ def save_thread(thread, data):
 
     A1 wipe guard: if the mirror already exists with a non-empty
     ``post_stream`` and the new fetch carries 0 posts (or fewer than half
-    the previous count), the write is REFUSED and a :class:`WipeGuardError`
-    is raised. A deleted/moderated thread, an API change, or a partial
-    network response must never silently erase the dataset.
+    the previous count AND the thread tail — its highest post_number —
+    collapsed), the write is REFUSED and a :class:`WipeGuardError` is
+    raised. P3-19 (audit B15): the tail is the secondary content signal —
+    a truncation/wipe loses the recent posts, a legitimate deletion event
+    on older content keeps the tail (saved with a warning). A
+    deleted/moderated thread, an API change, or a partial network response
+    must never silently erase the dataset.
 
     Returns (path, label, count, size_bytes).
     """
     tid = thread["id"]
     out_path = RAW_DIR / f"{tid}_latest.json"
-    new_count = len(data.get("post_stream", {}).get("posts", []))
+    new_posts = data.get("post_stream", {}).get("posts", [])
+    new_count = len(new_posts)
     if out_path.exists():
         try:
             existing = load_json(out_path)
         except (ValueError, OSError):
             existing = {}
-        prev_count = len(existing.get("post_stream", {}).get("posts", []))
+        prev_posts = existing.get("post_stream", {}).get("posts", [])
+        prev_count = len(prev_posts)
         if prev_count > 0 and new_count < prev_count / 2:
-            print(f"\u26a0 Refusing to overwrite {tid} — new fetch has "
-                  f"{new_count} posts vs {prev_count} previously. This looks "
-                  f"like a data loss event. Not saving.")
-            raise WipeGuardError(
-                f"{tid}: new fetch has {new_count} posts vs {prev_count} "
-                f"previously (wipe guard) — {out_path.name} left untouched")
+            # P3-19 (audit B15 / BUG-14): the count alone cannot tell a
+            # truncation from a deletion event — the content fingerprint
+            # is the thread's TAIL (its highest post_number). A partial
+            # response or a wiped thread loses the RECENT posts (the tail
+            # collapses: a prefix window like posts 1..10 of a 100-post
+            # thread); a legitimate moderation sweep of OLDER content
+            # keeps the tail (posts 81..100 survive). Tail intact -> save
+            # with a warning; tail collapsed -> refuse, as before.
+            prev_tail = _max_post_number(prev_posts)
+            new_tail = _max_post_number(new_posts)
+            if prev_tail > 0 and new_tail >= prev_tail:
+                print(f"\u26a0 {tid}: fetch shrank ({new_count} vs "
+                      f"{prev_count} posts) but the thread tail is intact "
+                      f"(post #{new_tail}) — an older-content deletion "
+                      f"event, saving with warning.")
+            else:
+                print(f"\u26a0 Refusing to overwrite {tid} — new fetch has "
+                      f"{new_count} posts vs {prev_count} previously and the "
+                      f"thread tail collapsed (post #{new_tail} vs "
+                      f"#{prev_tail}). This looks like a data loss event. "
+                      f"Not saving.")
+                raise WipeGuardError(
+                    f"{tid}: new fetch has {new_count} posts vs {prev_count} "
+                    f"previously and the tail collapsed (post #{new_tail} vs "
+                    f"#{prev_tail}) (wipe guard) — {out_path.name} left "
+                    f"untouched")
     for post in data.get("post_stream", {}).get("posts", []):
         cooked = post.get("cooked")
         if cooked:
