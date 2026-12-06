@@ -628,7 +628,12 @@ function initFilters() {
             const raw = el.dataset[dsName] || '';
             if (numeric) {
                 const v = parseFloat(raw);
-                // Unknown values sort last (ascending) / first (descending).
+                // P3-19 (audit B20): unknown values sort LAST in BOTH
+                // directions — the -Infinity sentinel for descending is
+                // flipped back by the `* dir` multiplication below, so
+                // unknowns end at the end again (pinned by test_js_main
+                // MN5; the old comment claimed "first (descending)", which
+                // was never the actual behavior).
                 return isNaN(v) ? (dir === 1 ? Infinity : -Infinity) : v;
             }
             return raw === '' ? (dir === 1 ? '99999999' : '00000000') : raw;
@@ -1204,10 +1209,18 @@ function initDetailPanel() {
     });
 
     // Deep link: matrix.html#<row-id> (e.g. from a Recommend card) opens
-    // that row's panel on load.
+    // that row's panel on load. P3-19 (audit B20): a malformed percent
+    // escape in the hash makes decodeURIComponent THROW (URIError) — the
+    // whole init would die on a hand-typed URL; the raw hash is the
+    // fallback (an unknown id simply opens nothing, as before).
     const m = window.location.hash.match(/^#(.+)$/);
     if (m) {
-        const id = decodeURIComponent(m[1]);
+        let id;
+        try {
+            id = decodeURIComponent(m[1]);
+        } catch (err) {
+            id = m[1];
+        }
         if (byId[id]) open(id);
     }
 }

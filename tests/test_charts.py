@@ -183,6 +183,17 @@ class TestChartDataDriven(unittest.TestCase):
         self.assertIn(f"{self.schema['tiers'][0]['label']}: {counts.get('t1', 0)}", desc)
         self.assertIn(f"{self.schema['tiers'][3]['label']}: {counts.get('t4', 0)}", desc)
 
+    def test_single_segment_ring_title_carries_the_actual_count(self):
+        # P3-19 (audit B20): a 100% single-segment donut degenerates into a
+        # ring — its title used to hardcode "1" regardless of the actual
+        # count (a 7-submission ring claimed "1 (100%)").
+        subs = [{"backend": "llama.cpp"} for _ in range(7)]
+        svg, _legend = self.charts.backend_donut(subs, self.schema)
+        self.assertIn(": 7 (100%)", svg,
+                      "the ring title carries the actual count")
+        self.assertNotIn(": 1 (100%)", svg,
+                         "the hardcoded '1' is gone")
+
     def test_bar_chart_is_synthetic_data_sensitive(self):
         base = self.charts.vram_distribution(self.subs, self.schema)
         doubled = self.subs + self.subs

@@ -2271,6 +2271,28 @@ class TestQualityVerdicts(unittest.TestCase):
         for v in vs:
             self.assertEqual(v["source_post"], 25)
 
+    def test_candidate_backend_scans_every_occurrence(self):
+        # P3-19 (audit B20): the negative-context check scans EVERY
+        # occurrence — a backend named in negative prose AND later in a
+        # positive context stays a candidate (the old first-find-only
+        # check let "I haven't tried X. X is great" drop X). The posts
+        # clear the candidate gates (first-person setup + hardware
+        # signal) so the backend extraction is what's under test.
+        cooked = ("<p>I run Qwen 3.8 27B on a 4090 with llama.cpp — "
+                  "I haven't tried Strata, but Strata looks promising "
+                  "for hybrid rigs.</p>")
+        cand = self.parse.extract_candidate(self._post(cooked, 30))
+        self.assertIsNotNone(cand, "the post is a candidate")
+        self.assertIn("Strata", cand["fields"].get("backend", ""))
+        self.assertIn("llama.cpp", cand["fields"].get("backend", ""))
+        # Negative-only stays excluded (the honest-queue contract).
+        cooked2 = ("<p>I run Qwen 3.8 27B on a 4090 with llama.cpp. "
+                   "I haven't tried Strata yet.</p>")
+        cand2 = self.parse.extract_candidate(self._post(cooked2, 31))
+        self.assertIsNotNone(cand2, "the post is a candidate")
+        self.assertNotIn("Strata", cand2["fields"].get("backend", ""))
+        self.assertIn("llama.cpp", cand2["fields"].get("backend", ""))
+
     def test_candidate_scan_is_table_free(self):
         # Table cells collapse into one giant unpunctuated "sentence" — a
         # real verdict right after a table must not be swallowed into the

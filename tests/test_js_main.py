@@ -911,6 +911,21 @@ console.log('\n== MN9: empty state + reset ==');
 }
 
 console.log('\nFAILURES: ' + failures);
+console.log('\n== MN10: a malformed deep-link hash does not kill init (B20) ==');
+{
+  // decodeURIComponent on a truncated escape throws URIError — before the
+  // fix the whole DOMContentLoaded handler died on a hand-typed URL. The
+  // raw hash is the fallback now (an unknown id opens nothing, as before);
+  // a valid hash still opens its row.
+  const b = boot({ hash: '#%E0%A4%A' });
+  check(!b.panel.classList.contains('open'),
+    'a malformed hash opens nothing — and init survives');
+  const realId = b.island.submissions[0].id;
+  const b2 = boot({ hash: '#' + realId });
+  check(b2.panel.classList.contains('open'),
+    'a valid hash still opens its row (the fix is a fallback, not a removal)');
+}
+
 process.exit(failures ? 1 : 0);
 """
 
@@ -939,7 +954,7 @@ class TestMainJS(unittest.TestCase):
             proc.returncode, 0,
             "main harness failed:\n" + proc.stdout + proc.stderr)
         for marker in ("MN1:", "MN2:", "MN3:", "MN4:", "MN5:", "MN6:",
-                       "MN7:", "MN8:", "MN9:"):
+                       "MN7:", "MN8:", "MN9:", "MN10:"):
             self.assertIn(marker, proc.stdout,
                           f"section {marker} never ran")
 

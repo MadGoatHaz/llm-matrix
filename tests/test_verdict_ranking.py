@@ -162,7 +162,7 @@ function mk(id, modelName, quant, verdict, opts) {
   opts = opts || {};
   const post = opts.post != null ? opts.post : 1;
   const s = {
-    id, tier: 't4',
+    id, tier: opts.tier || 't4',
     hardware: { vendor: 'NVIDIA', description: '1x RTX 5090 32GB' },
     backend: 'llama.cpp',
     model: { name: modelName, url: '' },
@@ -433,6 +433,28 @@ console.log('\n== S7: the alignment survives a re-render (P3-19 / B9) ==');
     'the suffix never accumulates');
 }
 
+console.log('\n== S8: a null-tier submission never says "Fits in null" (B20) ==');
+{
+  // The gate is the honest ESTIMATE — a tier-null submission with an
+  // estimable figure CAN appear in results (the tier normalisation and
+  // the estimate read different inputs). Its tier label is missing: the
+  // why-line phrase is skipped and the badge is not rendered empty.
+  const cfg = island([
+    mk('s_null', 'GhostRig-70B', '', null, { post: 80, tier: null }),
+    mk('s_norm', 'NormalRig-27B', 'Q4_K_M', null, { post: 81 })
+  ]);
+  const html = runEngine(cfg, 't4', 'balanced');
+  check(html.indexOf('Fits in null') === -1 &&
+        html.indexOf('In your null') === -1,
+    'the null-tier why-line is skipped, never "Fits in null"');
+  check(html.indexOf('badge-amber"></span>') === -1,
+    'no empty amber badge for a label-less tier');
+  check(html.indexOf('data-launch-sub="s_null"') !== -1,
+    'the null-tier submission still renders (the gate is the estimate)');
+  check(html.indexOf('data-launch-sub="s_norm"') !== -1,
+    'the normal submission still renders with its tier badge');
+}
+
 process.exit(failures ? 1 : 0);
 """
 
@@ -531,7 +553,7 @@ class TestVerdictRankingJS(unittest.TestCase):
             proc.returncode, 0,
             "verdict-ranking harness failed:\n" + proc.stdout + proc.stderr)
         # Every scenario ran (the harness prints one header per scenario).
-        for marker in ("S1:", "S2:", "S3:", "S4:", "S5:", "S6:", "S7:"):
+        for marker in ("S1:", "S2:", "S3:", "S4:", "S5:", "S6:", "S7:", "S8:"):
             self.assertIn(marker, proc.stdout,
                           f"scenario {marker} never ran")
 

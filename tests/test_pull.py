@@ -188,6 +188,17 @@ class TestPullHelperFunctions(unittest.TestCase):
     def setUp(self):
         self.pull = load_tool("tools/pull.py")
 
+    def test_parse_count_grep_matches_the_parser_output(self):
+        # P3-19 (audit B20): pull.sh reports the parsed submission count —
+        # its grep must match what parse.py actually prints ("auto
+        # submissions"). The old 'real submissions' pattern never matched,
+        # so the step silently reported nothing.
+        from tests.util import ROOT
+        pull_sh = (ROOT / "pull.sh").read_text(encoding="utf-8")
+        parse_src = (ROOT / "tools" / "parse.py").read_text(encoding="utf-8")
+        self.assertIn("Parsed [0-9]+ auto submissions", pull_sh)
+        self.assertIn("auto submissions from", parse_src)
+
     # --- topic_id_from_url --------------------------------------------------
 
     def test_topic_id_from_standard_url(self):

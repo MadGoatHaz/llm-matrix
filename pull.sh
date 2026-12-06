@@ -176,7 +176,10 @@ step "STEP 4: Parse (submissions + secondary threads)"
 
 parse_output="$("$PY" tools/parse.py)"
 echo "$parse_output"
-subs_line="$(echo "$parse_output" | grep -E 'Parsed [0-9]+ real submissions' | head -1 || true)"
+# P3-19 (audit B20): parse.py reports "auto submissions" — the grep used
+# to look for "real submissions", a string the parser never printed, so
+# the step never reported the parsed count.
+subs_line="$(echo "$parse_output" | grep -E 'Parsed [0-9]+ auto submissions' | head -1 || true)"
 [ -n "$subs_line" ] && ok "$subs_line"
 
 info "Parsing secondary threads (benchmarks / hardware / category) ..."

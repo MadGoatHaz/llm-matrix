@@ -697,11 +697,15 @@
       // ranked where it is ("Community-rated: ... (#28)" / "Negative
       // verdict: ... (#12)" / "Community-measured: 92/100 (#75)").
       if (s.verdictQ) parts.push(s.verdictQ.explain);
+      // P3-19 (audit B20): an un-normalizable tier (null) has no label —
+      // the phrase is skipped rather than publishing "Fits in null".
       var label = tierLabel[s.tier] || s.tier;
-      // A3: "In your VRAM class" — the tier is a range, not a guarantee
-      // (the card may need tuning to fit the user's exact GPU).
-      if (s.tier === sel.tier) parts.push('In your ' + label + ' VRAM class');
-      else parts.push('Fits in ' + label + ' — less VRAM than you have');
+      if (label) {
+        // A3: "In your VRAM class" — the tier is a range, not a guarantee
+        // (the card may need tuning to fit the user's exact GPU).
+        if (s.tier === sel.tier) parts.push('In your ' + label + ' VRAM class');
+        else parts.push('Fits in ' + label + ' — less VRAM than you have');
+      }
       // P1 FIX 1: t1's gate is band-scoped (its floor is uninformative), so
       // a rig above the practical small-card floor (8 GB) may not fit the
       // smaller end of the band — disclose its estimated VRAM so the user
@@ -851,7 +855,10 @@
       if (s.speed) badges.push('<span class="badge badge-blue">' + s.speed + ' t/s</span>');
       if (s.context) badges.push('<span class="badge badge-cyan">' + s.context.toLocaleString() + ' ctx</span>');
       if (s.precision.key !== 'unknown') badges.push('<span class="badge badge-purple">' + esc(s.precision.key) + '</span>');
-      badges.push('<span class="badge badge-amber">' + esc(tierLabel[s.tier] || s.tier) + '</span>');
+      // P3-19 (audit B20): no label for an un-normalizable tier — skip the
+      // badge rather than rendering an empty amber pill.
+      var tierBadge = tierLabel[s.tier] || s.tier;
+      if (tierBadge) badges.push('<span class="badge badge-amber">' + esc(tierBadge) + '</span>');
 
       // Wave 3B K: the verdict quote — the community's own words on the
       // card, deep-linked to the forum post the verdict came from (the

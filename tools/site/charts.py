@@ -237,11 +237,13 @@ def backend_donut(subs: list[dict], schema: dict,
 
     if total and len(ordered) == 1:
         # A 100% segment degenerates a path (start == end): draw a ring.
+        # P3-19 (audit B20): the title carries the segment's ACTUAL count
+        # (it was hardcoded "1" — a 68-submission ring claimed "1").
         parts.append(
             f'        <circle class="seg-1" cx="{cx}" cy="{cy}" '
             f'r="{(r_out + r_in) / 2}" fill="none" '
             f'stroke-width="{r_out - r_in}">'
-            f'<title>{_esc(ordered[0][0])}: 1 (100%)</title></circle>'
+            f'<title>{_esc(ordered[0][0])}: {ordered[0][1]} (100%)</title></circle>'
         )
     else:
         angle = -90.0  # start at 12 o'clock, clockwise

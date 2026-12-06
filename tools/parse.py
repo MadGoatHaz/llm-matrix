@@ -917,9 +917,20 @@ def extract_candidate(post):
             continue
         # A backend named only in a negative / hypothetical context (e.g.
         # "I haven't tried Strata") is NOT high-confidence — skip it so the
-        # candidate queue stays honest (the raw text still shows the context).
-        ctx = low[max(0, low.find(b.lower()) - 14):low.find(b.lower())]
-        if re.search(r"haven'?t|have not|never|don'?t|didn'?t|not tried|not use|not run", ctx):
+        # candidate queue stays honest (the raw text still shows the
+        # context). P3-19 (audit B20): EVERY occurrence is checked — a
+        # backend that ALSO appears in a positive context is kept (the old
+        # first-find-only check let "I never tried X. X is great" drop X
+        # from the candidate queue).
+        b_low = b.lower()
+        neg_only = True
+        for occ in re.finditer(re.escape(b_low), low):
+            ctx = low[max(0, occ.start() - 14):occ.start()]
+            if not re.search(r"haven'?t|have not|never|don'?t|didn'?t|"
+                             r"not tried|not use|not run", ctx):
+                neg_only = False
+                break
+        if neg_only:
             continue
         backends.append(b)
     if backends:

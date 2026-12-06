@@ -280,7 +280,14 @@ class TestBenchmarksPage(unittest.TestCase):
         # Post 75's comparative verdicts quantify the table's own deltas.
         self.assertIn("+32% decode", text)
         self.assertIn("+22% decode over Basalt", text)
-        self.assertIn("rec-verdict--comparative", text)
+        # P3-19 (audit B19): the class is the curation KIND, not the raw
+        # polarity — post 75's verdicts are polarity-comparative but carry
+        # suite fractions ("165/180", "35/35", "3/4"), so their kind is
+        # QUANTIFIED. Every other surface (matrix, use-cases, recommend)
+        # already colors by kind; the benchmarks page now agrees, and a
+        # free polarity value can never emit an undefined CSS class.
+        self.assertIn("rec-verdict--quantified", text)
+        self.assertNotIn("rec-verdict--comparative", text)
 
     def test_post69_links_to_topic_root(self):
         # Post 69 has no parsed submission (hence no post_id in the

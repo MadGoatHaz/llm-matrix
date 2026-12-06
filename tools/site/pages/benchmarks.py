@@ -51,6 +51,7 @@ Honesty rules (the Wave 2A auditability ethos, carried through):
 
 from __future__ import annotations
 
+from .. import curation
 from .. import utils
 from ..template import page_shell
 
@@ -178,15 +179,6 @@ def _cell(value: object, unit: object = None) -> str:
     return v or "–"
 
 
-def _post_href(post_number: object, post_id: object = None) -> str:
-    """The forum deep link for a post of the main thread: the topic URL
-    plus the ``#post-<id>`` anchor when the id is known (the same pattern
-    the verdict quotes use), else the topic root."""
-    if post_id not in (None, ""):
-        return f"{utils.FORUM_THREAD}#post-{utils.html_escape(str(post_id))}"
-    return utils.FORUM_THREAD
-
-
 def _thread_post_link(post_number: object, post_id: object = None,
                       thread: str | None = None) -> str:
     """``post #N`` (hyperlinked when the thread URL is known)."""
@@ -242,14 +234,23 @@ def _metric_order(entries: list[dict]) -> list[tuple[str, str | None]]:
 
 
 def _verdict_blockquote(s: dict, base: str = "../") -> str:
-    """The community verdict quote for a submission (polarity-colored,
-    linked to its Matrix row + source post) — the same markup language as
-    the Matrix panel and the By-Use-Case page (.rec-verdict)."""
+    """The community verdict quote for a submission (KIND-colored, linked
+    to its Matrix row + source post) — the same markup language as the
+    Matrix panel and the By-Use-Case page (.rec-verdict).
+
+    P3-19 (audit B19): the class comes from ``curation.verdict_quality``'s
+    ``kind`` (quantified / positive / negative / comparative) — the same
+    signal every other surface colors by. The old raw-``polarity`` class
+    diverged on quantified verdicts (colored by their raw polarity instead
+    of ``quantified``) and could emit a class no surface defines (a free
+    ``polarity`` value like "mixed" has no CSS rule — ``kind`` never does).
+    """
     v = s.get("quality_verdict") or {}
     vq_text = str(v.get("text") or "")
     if not vq_text:
         return ""
-    polarity = v.get("polarity") or "comparative"
+    vq = curation.verdict_quality(s) or {}
+    kind = vq.get("kind") or "comparative"
     snippet = vq_text if len(vq_text) <= 220 else vq_text[:217].rstrip() + "…"
     src = s.get("source") or {}
     post = v.get("source_post")
@@ -264,7 +265,7 @@ def _verdict_blockquote(s: dict, base: str = "../") -> str:
     elif post not in (None, ""):
         cite += f', post #{utils.html_escape(str(post))}'
     return (f'<blockquote class="rec-verdict rec-verdict--'
-            f'{utils.html_escape(polarity)}">'
+            f'{utils.html_escape(kind)}">'
             f'&ldquo;{utils.html_escape(snippet)}&rdquo;'
             f'<cite>— {cite}</cite></blockquote>')
 
