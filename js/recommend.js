@@ -632,10 +632,25 @@
     // "if both are in results" condition). Simplification (documented):
     // the direction comes from the FIRST quality-comparison phrase while
     // the name match scans the whole verdict text.
+    //
+    // P3-19 (audit B9): the pass mutates the SHARED verdictQ object (the
+    // explain suffix + the relative flag). A re-render used to skip the
+    // pass on the stale flag while scorePool rebuilt qualityScore from the
+    // base band — the alignment silently vanished from the ranking while
+    // the stale "— same quality as X" suffix stayed on the card. The
+    // mutation is now reset before each pass (the base explain is saved
+    // once, at the first alignment), so every render aligns from the same
+    // state — same selection in, same ranking out.
     function alignComparativeVerdicts(entries) {
       entries.forEach(function (e) {
         var vq = e.sub.verdictQ;
-        if (!vq || vq.kind !== 'comparative' || vq.relative) return;
+        if (!vq || !vq.relative) return;
+        vq.explain = vq.baseExplain;
+        vq.relative = false;
+      });
+      entries.forEach(function (e) {
+        var vq = e.sub.verdictQ;
+        if (!vq || vq.kind !== 'comparative') return;
         var dir = _comparativeDirection(String(vq.text || '').toLowerCase());
         if (dir === null) return;
         var normText = String(vq.text || '').toLowerCase()
@@ -655,6 +670,7 @@
         if (dir === 0) e.qualityScore = ref;
         else if (dir > 0) e.qualityScore = Math.min(100, ref + 10);
         else e.qualityScore = Math.max(0, ref - 10);
+        if (vq.baseExplain === undefined) vq.baseExplain = vq.explain;
         vq.relative = true;
         vq.explain += dir === 0
           ? ' — same quality as ' + refName + ' in these results'

@@ -20,7 +20,9 @@ Two layers:
      "3/4") normalizes to 0-100 (mean 92) and is used directly;
   4. a COMPARATIVE verdict aligns to the compared model's in-pool score
      when that model is in the results ("same quality as X"), and keeps
-     its band score when it is not;
+     its band score when it is not — and the alignment survives a
+     re-render from the same parsed island (P3-19 / B9: the mutation is
+     reset per render, never skipped on a stale flag);
   5. UNJUDGED setups keep the B1 size×quant heuristic order untouched
      (120B FP8 > 27B Q4_K_M > 35B-A3B I-Nano > 7B Q2);
   6. a FRESH positive verdict outranks an older one at equal intensity
@@ -189,6 +191,48 @@ function orderOf(html, ids) {
   return ids.map(id => html.indexOf('data-launch-sub="' + id + '"'));
 }
 
+// The B9 re-render scenario: the SAME sandbox + SAME parsed island,
+// rendered twice (a selection change re-renders via the captured change
+// listener — recommend.js wires `change -> render`). The first render's
+// verdictQ mutations (the comparative alignment) persist in the shared
+// objects; a correct engine produces the SAME ranking on the second.
+function runEngineTwice(commandsConfig, tierValue, priority) {
+  let resultsHtml = '';
+  const listeners = {};
+  const makeSelect = (value) => ({
+    value: value,
+    addEventListener: (t, fn) => { (listeners[t] = listeners[t] || []).push(fn); }
+  });
+  const elements = {
+    'recommend-config': { textContent: recCfg },
+    'commands-config': { textContent: commandsConfig },
+    'rec-tier': makeSelect(tierValue),
+    'rec-usecase': makeSelect(''),
+    'rec-vendor': makeSelect(''),
+    'rec-priority': makeSelect(priority),
+    'rec-results': {
+      set innerHTML(v) { resultsHtml = v; },
+      get innerHTML() { return resultsHtml; }
+    }
+  };
+  const documentShim = {
+    addEventListener: (type, fn) => { if (type === 'DOMContentLoaded') fn(); },
+    getElementById: (id) => (id in elements ? elements[id] : null),
+    createElement: () => makeDiv()
+  };
+  const sandbox = {
+    document: documentShim,
+    console: console,
+    window: windowShim.window,
+    fetch: () => Promise.reject(new Error('fetch called'))
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(recSrc, sandbox);
+  const first = resultsHtml;
+  (listeners.change || []).forEach(fn => fn());
+  return { html1: first, html2: resultsHtml };
+}
+
 // ---------------------------------------------------------------------------
 console.log('\n== S1: positive verdict beats an unjudged twin + display ==');
 {
@@ -354,6 +398,41 @@ console.log('\n== S6: recency weights equal-intensity positive verdicts ==');
   check(order[1] < order[2], 'both positive verdicts outrank the unjudged 7B (16)');
 }
 
+// ---------------------------------------------------------------------------
+console.log('\n== S7: the alignment survives a re-render (P3-19 / B9) ==');
+{
+  // The comparative entry aligns on the first render. A selection change
+  // re-renders from the SAME parsed island — before the fix the stale
+  // `relative` flag skipped the pass while scorePool rebuilt qualityScore
+  // from the base band, so the alignment vanished from the ranking while
+  // the suffix stayed on the card.
+  const cfg = island([
+    mk('s_u27', 'Swift-Qwen3.8-27B', 'Q4_K_M', null, { post: 30 }),
+    mk('s_target', 'Qwen3.8-Flash-Next', '',
+       { polarity: 'comparative', text: 'Measured: debugging tasks 2/4.' },
+       { post: 74 }),
+    mk('s_comp', 'Inkling-2-Mini', '',
+       { polarity: 'comparative',
+         text: 'My initial bench numbers put it at the same agentic work ' +
+               'quality as Qwen3.8-Flash-Next, with one task behind.' },
+       { post: 76 })
+  ]);
+  const r = runEngineTwice(cfg, 't4', 'quality');
+  const order1 = orderOf(r.html1, ['s_comp', 's_target', 's_u27']);
+  const order2 = orderOf(r.html2, ['s_comp', 's_target', 's_u27']);
+  check(order1[2] < order1[0],
+    'first render: the comparative entry aligns below the unjudged 27B');
+  check(order2[2] < order2[0],
+    'second render: the alignment SURVIVES (B9 — not silently dropped)');
+  check(order1.join() === order2.join(),
+    'same selection in, same ranking out (idempotent re-render)');
+  check(r.html2.indexOf(
+      'same quality as Qwen3.8-Flash-Next in these results') !== -1,
+    'the suffix is intact after the re-render');
+  check(r.html2.indexOf('these results — same quality') === -1,
+    'the suffix never accumulates');
+}
+
 process.exit(failures ? 1 : 0);
 """
 
@@ -452,7 +531,7 @@ class TestVerdictRankingJS(unittest.TestCase):
             proc.returncode, 0,
             "verdict-ranking harness failed:\n" + proc.stdout + proc.stderr)
         # Every scenario ran (the harness prints one header per scenario).
-        for marker in ("S1:", "S2:", "S3:", "S4:", "S5:", "S6:"):
+        for marker in ("S1:", "S2:", "S3:", "S4:", "S5:", "S6:", "S7:"):
             self.assertIn(marker, proc.stdout,
                           f"scenario {marker} never ran")
 
