@@ -74,7 +74,11 @@ _REPO_ROOT = str(WORKSPACE)
 if _REPO_ROOT not in sys.path:
     sys.path.insert(0, _REPO_ROOT)
 
-from tools.site.utils import normalize_backend, match_use_cases  # noqa: E402
+from tools.site.utils import (  # noqa: E402
+    estimate_vram_gb,
+    match_use_cases,
+    normalize_backend,
+)
 
 # Core pipeline files that MUST exist and parse (a missing one is a hard fail).
 DATA_FILES = (
@@ -104,14 +108,42 @@ REQUIRED_KEYS = (
 # No real accelerator (or system) has this much memory; it bounds "reasonable".
 MAX_VRAM_GB = 1000
 
-# "N GB" / "NGB" / "N GiB" in a hardware description.
-_GB_RE = re.compile(r"(\d+)\s*(?:GB|GiB|GiB|gib|GIB)\b", re.IGNORECASE)
+# "N GB" / "NGB" / "N GiB" in a hardware description. P3-19 (audit B11 /
+# BUG-15): the figure regex captures the SIGN (a negative VRAM figure is
+# an error, not a pass) and the TB/MB units (a "2TB" claim is an outlier
+# the old GB-only regex never saw); the value is scaled to GB for the
+# bound checks.
+_GB_RE = re.compile(
+    r"([+-]?\d+(?:\.\d+)?)\s*(TB|TiB|GB|GiB|MB|MiB)\b", re.IGNORECASE)
+_GB_UNIT_SCALE = {"tb": 1000.0, "tib": 1024.0, "gb": 1.0, "gib": 1.0,
+                  "mb": 0.001, "mib": 0.001024}
 _URL_RE = re.compile(r"^https?://")
 
 # Words that mark a "N GB" figure as *system* memory (not VRAM) when they
 # appear in the short context immediately before the figure.
 _SYSTEM_MEM_CONTEXT_RE = re.compile(
     r"(?i)\b(cpu|ram|memory|mem|ddr|epyc|xeon|ryzen|apu)\b"
+)
+# P3-19 (audit B11): storage is not VRAM either — "2TB SSD" in a hardware
+# line is a drive, not video memory. The context scan now looks BOTH ways
+# (the qualifier may trail the figure: "2TB SSD", "512MB cache").
+_NON_VRAM_CONTEXT_RE = re.compile(
+    r"(?i)\b(?:cpu|ram|memory|mem|ddr|epyc|xeon|ryzen|apu|ssd|nvme|disk|"
+    r"storage|hdd|swap|pagefile)\b"
+)
+
+# P3-19 (audit B11): a decode/prefill figure above this is a unit error
+# (the fastest real reports are ~300 t/s decode / ~6k t/s prefill; 10k
+# t/s is far above anything plausible — a misread unit, not a speed).
+MAX_SPEED_TPS = 10000
+
+# P3-19 (audit B12 / BUG-18): the schema keys the hard checks read by
+# name. A missing key is a schema error reported once, clearly — instead
+# of a KeyError traceback deep inside a check (the old raw schema[...]
+# accesses crashed the validator on a malformed schema).
+_REQUIRED_SCHEMA_KEYS = (
+    "tiers", "hardware_vendors", "backends", "confidence_levels",
+    "lifecycle_statuses", "engine_modes",
 )
 
 
@@ -155,6 +187,24 @@ def check_json_files(workspace=WORKSPACE):
         except Exception as exc:  # noqa: BLE001 - report any parse failure
             results.append(_check(f"valid-json: {rel}", "fail", str(exc)))
     return results
+
+
+def check_schema_keys(schema):
+    """P3-19 (audit B12 / BUG-18): the schema must carry every key the
+    hard checks read by name.
+
+    A missing key used to be a KeyError traceback deep inside a check (an
+    opaque crash); it is now one clear failure here, and the dependent
+    checks read their keys with ``.get`` defaults so they degrade to
+    their own loud violations instead of crashing.
+    """
+    missing = [k for k in _REQUIRED_SCHEMA_KEYS if k not in schema]
+    if missing:
+        return [_check("schema-keys", "fail",
+                       f"schema.json is missing required key(s): "
+                       + ", ".join(missing))]
+    return [_check("schema-keys", "pass",
+                   "every key the hard checks read is present")]
 
 
 def check_minimum_submissions(subs):
@@ -230,12 +280,12 @@ def check_enum_conformance(subs, schema):
     check plus, only when unknown backends exist, the informational
     ``backend-enum (info)`` warning.
     """
-    valid_tiers = {t["id"] for t in schema["tiers"]}
-    valid_vendors = set(schema["hardware_vendors"])
-    valid_backends = set(schema["backends"])
-    valid_confidence = set(schema["confidence_levels"])
-    valid_lifecycle = set(schema["lifecycle_statuses"])
-    valid_modes = set(schema["engine_modes"])
+    valid_tiers = {t["id"] for t in schema.get("tiers", [])}
+    valid_vendors = set(schema.get("hardware_vendors", []))
+    valid_backends = set(schema.get("backends", []))
+    valid_confidence = set(schema.get("confidence_levels", []))
+    valid_lifecycle = set(schema.get("lifecycle_statuses", []))
+    valid_modes = set(schema.get("engine_modes", []))
     # Case-insensitive mirror of the engine_mode enum: the check below
     # compares lowercased values, so a case variant of an enum value never
     # hard-fails on its own (defense-in-depth alongside parse.py's
@@ -322,7 +372,7 @@ def check_vram_reasonable(subs, schema):
     skipped — hosts with a terabyte of system RAM (model spill-out rigs)
     are legitimate and must not trip the VRAM ceiling.
     """
-    tier_ranges = {t["id"]: t["range"] for t in schema["tiers"]}
+    tier_ranges = {t["id"]: t["range"] for t in schema.get("tiers", [])}
     problems = []
     for s in subs:
         sid = s.get("id", "?")
@@ -334,19 +384,92 @@ def check_vram_reasonable(subs, schema):
                 problems.append(f"{sid}: tier {s.get('tier')} max {rng[1]}GB exceeds {MAX_VRAM_GB}GB")
         hw = (s.get("hardware") or {}).get("description", "")
         for m in _GB_RE.finditer(hw):
-            n = int(m.group(1))
+            n = float(m.group(1)) * _GB_UNIT_SCALE[m.group(2).lower()]
             lookback = hw[max(0, m.start() - 25):m.start()]
-            if _SYSTEM_MEM_CONTEXT_RE.search(lookback):
-                continue  # system memory / CPU figure, not VRAM
-            if n == 0:
+            # P3-19 (audit B11): system memory AND storage are not VRAM.
+            # The lookback is the raw window (the qualifier precedes the
+            # figure: "Xeon CPU (1024 GB)"); the lookahead is cut at the
+            # first comma/semicolon so an ADJACENT qualifier counts
+            # ("2TB SSD") without a later clause skipping an earlier
+            # figure ("24GB, 2TB SSD" still checks the 24GB).
+            lookahead = re.split(r"[,;]", hw[m.end():m.end() + 25])[0]
+            if (_SYSTEM_MEM_CONTEXT_RE.search(lookback)
+                    or _NON_VRAM_CONTEXT_RE.search(lookback)
+                    or _NON_VRAM_CONTEXT_RE.search(lookahead)):
+                continue  # system memory / storage / CPU figure, not VRAM
+            if n < 0:
+                problems.append(f"{sid}: hardware lists {m.group(0)} (negative VRAM)")
+            elif n == 0:
                 problems.append(f"{sid}: hardware lists 0GB")
             elif n > MAX_VRAM_GB:
-                problems.append(f"{sid}: hardware lists {n}GB (> {MAX_VRAM_GB}GB)")
+                problems.append(f"{sid}: hardware lists {m.group(0)} (> {MAX_VRAM_GB}GB)")
     if problems:
         return [_check("vram-reasonable", "fail",
                        f"{len(problems)} issue(s): " + "; ".join(problems[:6]))]
     return [_check("vram-reasonable", "pass",
                    f"all {len(subs)} VRAM values within (0, {MAX_VRAM_GB}GB]")]
+
+
+def check_tier_consistency(subs, schema):
+    """P3-19 (audit B11 / BUG-15): the tier must agree with the hardware.
+
+    A ``t2`` row whose description estimates 48GB is a data error (the
+    audit's case). The comparison uses the generator's estimator and the
+    tier's band with INCLUSIVE bounds — a figure on a band boundary (48GB
+    for t4 = 32–47/48, 96GB for t5 = 48–95/96) is legitimate, and the
+    parse-side tier is the submitter's own template selection, which can
+    diverge from a re-estimate for boundary/estimator reasons. A hard
+    failure on those would stall the weekly push over noise (the live
+    dataset carries 17 exclusive-banding divergences, all boundary or
+    estimator artifacts), so this check WARNES: the anomalies are
+    surfaced for curator review, the pipeline stays unblocked.
+    """
+    tier_ranges = {t["id"]: t["range"] for t in schema.get("tiers", [])}
+    notes = []
+    for s in subs:
+        sid = s.get("id", "?")
+        tier = s.get("tier")
+        rng = tier_ranges.get(tier) if tier else None
+        if rng is None:
+            continue  # unclassified / CPU-only rigs have no band to check
+        est = estimate_vram_gb(s, schema)
+        if est is None:
+            continue  # no figure in the description to compare
+        if not (rng[0] <= est <= rng[1]):
+            notes.append(f"{sid}: tier {tier} [{rng[0]}–{rng[1]}GB] but "
+                         f"hardware estimates {est:g}GB")
+    if notes:
+        return [_check("tier-consistency (info)", "warn",
+                       f"{len(notes)} submission(s) whose hardware estimate "
+                       "falls outside the assigned tier band: "
+                       + "; ".join(notes[:6]))]
+    return [_check("tier-consistency (info)", "pass",
+                   "every tier agrees with its hardware estimate")]
+
+
+def check_speed_bounds(subs):
+    """P3-19 (audit B11 / BUG-15): a decode/prefill figure above
+    :data:`MAX_SPEED_TPS` is a unit error, not a speed (the old validator
+    had no bound at all — a "10000 t/s" misread passed silently).
+
+    The first figure of each reported string is the measured one (the
+    same reading :func:`tools.site.utils.parse_speed` applies); prose
+    around it ("up to 300 with speculation") never trips the bound.
+    """
+    problems = []
+    for s in subs:
+        sid = s.get("id", "?")
+        perf = s.get("performance") or {}
+        for key in ("decode_tps", "prefill_tps"):
+            raw = str(perf.get(key) or "")
+            m = re.search(r"\d+(?:\.\d+)?", raw)
+            if m and float(m.group(0)) > MAX_SPEED_TPS:
+                problems.append(f"{sid}: {key} {raw!r} (> {MAX_SPEED_TPS} t/s)")
+    if problems:
+        return [_check("speed-bounds", "fail",
+                       f"{len(problems)} issue(s): " + "; ".join(problems[:6]))]
+    return [_check("speed-bounds", "pass",
+                   f"all decode/prefill figures within {MAX_SPEED_TPS} t/s")]
 
 
 def check_referential_integrity(subs, schema):
@@ -447,10 +570,13 @@ def validate(data_dir=DATA_DIR, workspace=WORKSPACE, schema_path=SCHEMA):
 
     results += check_minimum_submissions(subs)
     results += check_submission_drop(subs, last_seen)
+    results += check_schema_keys(schema)
     results += check_required_fields(subs)
     results += check_enum_conformance(subs, schema)
     results += check_duplicates(subs)
     results += check_vram_reasonable(subs, schema)
+    results += check_tier_consistency(subs, schema)
+    results += check_speed_bounds(subs)
     results += check_referential_integrity(subs, schema)
     results += check_data_gaps(subs, schema)
 

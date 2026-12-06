@@ -279,6 +279,151 @@ def make_workspace(submissions, last_seen=None):
     return tmp
 
 
+class TestValidateHardening(unittest.TestCase):
+    """P3-19 (audit B11 + B12): the validator blind spots and schema guards.
+
+    B11 (BUG-15): the VRAM regex now captures the SIGN and the TB/MB units
+    (a "-5GB" or "2TB" claim is an error, not a pass), storage figures are
+    context-skipped, the tier must agree with the hardware estimate (a
+    WARNING with inclusive bounds — boundary/estimator artifacts must not
+    stall the weekly push), and decode/prefill figures are bounded (a
+    "12000 t/s" misread is a unit error).
+
+    B12 (BUG-18): the schema keys the hard checks read are guarded — a
+    missing key is one clear failure instead of a KeyError traceback, and
+    the dependent checks degrade to their own violations.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load_tool("tools/validate.py")
+        cls.schema = load_json("tools/schema.json")
+
+    # --- B11a: the VRAM regex — sign, TB/MB, context ------------------------
+    def test_negative_vram_fails(self):
+        bad = make_sub(hardware={"description": "1x GPU -5GB",
+                                 "vendor": "NVIDIA"})
+        results = self.mod.check_vram_reasonable([bad], self.schema)
+        self.assertEqual(results[0]["status"], "fail")
+        self.assertIn("negative", results[0]["detail"])
+
+    def test_tb_vram_fails(self):
+        # The old GB-only regex never saw "2TB" at all.
+        bad = make_sub(hardware={"description": "1x GPU 2TB",
+                                 "vendor": "NVIDIA"})
+        results = self.mod.check_vram_reasonable([bad], self.schema)
+        self.assertEqual(results[0]["status"], "fail")
+
+    def test_storage_context_is_not_vram(self):
+        # "2TB SSD" is a drive, not video memory — and the comma cut keeps
+        # the EARLIER figure checked ("24GB" still validates).
+        ok = make_sub(hardware={"description": "1x RTX 4090 24GB, 2TB SSD",
+                                "vendor": "NVIDIA"})
+        results = self.mod.check_vram_reasonable([ok], self.schema)
+        self.assertEqual(results[0]["status"], "pass")
+
+    def test_bad_figure_before_storage_still_fails(self):
+        bad = make_sub(hardware={"description": "1x GPU 0GB, 2TB SSD",
+                                 "vendor": "NVIDIA"})
+        results = self.mod.check_vram_reasonable([bad], self.schema)
+        self.assertEqual(results[0]["status"], "fail")
+
+    def test_mb_figures_are_not_vram_outliers(self):
+        # 512MB cache = 0.5GB — in bounds; the MB capture never trips a
+        # spurious failure.
+        ok = make_sub(hardware={"description": "1x RTX 4090 24GB, 512MB cache",
+                                "vendor": "NVIDIA"})
+        results = self.mod.check_vram_reasonable([ok], self.schema)
+        self.assertEqual(results[0]["status"], "pass")
+
+    def test_system_mem_still_skipped(self):
+        # The pre-existing skip survives the regex change.
+        ok = make_sub(hardware={"description":
+                                "1x RTX 4090 24GB, IceLake Xeon CPU (1024 GB)",
+                                "vendor": "NVIDIA"})
+        results = self.mod.check_vram_reasonable([ok], self.schema)
+        self.assertEqual(results[0]["status"], "pass")
+
+    # --- B11b: tier consistency (warn, inclusive bounds) --------------------
+    def test_tier_out_of_band_warns(self):
+        # The audit's case: a t2 row whose description estimates 48GB.
+        s = make_sub(tier="t2",
+                     hardware={"description": "1x GPU 48GB", "vendor": "NVIDIA"})
+        results = self.mod.check_tier_consistency([s], self.schema)
+        self.assertEqual(results[0]["status"], "warn")
+        self.assertIn("t2", results[0]["detail"])
+
+    def test_tier_boundary_is_inclusive(self):
+        # 48GB for t4 (32–47/48) is legitimate — a boundary figure passes
+        # (the live dataset carries boundary artifacts that must not warn).
+        s = make_sub(tier="t4",
+                     hardware={"description": "1x GPU 48GB", "vendor": "NVIDIA"})
+        results = self.mod.check_tier_consistency([s], self.schema)
+        self.assertEqual(results[0]["status"], "pass")
+
+    def test_tier_consistency_skips_unclassified(self):
+        s = make_sub(tier=None,
+                     hardware={"description": "CPU-only rig, 128GB RAM",
+                               "vendor": ""})
+        results = self.mod.check_tier_consistency([s], self.schema)
+        self.assertEqual(results[0]["status"], "pass")
+
+    def test_tier_consistency_never_hard_fails(self):
+        # Even the worst mismatch stays a warning — the weekly push is not
+        # stalled by submitter-selected tier noise.
+        s = make_sub(tier="t1",
+                     hardware={"description": "1x GPU 999GB",
+                             "vendor": "NVIDIA"})
+        results = self.mod.check_tier_consistency([s], self.schema)
+        self.assertNotIn("fail", [r["status"] for r in results])
+
+    # --- B11c: speed bounds ---------------------------------------------------
+    def test_speed_above_bound_fails(self):
+        bad = make_sub(performance={"decode_tps": "12000", "prefill_tps": "",
+                                    "ttft_cold": "", "power_w": ""})
+        results = self.mod.check_speed_bounds([bad])
+        self.assertEqual(results[0]["status"], "fail")
+        self.assertIn("12000", results[0]["detail"])
+
+    def test_speed_within_bound_passes(self):
+        ok = make_sub(performance={"decode_tps": "2550", "prefill_tps": "300",
+                                   "ttft_cold": "", "power_w": ""})
+        results = self.mod.check_speed_bounds([ok])
+        self.assertEqual(results[0]["status"], "pass")
+
+    def test_speed_prose_reads_first_figure(self):
+        ok = make_sub(performance={"decode_tps": "120pp/25tg",
+                                   "prefill_tps": "", "ttft_cold": "",
+                                   "power_w": ""})
+        results = self.mod.check_speed_bounds([ok])
+        self.assertEqual(results[0]["status"], "pass")
+
+    # --- B12: schema-key guards ----------------------------------------------
+    def test_missing_schema_key_fails_clearly(self):
+        schema = dict(self.schema)
+        del schema["tiers"]
+        results = self.mod.check_schema_keys(schema)
+        self.assertEqual(results[0]["status"], "fail")
+        self.assertIn("tiers", results[0]["detail"])
+
+    def test_complete_schema_passes(self):
+        results = self.mod.check_schema_keys(self.schema)
+        self.assertEqual(results[0]["status"], "pass")
+
+    def test_dependent_checks_do_not_crash_on_missing_keys(self):
+        # The B12 contract: dependent checks degrade to their OWN loud
+        # violations instead of a KeyError traceback.
+        schema = dict(self.schema)
+        del schema["tiers"]
+        del schema["engine_modes"]
+        results = self.mod.check_enum_conformance([make_sub(tier="t9")], schema)
+        self.assertTrue(any(r["status"] == "fail" for r in results),
+                        "a missing tiers key must surface as a violation")
+        results = self.mod.check_vram_reasonable([make_sub()], schema)
+        self.assertEqual(results[0]["status"], "pass",
+                         "the VRAM check must not crash without tiers")
+
+
 class TestExitCodeContract(unittest.TestCase):
     """End-to-end: valid data exits 0, invalid data exits 1."""
 
