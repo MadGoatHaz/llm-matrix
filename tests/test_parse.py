@@ -679,6 +679,28 @@ class TestPlaceholderDetection(unittest.TestCase):
                 self.assertFalse(self.parse.is_placeholder(value))
                 self.assertFalse(self.parse._looks_like_placeholder(value))
 
+    def test_genuine_prose_starting_with_template_words(self):
+        # P3-19 (audit B7 / BUG-9): genuine report prose that HAPPENS to
+        # start with a template word is a real value, never blanked — the
+        # instructional phrases are narrowed to the template's own forms
+        # (test_instruction_phrases_are_placeholders still blanks them).
+        for value in (
+            "Your results may vary",
+            "Model name is X",
+            "Example: runs fine",
+            "One sentence: it works",
+            "Your mileage will vary with quant choice",
+            "Example throughput: 45 tok/s",
+        ):
+            with self.subTest(value=value):
+                self.assertFalse(self.parse.is_placeholder(value), value)
+        # The template forms still blank (the P0-1 lesson holds).
+        for value in ("Your GPU model + VRAM", "Model name + quant",
+                      "Example model name",
+                      "One sentence: does it work? any quirks?"):
+            with self.subTest(value=value):
+                self.assertTrue(self.parse.is_placeholder(value), value)
+
 
 class TestSpeedSplit(unittest.TestCase):
     """A speed string carrying both a prefill and a decode figure is split
@@ -695,6 +717,27 @@ class TestSpeedSplit(unittest.TestCase):
             self.parse.split_speed("PP 120t/s, TG 2.5 t/s", ""),
             ("120", "2.5"),
         )
+
+    def test_glued_pp_tg_shorthand(self):
+        # P3-19 (audit B8 / BUG-10): the glued llama.cpp-bench shorthand —
+        # no whitespace before the labels, so both the label-first and the
+        # label-trailing patterns miss and the WHOLE string used to become
+        # the decode (the prefill figure corrupting the ranking).
+        for value, expected in (
+            ("120pp/25tg", ("120", "25")),
+            ("120pp 25tg", ("120", "25")),
+            ("120pp, 25tg", ("120", "25")),
+            ("3,000pp/25tg", ("3000", "25")),
+            ("~120.5pp/25.5tg", ("120.5", "25.5")),
+        ):
+            with self.subTest(value=value):
+                self.assertEqual(self.parse.split_speed(value, ""), expected)
+        # The spaced forms keep working (the glued pattern is additive).
+        self.assertEqual(self.parse.split_speed("120 pp / 25 tg", ""),
+                         ("120", "25"))
+        self.assertEqual(
+            self.parse.split_speed("~170 tok/s tg / ~3,000 pp at 4K", ""),
+            ("3000", "170"))
 
     def test_pp_tg_variants(self):
         for value in (
@@ -1648,6 +1691,23 @@ class TestSentinelCleanup(unittest.TestCase):
                 self.assertEqual(self.utils.clean_sentinel(v), "", v)
 
     # --- clean_sentinel: genuine data kept ------------------------------
+    def test_bullet_led_values_are_content_not_sentinels(self):
+        # P3-19 (audit B6 / BUG-8): the bare dash forms are exact-match
+        # only — a bullet-led value ("- ran bench.sh twice") or a CLI-flag
+        # value ("-ngl 99 -fa 1", "--max-context 262144") is CONTENT. The
+        # old prefix match blanked them at parse time (the launch commands
+        # and setup notes the B6 fix recovered into the dataset).
+        for v in ("- ran bench.sh twice", "- use flash attention",
+                  "-ngl 99 -fa 1. 11.3 GB.",
+                  "--max-context 262144 --kv int8",
+                  "-5GB", "--- running"):
+            with self.subTest(value=v):
+                self.assertEqual(self.utils.clean_sentinel(v), v.strip(), v)
+        # The exact-match forms still blank.
+        for v in ("-", "—", "- ", " — "):
+            with self.subTest(value=v):
+                self.assertEqual(self.utils.clean_sentinel(v), "", v)
+
     def test_figure_with_appended_sentinel_keeps_figure(self):
         self.assertEqual(self.utils.clean_sentinel("45 N/A"), "45")
         self.assertEqual(self.utils.clean_sentinel("19.3 n/a"), "19.3")

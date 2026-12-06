@@ -418,12 +418,14 @@ class TestIslandVerdictContract(unittest.TestCase):
 
     def test_matrix_island_carries_verdicts(self):
         judged = self._check_island("matrix.html")
-        # The live dataset's judged count (Wave 2A: 20 submissions).
-        self.assertEqual(judged, 20)
+        # The live dataset's judged count. Wave 2A: 20; the P3-19 B6
+        # sentinel fix recovered post_36's own-post tuning assessment
+        # (its dash-led text had been blanked at parse time) -> 21.
+        self.assertEqual(judged, 21)
 
     def test_recommend_island_carries_verdicts(self):
         judged = self._check_island("recommend/index.html")
-        self.assertEqual(judged, 20)
+        self.assertEqual(judged, 21)
 
 
 @unittest.skipIf(shutil.which("node") is None,

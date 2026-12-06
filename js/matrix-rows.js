@@ -62,7 +62,12 @@
   // The template's fill-in instruction phrases (utils.TEMPLATE_CONTENT_RE).
   // Unanchored alternatives match anywhere; ^-anchored ones match the
   // string start (no multiline flag — same as Python re.search).
-  var TEMPLATE_CONTENT_RE = /e\.g\.|^example|^full model|^your \w+|^model name|^what you|^one sentence|name here|^insert|^fill in|if measured|^seconds for first token|launch flags, rope|^pick:/i;
+  // P3-19 (audit B7 / BUG-9): narrowed in lockstep with the Python side —
+  // the phrases catch the template's own forms (the P0-1 leak family)
+  // without blanking genuine prose that starts with a template word
+  // ("Your results may vary", "Example: runs fine", "One sentence: it
+  // works", "Model name is X" are REAL values).
+  var TEMPLATE_CONTENT_RE = /e\.g\.,|^example\s+(?:model|value|name)|^full model|^model name\s*(?:\+|here|\d)|^your\s+(?:gpu|model|setup|card|rig|os|backend|quant|context|ram|vram|cpu|use)|^one sentence\b[^?]*\?|^what you\s+(?:use|need|want)|^name\s+here$|^insert\b|^fill in\b|\(if measured\)|^if measured|^seconds for first token after|^launch flags, rope|^pick:/i;
 
   // utils.is_placeholder: None/empty -> true; a bracketed option list
   // (pipe inside brackets) -> true; template instruction content -> true.

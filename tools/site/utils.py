@@ -125,10 +125,26 @@ def compact_json(obj: Any) -> str:
 #   real notes use " | " as a separator for joined detail (a backend note
 #   appended to the submitter's notes), so unbracketed pipes are ignored.
 PLACEHOLDER_RE = re.compile(r"^\[.*\]$", re.DOTALL)
+# P3-19 (audit B7 / BUG-9): the instructional phrases are NARROWED so
+# they catch the template's own forms (the P0-1 leak family — bracketed
+# OR bare, the parser unbrackets before display) without blanking
+# genuine prose that starts with a template word:
+#   "Your results may vary"   (was blanked by ^your \w+)   -> survives
+#   "Model name is X"         (was blanked by ^model name) -> survives
+#   "Example: runs fine"      (was blanked by ^example)    -> survives
+#   "One sentence: it works"  (was blanked by ^one sentence) -> survives
+# while "Your GPU model + VRAM", "Model name + quant", "Example model
+# name", "One sentence: does it work? any quirks?" still blank (the
+# pinned template forms). "e.g." and "if measured" are no longer
+# unanchored (mid-prose "e.g." / "not measured" survive); the question
+# form identifies the "one sentence" template.
 TEMPLATE_CONTENT_RE = re.compile(
-    r"e\.g\.|^example|^full model|^your \w+|^model name|^what you|"
-    r"^one sentence|name here|^insert|^fill in|if measured|"
-    r"^seconds for first token|launch flags, rope|^pick:",
+    r"e\.g\.,|^example\s+(?:model|value|name)|^full model|"
+    r"^model name\s*(?:\+|here|\d)|"
+    r"^your\s+(?:gpu|model|setup|card|rig|os|backend|quant|context|ram|vram|cpu|use)|"
+    r"^one sentence\b[^?]*\?|^what you\s+(?:use|need|want)|^name\s+here$|"
+    r"^insert\b|^fill in\b|\(if measured\)|^if measured|"
+    r"^seconds for first token after|^launch flags, rope|^pick:",
     re.IGNORECASE,
 )
 OPTION_LIST_RE = re.compile(r"\|")
@@ -140,8 +156,12 @@ def is_placeholder(value: Any) -> bool:
     Bracket styling is irrelevant to the check: the template *content*
     (option lists, example markers, fill-in phrases) is what identifies an
     unfilled field, so values that parse.py has already unbracketed are
-    caught just as reliably as raw bracketed ones. A pipe only counts as
-    template content inside a bracketed value (an option list).
+    caught just as reliably as raw bracketed ones (the P0-1 lesson — the
+    bare forms stay detected). P3-19 (audit B7): the instructional
+    phrases are narrowed to the template's own forms, so genuine prose
+    that starts with a template word ("Your results may vary") is a real
+    value, never blanked. A pipe only counts as template content inside
+    a bracketed value (an option list).
     """
     if value is None:
         return True
@@ -220,7 +240,12 @@ def clean_value(value: Any) -> str:
 # "TBD", "unknown", "none", "-", "—" in fields they did not measure. Left
 # alone, these survive into the dataset and render in the detail panel as
 # if they were measurements — they are the absence of data, not data.
-_SENTINEL_RE = re.compile(r"^(?:n/a|tbd|unknown|none|-|—)", re.IGNORECASE)
+# P3-19 (audit B6 / BUG-8): the WORD sentinels keep their prefix behavior
+# (they legitimately take suffixes — "N/A (planned)"); the BARE dash
+# forms are EXACT-match only, so a bullet-led value ("- ran bench.sh
+# twice", "- use flash attention") is content, never a sentinel.
+_SENTINEL_RE = re.compile(
+    r"^(?:(?:n/a|tbd|unknown|none)\b.*|-|—)$", re.IGNORECASE)
 # A genuine figure with a sentinel appended ("45 N/A") — keep the figure.
 _NUM_SENTINEL_RE = re.compile(
     r"^(\d+(?:\.\d+)?)\s*(?:n/a|tbd|unknown|none)\b", re.IGNORECASE)
@@ -979,6 +1004,7 @@ def parse_speed(value: Any) -> float | None:
 #   "Pre-fill: ~2,200 tok/s. Eval ~75-80 tok/s" (pre-fill/eval labels)
 #   "11 tok/s (32 tok/s prompt processing)" (labeled prefill + bare decode)
 #   "120t/s code, 70t/s chat"          (workload-context decode labels)
+#   "120pp/25tg"                       (glued pp/tg shorthand — P3-19/B8)
 # ---------------------------------------------------------------------------
 
 #: Comma-thousands-aware figure ("3,000 pp", "prompt read ~2,550 tok/s").
@@ -1015,6 +1041,15 @@ _DECODE_TAIL_RE = re.compile(
 #: value so parse_speed reads it as a plain number.
 _PP_TAIL_RE = re.compile(_NUMV + r"\s+pp\b", re.IGNORECASE)
 _TG_TAIL_RE = re.compile(_NUMV + _PLUS + _SPEED_UNIT + r"\s+tg\b", re.IGNORECASE)
+#: P3-19 (audit B8 / BUG-10): the GLUED llama.cpp-bench shorthand —
+#: "120pp/25tg" (and "120pp 25tg", "120pp, 25tg"): no whitespace before
+#: the labels, so the label-first pattern (needs a separator before the
+#: figure) AND the label-trailing pattern (needs \s+ before "pp") both
+#: miss, and the whole string became the decode — the prefill figure
+#: corrupting the decode ranking. Matched ahead of every other rule.
+_GLUED_PP_TG_RE = re.compile(
+    r"(\d[\d,]*(?:\.\d+)?)\s*pp\s*[/,\s]\s*(\d[\d,]*(?:\.\d+)?)\s*tg\b",
+    re.IGNORECASE)
 #: Workload-context decode labels: a figure measured in a specific workload
 #: ("120t/s code, 70t/s chat") rather than the generic decode. These ARE
 #: decode speeds — when no explicit decode/generation label is present, the
@@ -1078,6 +1113,11 @@ def split_speed(raw: Any, existing_prefill: str = "") -> tuple[str, str]:
     prefill0 = str(existing_prefill or "").strip()
     if not s:
         return prefill0, ""
+    # 0. P3-19 (B8): the glued shorthand — the most specific form first.
+    glued = _GLUED_PP_TG_RE.search(s)
+    if glued:
+        return (glued.group(1).replace(",", ""),
+                glued.group(2).replace(",", ""))
     # 1. llama.cpp-style leading pp/tg — the most explicit convention first.
     pp = _PP_RE.search(s)
     tg = _TG_RE.search(s)

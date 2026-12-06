@@ -1,6 +1,6 @@
 {
   "version": "1.8",
-  "generated_at": "2026-12-05T14:44:24.124447",
+  "generated_at": "2026-12-05T18:05:25.836310",
   "schema_version": "2.4",
   "source_thread": "https://forum.level1techs.com/t/256443",
   "total_submissions": 68,
@@ -1719,11 +1719,16 @@
         "power_w": ""
       },
       "engine_mode": "Hybrid (VRAM+RAM)",
-      "notes": "v0.2.2 engine 0.1.47), Fedora 44 Running Flash-Next on a 16GB card with Strata, figured this belongs in the hybrid bucket. Numbers are from my own fresh-prompt sweeps + a real opencode agent run, not the built-in bench.",
+      "notes": "--max-context 262144 --kv int8 --kv-resident 32768 (KV streaming, needed to fit 262K) --pool-workers 16 --pool-cores 8-23 (CPU workers on E-cores only: same speed, ~15-25W less CPU). Everything else setup defaults (MTP spec 4, expert cache auto). On Fedora 44 build with gcc-15, GCC 16 fails at link. 64GB RAM is the real limit, ~8GB free at 262K. Tried --prefill 32768 (+7% pp on big fresh prompts, no help for agents), GPU OC to 3GHz (no gain, decode is GPU-bound, prompts PCIe-bound), own expert profile (no gain). Quality: 80-81/83 on a hidden-test SQL build task in opencode. Full write-up: github.com/Niko1221/Strata/issues/3620 | v0.2.2 engine 0.1.47), Fedora 44 Running Flash-Next on a 16GB card with Strata, figured this belongs in the hybrid bucket. Numbers are from my own fresh-prompt sweeps + a real opencode agent run, not the built-in bench.",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
       "tags": [],
+      "quality_verdict": {
+        "polarity": "comparative",
+        "text": "Tried --prefill 32768 (+7% pp on big fresh prompts, no help for agents), GPU OC to 3GHz (no gain, decode is GPU-bound, prompts PCIe-bound), own expert profile (no gain).",
+        "source_post": 36
+      },
       "launch_command": {
         "raw": "--max-context 262144 --kv int8 --kv-resident 32768",
         "backend": "Strata",
@@ -1857,7 +1862,7 @@
         "power_w": ""
       },
       "engine_mode": "VRAM-only",
-      "notes": "ROCm, build b10066 Sorry for the absolute brick that\u2019s going to ensue, i run a lot of models in my system for everything. Hope it\u2019s all formatted well, let me know if i need to edit anything. How measured: llama-bench pp512 / tg128, 3 reps, all layers on GPU. MTP and Flash-Next can\u2019t run in llama-bench, so those used llama-server: the same ~30-token coding prompt sent 3+ times, warm runs reported. As for all the data and testing I\u2019ve done, ill push that to my repo (eventually) even tho i know no one runs mi25\u2019s, but maybe helpful somehow. ~my desktop~",
+      "notes": "-ngl 99 -fa 1. 11.3 GB. | ROCm, build b10066 Sorry for the absolute brick that\u2019s going to ensue, i run a lot of models in my system for everything. Hope it\u2019s all formatted well, let me know if i need to edit anything. How measured: llama-bench pp512 / tg128, 3 reps, all layers on GPU. MTP and Flash-Next can\u2019t run in llama-bench, so those used llama-server: the same ~30-token coding prompt sent 3+ times, warm runs reported. As for all the data and testing I\u2019ve done, ill push that to my repo (eventually) even tho i know no one runs mi25\u2019s, but maybe helpful somehow. ~my desktop~",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -1902,8 +1907,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "ROCm, build b10066",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1. 2.6 GB. | ROCm, build b10066",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -1948,8 +1953,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "ROCm, build b10066",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768. 12.7 GB. | ROCm, build b10066",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -1994,8 +1999,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "ROCm, build b10066",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768. 12.7 GB. | ROCm, build b10066",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2040,8 +2045,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "ROCm, build b10066",
+      "engine_mode": "VRAM-only",
+      "notes": "--spec-type draft-mtp --spec-draft-n-max 3 -ngl 99 -fa on -ctk q8_0 -ctv q4_0 -c 65536. 79% draft acceptance. | ROCm, build b10066",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2086,8 +2091,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "ROCm, build b10066",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0. 11 GB. | ROCm, build b10066",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2132,8 +2137,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "Vulkan, upstream build with --moe-cache-mib ~my inference node~",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 --n-cpu-moe 99 --moe-cache-mib 11500 -fa on -ctk q8_0 -ctv q4_0 -c 32768, mmap on. | Vulkan, upstream build with --moe-cache-mib ~my inference node~",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2178,8 +2183,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "Vulkan/RADV, build 11829",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1. 11.3 GB. | Vulkan/RADV, build 11829",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2224,8 +2229,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "Vulkan/RADV, build 11829",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1. 2.6 GB. | Vulkan/RADV, build 11829",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2270,8 +2275,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "Vulkan/RADV, build 11829",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768. 12.7 GB. | Vulkan/RADV, build 11829",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2316,8 +2321,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "Vulkan/RADV, build 11829",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0 -c 32768. 12.7 GB. | Vulkan/RADV, build 11829",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2362,8 +2367,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "Vulkan/RADV, build 11829",
+      "engine_mode": "VRAM-only",
+      "notes": "--spec-type draft-mtp --spec-draft-n-max 1 -ngl 99 -fa on -ctk q8_0 -ctv q4_0 -c 32768. 94% draft acceptance. draft-n-max 3: 19 t/s. Plain: 17 t/s. | Vulkan/RADV, build 11829",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2408,8 +2413,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "Vulkan/RADV, build 11829",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0. 11 GB. ROCm: 10.9 t/s. | Vulkan/RADV, build 11829",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2454,8 +2459,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "Vulkan/RADV, build 11829",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 --n-cpu-moe 99 --moe-cache-mib 12000 -fa on -ctk q8_0 -ctv q4_0 -c 32768, mmap on. No cache: 9.5 t/s. | Vulkan/RADV, build 11829",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2705,8 +2710,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "ROCm, build b11889 more model testing~",
+      "engine_mode": "VRAM-only",
+      "notes": "-ngl 99 -fa 1 -ctk q8_0 -ctv q4_0. 4.8 GB. | ROCm, build b11889 more model testing~",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -2751,8 +2756,8 @@
         "ttft_cold": "",
         "power_w": ""
       },
-      "engine_mode": "",
-      "notes": "ROCm, build b11889",
+      "engine_mode": "VRAM-only",
+      "notes": "--spec-type draft-dspark -ngl 99 -ngld 99 -fa on -ctk q8_0 -ctv q4_0 -c 8192 43% draft acceptance. | ROCm, build b11889",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,
@@ -3095,7 +3100,7 @@
         "power_w": "not metered"
       },
       "engine_mode": "Hybrid (VRAM+RAM)",
-      "notes": "DFlash2 draft accepting 2.2-3.6 tok/cycle; oMLX-managed engine is chat-completions-only, context capped 256k (YaRN beyond = standalone splash serve); first launch verifies/hashes the 111 GB shards once; SSD prefix-cache survives engine restarts (215 restore points / 34,488 KV blocks; 98.9% cache hit on a resumed 123k session)",
+      "notes": "DFlash2 draft accepting 2.2-3.6 tok/cycle; oMLX-managed engine is chat-completions-only, context capped 256k (YaRN beyond = standalone splash serve); first launch verifies/hashes the 111 GB shards once; SSD prefix-cache survives engine restarts (215 restore points / 34,488 KV blocks; 98.9% cache hit on a resumed 123k session) Follow-up to my Strata/4090 entries (#26, #37), now on an M4 Max 128 GB laptop: Qwen3.8-Flash-Next UD-Q4_K_XL (111 GB, 4-shard GGUF) decoding at a ~65 tok/s production average, no discrete GPU. Backend: Splash 1.5.0 (brew install incoai/tap/splash) managed by oMLX (OpenAI + Anthropic-compatible API on localhost, external-engine watchdog). Portions drafted by the rig itself via OpenWork, as usual. Memory plan (from the engine\u2019s startup log): 73.4 GiB experts resident, 27.4 GiB PLE table streamed from SSD (511 MiB row cache), int8 KV, 102.4 GiB admission budget, BF16 mmproj (vision on). Measurements \u2014 engine log, live agent use in OpenWork (10 production requests, session grown 75,653 \u2192 99,430 tokens): Decode: weighted avg 65 tok/s across live traffic at 65\u2013100k context (range 55\u201374; the oMLX dashboard agrees: 64.9 rolling). Short warm prompts hit 80\u201396 \u2014 treat those as peak, not selling number. Variance tracks per-pass speculation acceptance more than context depth: no cliff between 76k and 100k Prefill: ~680 tok/s (two concordant measures: 75,653 fresh tokens \u2192 109.6 s TTFT; 18,790 fresh \u2192 28.0 s). [VERDICT?] Clearly Apple Silicon\u2019s weak spot: ~5\u00d7 slower than my 4090/Strata rig. Prompt cache compensates: 97\u201398 % of input tokens served from cache per turn (e.g. 75,648/77,380), TTFT 1.7\u20133.2 s on continuations \u2014 the familiar lesson: caching beats prefill for agent use Speculative decode: DFlash2 draft accepting 2.2\u20133.6 tok/cycle Tools + reasoning_content reliable throughout; 262,144 configured SSD wear (soldered NAND): read-dominated; KV cache is the only writer, capped by a 64 GiB persistent-cache quota. PLE streaming is read-mostly. First launch hashes the full 111 GB once. Multi-agent reality check \u2014 Claude Code fan-out, 2\u20133 concurrent lanes: KV is cheap per token on this hybrid (GDN): one 262k-token lane \u2248 20.4 GiB KV. Three full-depth lanes \u2248 61 GiB \u2192 the engine\u2019s SSD-cache quota, not RAM, is the limiter: at 40 GiB it thrashed; at 64 GiB, clean. Do not \u201csave memory\u201d by capping sessions below native 262k: the harness auto-compacts early and agent output measurably degrades. Size the quota instead. [VERDICT?] Honest fan-out cost: 41\u201345 tok/s weighted decode per lane (\u221235 % vs solo), prefill ~700 tok/s aggregate shared \u2192 160\u2013270 tok/s per lane at peak when all lanes ingest new files; median TTFT 7\u201316 s. This, not quant or context depth, is the scaling wall on one M4 Max. Quirks: Managed under oMLX: chat-completions only (/v1/completions \u2192 400), context capped at 256k; standalone splash serve needed for YaRN beyond that (and for --max-cache-disk-writes daily write budgets) Admission pressure evicts other models \u2014 pin what you use Tier note: unified memory strains the VRAM-tier framing (addressable 128 GB + read-mostly SSD tier, no card) M4 Max 128 GB \u2014 Flash-Next UD-Q4_K_XL, ~65 tok/s (matrix submission \u2014 click to expand) Cheers !",
       "confidence": "community-reported",
       "lifecycle": "current",
       "highlight": false,

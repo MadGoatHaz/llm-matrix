@@ -381,7 +381,9 @@ class TestDetailVerdictContract(unittest.TestCase):
                 self.assertIn("polarity", iv)
                 self.assertIn("text", iv)
                 self.assertIn("source_post", iv)
-        self.assertEqual(judged, 20,
+        # Wave 2A: 20; the P3-19 B6 sentinel fix recovered post_36's
+        # own-post tuning assessment -> 21 (see test_verdict_ranking).
+        self.assertEqual(judged, 21,
                          "the live judged-submission count moved — update "
                          "the pin with the data (the Wave 2A contract)")
 
