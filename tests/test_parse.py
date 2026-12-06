@@ -2978,5 +2978,46 @@ class TestMissingOpeningRecovery(unittest.TestCase):
         self.assertEqual(out.count("missing opening"), 1)
 
 
+class TestDatasetStamp(unittest.TestCase):
+    """P3-19 (audit B16 / BUG-19): the dataset stamp is DERIVED from the
+    raw thread (the latest post updated_at), not the clock — a quiet week
+    re-parses to a byte-identical dataset (the weekly bot's staged-diff
+    gate sees nothing to commit)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def test_latest_updated_at_wins(self):
+        posts = [
+            {"updated_at": "2026-11-02T19:37:25.157Z",
+             "created_at": "2026-09-18T03:01:58.541Z"},
+            {"updated_at": "2026-12-05T15:18:57.280Z",
+             "created_at": "2026-12-05T15:18:57.280Z"},
+            {"updated_at": "2026-11-30T00:00:00.000Z",
+             "created_at": "2026-10-01T00:00:00.000Z"},
+        ]
+        self.assertEqual(
+            self.parse._dataset_stamp(posts),
+            "2026-12-05T15:18:57.280Z")
+
+    def test_created_at_fallback_per_post(self):
+        posts = [{"created_at": "2026-12-01T00:00:00.000Z"},
+                 {"updated_at": "2026-11-01T00:00:00.000Z",
+                  "created_at": "2026-01-01T00:00:00.000Z"}]
+        self.assertEqual(
+            self.parse._dataset_stamp(posts),
+            "2026-12-01T00:00:00.000Z")
+
+    def test_empty_thread_is_empty_stamp(self):
+        self.assertEqual(self.parse._dataset_stamp([]), "")
+        self.assertEqual(self.parse._dataset_stamp([{}]), "")
+
+    def test_deterministic_across_calls(self):
+        posts = [{"updated_at": "2026-12-05T15:18:57.280Z"}]
+        self.assertEqual(self.parse._dataset_stamp(posts),
+                         self.parse._dataset_stamp(posts))
+
+
 if __name__ == "__main__":
     unittest.main()

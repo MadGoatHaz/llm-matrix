@@ -50,7 +50,6 @@ Data-quality handling:
 import json
 import re
 import sys
-from datetime import datetime
 from pathlib import Path
 
 WORKSPACE = Path(__file__).parent.parent
@@ -2876,6 +2875,24 @@ def validate_manual_entries(manual_data):
 # Main
 # ---------------------------------------------------------------------------
 
+def _dataset_stamp(posts):
+    """P3-19 (audit B16 / BUG-19): the dataset stamp is DERIVED from the
+    data — the latest post ``updated_at`` in the raw thread (per-post
+    ``created_at`` fallback; "" when the thread carries no timestamps).
+
+    The old ``datetime.now()`` stamp churned every parse run, so a quiet
+    week still produced a diff and the weekly bot committed a
+    "regenerate site" churn commit (the 489fd98 pattern). With a derived
+    stamp, a quiet week re-parses to a byte-identical dataset: the bot's
+    staged-diff gate sees nothing to commit, and the stamp still moves
+    whenever the forum content moves (an edit bumps ``updated_at``).
+    """
+    stamps = [p.get("updated_at") or p.get("created_at") or ""
+              for p in posts]
+    stamps = [s for s in stamps if s]
+    return max(stamps) if stamps else ""
+
+
 def main():
     if not RAW_LATEST.exists():
         print("No thread data. Run `python tools/pull.py` first.")
@@ -3186,8 +3203,12 @@ def main():
 
     # Write output. `submissions` contains only real (non-template) entries,
     # so total_submissions and all stats below reflect real data only.
+    # P3-19 (audit B16): the stamp is derived from the raw thread (the
+    # latest post updated_at), not the clock — a quiet week re-parses to a
+    # byte-identical dataset.
+    dataset_stamp = _dataset_stamp(posts)
     output = {
-        "generated_at": datetime.now().isoformat(),
+        "generated_at": dataset_stamp,
         "schema_version": schema.get("version", "unknown"),
         "source_thread": "https://forum.level1techs.com/t/256443",
         "total_submissions": len(submissions),
@@ -3217,7 +3238,7 @@ def main():
     # P1-5: write the conservative prose-only candidate queue (NOT part of the
     # site output until a curator promotes an entry).
     candidate_output = {
-        "generated_at": datetime.now().isoformat(),
+        "generated_at": dataset_stamp,
         "source_thread": "https://forum.level1techs.com/t/256443",
         "total_candidates": len(candidates),
         "note": ("Conservative prose-only candidates (Layer 3). Each is flagged "
