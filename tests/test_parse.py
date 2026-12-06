@@ -1081,6 +1081,92 @@ class TestEngineModeInference(unittest.TestCase):
         self.assertEqual(self.infer(None, None, None), "")
 
 
+class TestEngineModeNegations(unittest.TestCase):
+    """P3-17 (audit B4 / original BUG-7): the negation guards in BOTH
+    normalizers. "not hybrid, VRAM only" and "VRAM-only (no RAM offload)"
+    used to map to the hybrid because the bare tokens matched without
+    reading the sentence; "RAM only" / "system RAM" fell through to the
+    VRAM-only default. The guard: a negation cue (not / no / without /
+    never / minus / nor) inside the CLAUSE window before a mode token
+    suppresses it (the window is cut at the last .,;!? boundary, so a cue
+    in an earlier clause never bleeds into this one); a RAM-EXCLUSIVE
+    claim with no GPU becomes CPU-only; an SSD-only hierarchy claim stays
+    "" (the honest unknown) instead of defaulting to VRAM-only."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.parse = load_tool("tools/parse.py")
+
+    def norm(self, value):
+        return self.parse.normalize_engine_mode(value)
+
+    # --- normalize_engine_mode: the BUG-7 case list ----------------------
+    def test_negated_hybrid_is_not_hybrid(self):
+        self.assertEqual(self.norm("not hybrid, VRAM only"), "VRAM-only")
+        self.assertEqual(self.norm("not hybrid"), "VRAM-only")
+        self.assertEqual(self.norm("without hybrid"), "VRAM-only")
+        self.assertEqual(self.norm("never hybrid"), "VRAM-only")
+
+    def test_negated_ram_offload_is_not_hybrid(self):
+        self.assertEqual(self.norm("VRAM-only (no RAM offload)"), "VRAM-only")
+        self.assertEqual(self.norm("no RAM offload"), "VRAM-only")
+
+    def test_ram_exclusive_is_cpu_only(self):
+        self.assertEqual(self.norm("RAM only"), "CPU-only")
+        self.assertEqual(self.norm("system RAM only (no GPU)"), "CPU-only")
+        self.assertEqual(self.norm("system RAM"), "CPU-only")
+        self.assertEqual(self.norm("only RAM"), "CPU-only")
+        self.assertEqual(self.norm("ram-only"), "CPU-only")
+
+    def test_ssd_only_claim_stays_empty(self):
+        # "offload to SSD" states a hierarchy tier, not a mode — the
+        # honest unknown beats the old VRAM-only default.
+        self.assertEqual(self.norm("offload to SSD"), "")
+        self.assertEqual(self.norm("SSD"), "")
+
+    def test_clause_boundary_stops_the_cue(self):
+        # A cue in an EARLIER clause never bleeds into this one.
+        self.assertEqual(
+            self.norm("VRAM, no bottleneck, RAM offload"),
+            "Hybrid (VRAM+RAM)")
+
+    def test_positive_controls_unchanged(self):
+        self.assertEqual(self.norm("hybrid (VRAM+RAM)"), "Hybrid (VRAM+RAM)")
+        self.assertEqual(self.norm("VRAM-only"), "VRAM-only")
+        self.assertEqual(self.norm("24GB VRAM + 64GB RAM offload"),
+                         "Hybrid (VRAM+RAM)")
+        self.assertEqual(self.norm("Unified memory — 73.4 GiB experts"),
+                         "Hybrid (VRAM+RAM)")
+        self.assertEqual(self.norm("CPU+GPU"), "CPU+GPU")
+        self.assertEqual(self.norm("CPU only"), "CPU-only")
+        self.assertEqual(self.norm("VRAM + RAM + SSD"), "Hybrid (VRAM+RAM+SSD)")
+        # A bare "RAM offload" (no exclusive claim, no negation) keeps
+        # the documented fallback — the guard changes negations, never
+        # positive claims.
+        self.assertEqual(self.norm("RAM offload"), "VRAM-only")
+        self.assertEqual(self.norm(""), "")
+
+    # --- infer_engine_mode: the same guard --------------------------------
+    def test_infer_negation_guards(self):
+        infer = self.parse.infer_engine_mode
+        self.assertEqual(infer("2x RTX 4090", "not hybrid, VRAM only"), "")
+        self.assertEqual(infer("2x RTX 4090", "VRAM-only (no RAM offload)"), "")
+        self.assertEqual(infer("2x RTX 4090",
+                               "no RAM offload, everything on GPU"), "")
+
+    def test_infer_positive_offload_still_fires(self):
+        infer = self.parse.infer_engine_mode
+        self.assertEqual(
+            infer("rig", "71.7 GiB of experts in pinned RAM"),
+            "Hybrid (VRAM+RAM)")
+        self.assertEqual(infer("rig", "RAM offload mode active"),
+                         "Hybrid (VRAM+RAM)")
+        # The clause boundary keeps a later-clause cue from suppressing.
+        self.assertEqual(
+            infer("rig", "VRAM, no bottleneck, offload to RAM works"),
+            "Hybrid (VRAM+RAM)")
+
+
 class TestMalformedTagRecovery(unittest.TestCase):
     """Wave 1A Enhancement C: post 61 closes its second block with
     "[/SUBMISSION-COMMUNITY]" — a word swap — and the standard patterns

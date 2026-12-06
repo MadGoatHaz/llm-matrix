@@ -1444,6 +1444,50 @@ _ENGINE_MODES = (
     "CPU-only",
 )
 
+# ---------------------------------------------------------------------------
+# P3-17 (audit B4 / original BUG-7): the negation guards.
+#
+# "not hybrid, VRAM only" and "VRAM-only (no RAM offload)" used to map to
+# the hybrid because the bare tokens matched without reading the sentence.
+# A negation cue (not / no / without / never / minus / nor) inside the
+# CLAUSE window before a mode token suppresses it. The window is the
+# preceding ``limit`` chars cut at the last clause boundary (.,;!? or a
+# newline), so a cue in an earlier clause never bleeds into this one
+# ("VRAM, no bottleneck, offload to RAM" keeps its offload).
+# ---------------------------------------------------------------------------
+_NEGATION_CUE_RE = re.compile(
+    r"\b(?:not|no|without|never|minus|nor)\b", re.IGNORECASE)
+
+
+def _is_negated(text, start, limit=30):
+    """True when a negation cue precedes ``text[start]`` within the same
+    clause (the preceding ``limit`` chars, cut at the last boundary)."""
+    window = text[max(0, start - limit):start]
+    cut = max(window.rfind(c) for c in ".,;!?\n")
+    if cut != -1:
+        window = window[cut + 1:]
+    return _NEGATION_CUE_RE.search(window) is not None
+
+
+def _unnegated(pattern, text):
+    """True when ``pattern`` matches at least one position that no
+    negation cue precedes — the guard for the mode heuristics."""
+    for m in re.finditer(pattern, text):
+        if not _is_negated(text, m.start()):
+            return True
+    return False
+
+
+#: P3-17: the RAM-EXCLUSIVE claims ("RAM only", "ram-only", "only RAM",
+#: "system RAM") describe RAM-resident / CPU-side inference — not the
+#: GPU-backed VRAM-only default the old fallback gave them (BUG-7's
+#: "RAM only" -> VRAM-only misfire).
+_RAM_EXCLUSIVE_RE = re.compile(
+    r"(?i)\bram\b[\s-]*\bonly\b"
+    r"|\bonly\b[\s-]*\bram\b"
+    r"|\bsystem\s+ram\b"
+)
+
 
 def normalize_engine_mode(value):
     """Normalize a free-text engine_mode to the schema's engine_modes enum.
@@ -1455,14 +1499,21 @@ def normalize_engine_mode(value):
     2. "unified" — Apple-Silicon unified memory, one pool shared by the CPU
        and GPU with no discrete VRAM — maps to "Hybrid (VRAM+RAM)", the
        closest enum model;
-    3. substring heuristics for the remaining free-text forms:
+    3. substring heuristics for the remaining free-text forms (P3-17: every
+       token is negation-guarded — "not hybrid" / "no RAM offload" no
+       longer read as hybrid claims):
        - an SSD mention alongside VRAM/RAM/hybrid -> the +SSD hybrid;
        - "hybrid", or both VRAM and RAM (no SSD) -> "Hybrid (VRAM+RAM)";
        - CPU + GPU -> "CPU+GPU"; CPU without GPU -> "CPU-only";
+       - a RAM-EXCLUSIVE claim ("RAM only", "system RAM") with no GPU ->
+         "CPU-only" (the RAM-resident model, never the VRAM-only default);
        - VRAM without RAM -> "VRAM-only"; a discrete GPU alone -> "VRAM-only";
-    4. fallback: any value with no recognizable mode token defaults to
-       "VRAM-only" (the enum's GPU-backed mode), so the field never holds a
-       non-enum string.
+    4. an SSD-only hierarchy claim ("offload to SSD", nothing else) stays
+       "" — an honest unknown; defaulting it to VRAM-only would publish a
+       mode the text never claimed (P3-17);
+    5. fallback: any other value with no recognizable mode token defaults
+       to "VRAM-only" (the enum's GPU-backed mode), so the field never
+       holds a non-enum string.
 
     Empty input returns "" (an empty engine_mode is schema-legal — validate
     only checks non-empty values).
@@ -1486,12 +1537,14 @@ def normalize_engine_mode(value):
 
     # Word-boundary matches so "ram" never matches inside "vram" (and the
     # other tokens don't collide); "hybrid" stays a substring check.
-    has_vram = re.search(r"\bvram\b", low) is not None
-    has_ram = re.search(r"\bram\b", low) is not None
-    has_ssd = re.search(r"\bssd\b", low) is not None
-    has_cpu = re.search(r"\bcpu\b", low) is not None
-    has_gpu = re.search(r"\bgpu\b", low) is not None
-    has_hybrid = "hybrid" in low
+    # P3-17: negation-guarded — a cue in the clause before the token
+    # ("not hybrid", "no RAM offload") suppresses that token.
+    has_vram = _unnegated(r"\bvram\b", low)
+    has_ram = _unnegated(r"\bram\b", low)
+    has_ssd = _unnegated(r"\bssd\b", low)
+    has_cpu = _unnegated(r"\bcpu\b", low)
+    has_gpu = _unnegated(r"\bgpu\b", low)
+    has_hybrid = _unnegated(r"hybrid", low)
 
     # 3. Substring heuristics (most specific first).
     if has_ssd and (has_vram or has_ram or has_hybrid):
@@ -1502,13 +1555,23 @@ def normalize_engine_mode(value):
         return "CPU+GPU"
     if has_cpu and not has_gpu:
         return "CPU-only"
+    # P3-17 (BUG-7): "RAM only" / "system RAM" without a GPU is the
+    # RAM-resident model — CPU-only, never the VRAM-only fallback.
+    if (has_ram and not has_vram and not has_gpu and not has_cpu
+            and _unnegated(_RAM_EXCLUSIVE_RE, low)):
+        return "CPU-only"
     if has_vram:
         return "VRAM-only"
     if has_gpu:
         # A discrete GPU (no VRAM/RAM split mentioned) is the VRAM-only model.
         return "VRAM-only"
 
-    # 4. Fallback: no recognizable mode token — default to the GPU-backed mode.
+    # 4. P3-17: an SSD-only hierarchy claim is not a VRAM-only declaration
+    #    — it stays empty (the honest unknown) rather than mis-publishing.
+    if has_ssd and not (has_vram or has_ram or has_hybrid):
+        return ""
+
+    # 5. Fallback: no recognizable mode token — default to the GPU-backed mode.
     return "VRAM-only"
 
 
@@ -1556,7 +1619,9 @@ _SSD_NEGATED_RE = re.compile(
 #: RAM-residency / offload statements. Every form is an offload claim, never
 #: a bare memory spec: "67GB RAM", "128Gb ram", "128GB of RAM" (a capacity
 #: listing) do NOT match — the figure must sit in an "in/into/pinned/host"
-#: construction, or carry "system RAM"/"hybrid"/"offload".
+#: construction, or carry "system RAM"/"hybrid"/"offload". P3-17: the match
+#: is negation-guarded — "not hybrid" / "no RAM offload" no longer read as
+#: offload claims (the cue must sit in the same clause, before the token).
 _RAM_OFFLOAD_RE = re.compile(
     r"(?i)\bpinned\s+(?:host\s+)?ram\b"
     r"|\bhost-backed\b"
@@ -1601,7 +1666,8 @@ def infer_engine_mode(hardware, notes, backend=""):
     2. model components served from an SSD/NVMe/disk tier (and no explicit
        "no disk tier" negation) -> "Hybrid (VRAM+RAM+SSD)";
     3. an explicit CPU-only declaration -> "CPU-only";
-    4. a RAM-residency / offload statement -> "Hybrid (VRAM+RAM)";
+    4. a RAM-residency / offload statement (negation-guarded — "not
+       hybrid" / "no RAM offload" do NOT fire it) -> "Hybrid (VRAM+RAM)";
     5. an explicit VRAM-residency statement -> "VRAM-only";
     6. anything else -> "" (the field stays empty — guessing is worse than
        missing data; validate.py's data-gap note already flags the empties).
@@ -1621,7 +1687,7 @@ def infer_engine_mode(hardware, notes, backend=""):
         return "Hybrid (VRAM+RAM+SSD)"
     if _CPU_ONLY_RE.search(text):
         return "CPU-only"
-    if _RAM_OFFLOAD_RE.search(text):
+    if _unnegated(_RAM_OFFLOAD_RE, text):
         return "Hybrid (VRAM+RAM)"
     if _VRAM_RESIDENCY_RE.search(text):
         return "VRAM-only"
