@@ -49,8 +49,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Reserved. The test suite uses stdlib unittest — no test dependency.
-dev = []
+# Test-only dependencies. The suite is stdlib unittest — the single
+# exception is tests/test_rollup.py (Wave 4 ITEM U), which parses the
+# weekly-pull workflow YAML with PyYAML. It is declared HERE so the CI
+# test jobs install it explicitly (`pip install -e '.[dev]'`) instead of
+# leaning on a runner-preinstalled package: the CI runs failed with
+# ModuleNotFoundError: 'yaml' (the local dev venv happened to carry
+# PyYAML, which masked the gap). The site generator itself stays
+# stdlib + markdown — no runtime dependency is added here.
+dev = ["pyyaml>=6"]
 
 [project.urls]
 Homepage = "https://madgoathaz.github.io/llm-matrix/"

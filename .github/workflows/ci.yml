@@ -15,7 +15,10 @@
 # Design notes:
 #   * No secrets are required (public repo, public forum API).
 #   * `pip install -e .` pulls the single content dependency (`markdown`);
-#     the data pipeline stays stdlib-only.
+#     the data pipeline stays stdlib-only. The TEST job installs
+#     `.[dev]` — the test-only PyYAML (test_rollup.py parses the weekly-
+#     pull workflow YAML); the build/deploy jobs never run the suite and
+#     stay on plain `.`.
 #   * `setup-python`'s built-in `cache: pip` caches dependencies against
 #     `pyproject.toml`, keeping runs fast and under the 3-minute budget.
 #   * The deploy is idempotent: it only pushes when the regenerated site
@@ -65,12 +68,17 @@ jobs:
           cache: pip
 
       - name: Install the project (editable) + dependencies
-        run: pip install -e .
+        # [dev] carries the TEST-only dependency (PyYAML — test_rollup.py
+        # parses the weekly-pull workflow YAML). The generator itself
+        # stays stdlib + markdown; the build/deploy jobs install plain
+        # `.` because they never run the suite.
+        run: pip install -e '.[dev]'
 
       - name: Verify Node.js (the real-JS test harnesses gate on it)
         # The node-gated layers (tests/test_js_wizard.py, test_js_commands.py,
         # test_esc_consistency.py, test_recommend.py, test_verdict_ranking.py,
-        # test_matrix_rows.py, test_rigs.py) run the REAL client JS and
+        # test_matrix_rows.py, test_rigs.py, test_gpu_lookup.py,
+        # test_curation.py) run the REAL client JS and
         # skipIf node is missing — a silent skip would drop that coverage, so
         # the runner must HAVE node (ubuntu-latest ships it).
         run: node --version

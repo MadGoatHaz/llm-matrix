@@ -79,7 +79,10 @@ jobs:
           cache: pip
 
       - name: Install the project (editable) + dependencies
-        run: pip install -e .
+        # [dev] carries the TEST-only dependency (PyYAML — test_rollup.py
+        # parses this workflow's YAML; the pipeline's own tooling stays
+        # stdlib + markdown).
+        run: pip install -e '.[dev]'
 
       - name: Configure the committing identity
         run: |
@@ -134,8 +137,9 @@ jobs:
       # suite runs after the golden re-capture (so the baselines it compares
       # against are the ones this run just wrote) and before the commit: a
       # failing suite stops the workflow, nothing is pushed. The venv deps are
-      # already in place — `pip install -e .` above provides the `markdown`
-      # content dep the suite (and the capture step) need.
+      # already in place — `pip install -e '.[dev]'` above provides the
+      # `markdown` content dep the suite (and the capture step) need, plus
+      # the test-only PyYAML (test_rollup.py parses this workflow's YAML).
       - name: "Run the test suite (blocks the push on failure)"
         run: python -m unittest discover -s tests -v
 
