@@ -28,9 +28,12 @@ was API-only until this page rendered it, and the homepage claimed
   island: ``filterIds`` (equality semantics, "" matches all, unknown
   specs never match a specific filter), ``sortIds`` (VRAM desc/asc with
   unknowns last, date desc, contributor A-Z, curated = island order),
-  ``countText``, and ``matches`` edge cases. The Python layer owns the
-  assertions (the harness prints one JSON object; exit 0 = the builders
-  ran).
+  ``countText``, and ``matches`` edge cases. P2 Enh 3 adds the GPU
+  search layer to the same harness: ``gpuMatch`` parity against
+  ``tools/site/gpu.py`` on the shared corpus, the GPU filter
+  equivalence on the live island, and the "none" (Unclassified) tier
+  semantics. The Python layer owns the assertions (the harness prints
+  one JSON object; exit 0 = the builders ran).
 """
 
 from __future__ import annotations
@@ -46,11 +49,12 @@ from pathlib import Path
 
 from tests.util import ROOT, load_json
 from tests.test_generate import TagChecker
+from tests.test_gpu_lookup import MATCH_CORPUS
 
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.site import utils
+from tools.site import gpu, utils
 from tools.site.pages import rigs as rigs_mod
 
 SCHEMA = load_json("tools/schema.json")
@@ -344,10 +348,12 @@ class TestRigsPage(unittest.TestCase):
         # mattlach has 5 -> the search link (over the listing cap).
         self.assertIn("also posted 5 setups", text)
         self.assertIn("../matrix.html?q=mattlach", text)
-        # A contributor without submissions gets no cross-link.
+        # A contributor without submissions gets no CONTRIBUTOR cross-link
+        # (P2 Enh 3: the GPU cross-link may still ride on the card — the
+        # 5060 Ti rig's GPU appears in submission hardware lines).
         m = re.search(r'id="rig-rigs_post_4_0".*?</article>', text, re.DOTALL)
         self.assertIsNotNone(m)
-        self.assertNotIn("rig-cross", m.group(0))
+        self.assertNotIn("This user also posted", m.group(0))
 
     def test_cross_link_targets_are_real_submissions(self):
         text = self._page()
@@ -390,14 +396,41 @@ class TestRigsPage(unittest.TestCase):
         self.assertIn('id="rig-reset"', text)
         self.assertIn("<noscript>", text)
         self.assertIn("need JavaScript", text)
+        # P2 Enh 3: the GPU search field leads the filter bar (it
+        # reuses the .filter-bar input styling — zero new CSS).
+        self.assertRegex(
+            text,
+            r'<input type="text" id="rig-gpu-search" '
+            r'placeholder="Search by GPU \(e\.g\., RTX 4090, R9700, '
+            r'M4 Max\)" aria-label="Search rigs by GPU name"')
+        bar = text[text.index('class="filter-bar rig-filter-bar"'):
+                   text.index('id="rig-count"')]
+        self.assertIn('id="rig-gpu-search"', bar,
+                      "the GPU search must sit inside the filter bar")
+
+    def test_unclassified_tier_option(self):
+        # P2 Enh 3: the 20+ rigs that state no VRAM total were invisible
+        # to the tier filter — the "Unclassified" option surfaces them.
+        text = self._page()
+        self.assertIn('<option value="none">Unclassified '
+                      '(no VRAM stated)</option>', text)
+        unclassified = [i for i in HARDWARE["items"]
+                        if not rigs_mod.tier_for_vram(
+                            i.get("vram_total_gb"), SCHEMA)]
+        self.assertTrue(unclassified,
+                        "the option must only exist with unclassified rigs")
 
     def test_filter_options_have_no_dead_values(self):
         island = self._island()
         # Every vendor option is a vendor the island carries (and vice
         # versa); same for tiers and contributors — no dead options.
+        # P2 Enh 3: the tier options additionally carry "none" when at
+        # least one rig states no VRAM total (the live dataset does).
         self.assertEqual(self._options("rig-vendor"), set(island["vendors"]))
-        self.assertEqual(self._options("rig-tier"),
-                         {t["id"] for t in island["tiers"]})
+        expected_tiers = {t["id"] for t in island["tiers"]}
+        if any(not r["tier"] for r in island["rigs"]):
+            expected_tiers.add("none")
+        self.assertEqual(self._options("rig-tier"), expected_tiers)
         self.assertEqual(self._options("rig-contributor"),
                          set(island["contributors"]))
 
@@ -409,10 +442,74 @@ class TestRigsPage(unittest.TestCase):
         self.assertEqual([t["id"] for t in island["tiers"]],
                          ["t4", "t5", "t6"])  # schema order
         self.assertEqual(len(island["contributors"]), 21)
+        # P2 Enh 3: every island rig carries its GPU model (the search
+        # key); preview-only cards carry "" (nothing structured to
+        # match against).
+        by_id = {r["id"]: r for r in island["rigs"]}
+        for item in items:
+            entry = by_id[item["id"]]
+            expected = utils.clean_value((item.get("gpu") or {}).get("model"))
+            self.assertEqual(entry["gpu"], expected)
+            if not item.get("structured"):
+                self.assertEqual(entry["gpu"], "")
         # The island order == the gallery order (the JS "curated" sort
         # is then a no-op against the DOM).
         card_ids = [c[1] for c in self._cards()]
         self.assertEqual([r["id"] for r in island["rigs"]], card_ids)
+
+    def test_gpu_cross_links(self):
+        # P2 Enh 3: rig cards whose GPU appears in a submission's
+        # hardware description link those submissions ("Submissions with
+        # this GPU" / the over-cap "N submissions with this GPU" form).
+        # The query drops a leading schema vendor word ("AMD R9700"
+        # reaches "2 x R9700" submissions).
+        text = self._page()
+        subs = utils.real_submissions(SUBMISSIONS)
+        linked = 0
+        for item in HARDWARE["items"]:
+            if not item.get("structured"):
+                continue
+            gpu_model = utils.clean_value((item.get("gpu") or {}).get("model"))
+            if not gpu_model:
+                continue
+            query = gpu_model
+            for vendor in SCHEMA.get("hardware_vendors", []):
+                prefix = re.compile(r"^(?:\s*" + re.escape(vendor) + r")\s+",
+                                    re.IGNORECASE)
+                stripped = prefix.sub("", query, count=1)
+                if stripped != query:
+                    query = stripped
+                    break
+            matched = [s for s in subs if gpu.gpu_match(
+                query, utils.hw(s).get("description"))]
+            m = re.search(rf'id="rig-{re.escape(item["id"])}"[\s\S]*?</article>',
+                          text)
+            self.assertIsNotNone(m, f"{item['id']} card missing")
+            card = m.group(0)
+            if matched:
+                linked += 1
+                self.assertIn("this GPU", card,
+                              f"{item['id']} ({gpu_model}) has "
+                              f"{len(matched)} matching submissions but no "
+                              f"GPU cross-link")
+                if len(matched) <= rigs_mod.CROSS_LINK_LIST_CAP:
+                    self.assertIn("Submissions with this GPU:", card)
+                    for s in matched:
+                        self.assertIn(f'../matrix.html#{s["id"]}', card)
+                else:
+                    self.assertIn(f"{len(matched)} submissions with this "
+                                  f"GPU", card)
+                    self.assertIn("matrix.html?q=", card)
+            else:
+                self.assertNotIn("this GPU", card,
+                                 f"{item['id']} ({gpu_model}) has no matching "
+                                 f"submissions but carries a GPU cross-link")
+        # The live dataset: the R9700 rigs (the forum's most common
+        # question) carry the link.
+        self.assertGreaterEqual(linked, 5)
+        r9700_card = re.search(r'id="rig-rigs_post_35_0"[\s\S]*?</article>',
+                               text).group(0)
+        self.assertIn("this GPU", r9700_card)
 
     def test_island_card_parity(self):
         # The Wave 3C one-semantics rule: the island's filter keys equal
@@ -508,6 +605,11 @@ if (!R) {
 
 const rigs = fixture.config.rigs;
 const ALL = { vendor: "", tier: "", contributor: "" };
+const ALLG = { vendor: "", tier: "", contributor: "", gpu: "" };
+
+function gfilter(f) {
+  return R.filterIds(rigs, Object.assign({}, ALLG, f));
+}
 
 const out = {
   filter_all: R.filterIds(rigs, ALL),
@@ -517,6 +619,13 @@ const out = {
   filter_digitalscream: R.filterIds(rigs, { vendor: "", tier: "", contributor: "digitalscream" }),
   filter_combo_nvidia_t5: R.filterIds(rigs, { vendor: "NVIDIA", tier: "t5", contributor: "" }),
   filter_unknown: R.filterIds(rigs, { vendor: "", tier: "", contributor: "" }),
+  // P2 Enh 3 — the GPU search + the Unclassified tier option.
+  filter_gpu_r9700: gfilter({ gpu: "R9700" }),
+  filter_gpu_5090: gfilter({ gpu: "5090" }),
+  filter_gpu_m4: gfilter({ gpu: "M4" }),
+  filter_gpu_zzz: gfilter({ gpu: "zzzqqqxx" }),
+  filter_gpu_combo_amd_r9700: gfilter({ vendor: "AMD", gpu: "R9700" }),
+  filter_tier_none: gfilter({ tier: "none" }),
   sort_vram_desc: R.sortIds(rigs, "vram-desc"),
   sort_vram_asc: R.sortIds(rigs, "vram-asc"),
   sort_date_desc: R.sortIds(rigs, "date-desc"),
@@ -525,13 +634,28 @@ const out = {
   sort_bogus: R.sortIds(rigs, "bogus-key"),
   count: R.countText(5, 31),
   count_zero: R.countText(0, 31),
+  // The matcher mirror on the shared corpus (the Python layer compares
+  // against tools/site/gpu.py's own answers — parity or fail).
+  parity: fixture.corpus.map(function (pair) {
+    return R.gpuMatch(pair[0], pair[1]);
+  }),
   matches: [
-    R.matches({ vendor: "", tier: null, contributor: "x" }, ALL),
+    R.matches({ vendor: "", tier: "", contributor: "x" }, ALL),
     R.matches({ vendor: "NVIDIA", tier: "t4", contributor: "x" }, { vendor: "NVIDIA", tier: "", contributor: "" }),
     R.matches({ vendor: "NVIDIA", tier: "t4", contributor: "x" }, { vendor: "AMD", tier: "", contributor: "" }),
     R.matches({ vendor: "", tier: null, contributor: "x" }, { vendor: "NVIDIA", tier: "", contributor: "" }),
     R.matches({ vendor: "", tier: null, contributor: "x" }, { vendor: "", tier: "t4", contributor: "" }),
-    R.matches(null, ALL)
+    R.matches(null, ALL),
+    // P2 Enh 3 — the GPU key + the "none" tier semantics
+    // (matches(rig, f) — the rig first, the filter second).
+    R.matches({ gpu: "AMD R9700" }, { gpu: "R9700" }),
+    R.matches({ gpu: "NVIDIA RTX 4090" }, { gpu: "4090" }),
+    R.matches({ gpu: "M4 Max" }, { gpu: "M4" }),
+    R.matches({ gpu: "" }, { gpu: "" }),
+    R.matches({ gpu: "" }, { gpu: "R9700" }),
+    R.matches({ tier: null }, { tier: "none" }),
+    R.matches({ tier: "t5" }, { tier: "none" }),
+    R.matches({ tier: null }, { tier: "" })
   ]
 };
 console.log(JSON.stringify(out));
@@ -564,6 +688,7 @@ class TestRigsJsParity(unittest.TestCase):
         fixture.write_text(json.dumps({
             "root": str(ROOT),
             "config": cls._config,
+            "corpus": [[q, h] for q, h in MATCH_CORPUS],
         }), encoding="utf-8")
         harness = cls.tmp / "harness.js"
         harness.write_text(HARNESS_JS, encoding="utf-8")
@@ -674,7 +799,60 @@ class TestRigsJsParity(unittest.TestCase):
         m = self._out["matches"]
         # "" / null filters match everything; a null rig field never
         # matches a specific filter; a null rig never matches at all.
-        self.assertEqual(m, [True, True, False, False, False, False])
+        self.assertEqual(m[:6], [True, True, False, False, False, False])
+        # P2 Enh 3: the GPU key (fuzzy, the gpu.py semantics) + the
+        # "none" (Unclassified) tier option.
+        self.assertEqual(m[6:], [True, True, True, True, False,
+                                 True, False, True])
+
+    # --- P2 Enh 3: the GPU search + Unclassified tier -----------------
+    def test_gpu_matcher_parity_with_python(self):
+        # The JS mirror (rigs.js canon/gpuMatch) must agree with the
+        # Python source of truth (tools/site/gpu.py) on the shared
+        # corpus — the two surfaces cannot drift.
+        expected = [gpu.gpu_match(q, h) for q, h in MATCH_CORPUS]
+        self.assertEqual(self._out["parity"], expected,
+                         "js/rigs.js's gpuMatch drifted from "
+                         "tools/site/gpu.py")
+
+    def test_gpu_filter_equality(self):
+        rigs = self._config["rigs"]
+        for query, key in (("R9700", "filter_gpu_r9700"),
+                           ("5090", "filter_gpu_5090"),
+                           ("M4", "filter_gpu_m4"),
+                           ("zzzqqqxx", "filter_gpu_zzz")):
+            expected = [r["id"] for r in rigs if gpu.gpu_match(query, r["gpu"])]
+            self.assertEqual(self._out[key], expected,
+                             f"GPU filter {query!r} mismatch")
+        # The live dataset: the R9700 rigs (the forum's most common
+        # question) are found — "R9700" reaches "AMD R9700" too.
+        self.assertTrue(self._out["filter_gpu_r9700"])
+        r9700_ids = {r["id"] for r in rigs
+                     if gpu.gpu_match("R9700", r["gpu"])}
+        self.assertGreaterEqual(len(r9700_ids), 5)
+        # A nonsense query finds nothing; previews never answer a GPU
+        # search (their island "gpu" is "").
+        self.assertEqual(self._out["filter_gpu_zzz"], [])
+        previews = {r["id"] for r in rigs if not r["structured"]}
+        self.assertFalse(previews & set(self._out["filter_gpu_r9700"]))
+
+    def test_gpu_filter_combines_with_vendor(self):
+        rigs = self._config["rigs"]
+        expected = [r["id"] for r in rigs
+                    if r["vendor"] == "AMD" and gpu.gpu_match("R9700", r["gpu"])]
+        self.assertEqual(self._out["filter_gpu_combo_amd_r9700"], expected)
+        self.assertTrue(expected)  # the live dataset carries AMD R9700 rigs
+
+    def test_tier_none_selects_unclassified(self):
+        rigs = self._config["rigs"]
+        expected = [r["id"] for r in rigs if not r["tier"]]
+        self.assertEqual(self._out["filter_tier_none"], expected)
+        self.assertTrue(expected,
+                        "the live dataset carries unclassified rigs")
+        # The option exists in the page because of these rigs.
+        text = (self.tmp / "rigs" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<option value="none">Unclassified '
+                      '(no VRAM stated)</option>', text)
 
 
 if __name__ == "__main__":

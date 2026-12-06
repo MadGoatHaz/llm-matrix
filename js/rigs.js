@@ -23,6 +23,14 @@
  * dead options. Sort: the curated (default) order IS the island order
  * (== DOM order — a no-op re-append); VRAM/date sorts put unknowns
  * last; contributor is A→Z.
+ *
+ * P2 Enh 3 — the GPU search: the filter bar's text field runs the
+ * tools/site/gpu.py matcher semantics (canon + whole-query substring +
+ * token-AND; "R9700" finds "AMD R9700", "4090" finds "RTX 4090")
+ * against each rig's island "gpu" key — the JS mirror is parity-pinned
+ * against the Python source of truth by tests/test_rigs.py. The tier
+ * filter gained an "Unclassified" option (value "none"): the 20+ rigs
+ * that state no VRAM total were invisible to it.
  */
 (function () {
   "use strict";
@@ -32,12 +40,47 @@
   /* real island + real dataset expectations).                        */
   /* ---------------------------------------------------------------- */
 
-  /* One rig against one filter combo: "" matches everything. */
+  /* The GPU matcher — the client mirror of tools/site/gpu.py (one
+     semantics, two surfaces; the parity test pins them on a shared
+     corpus). canon: lowercase, drop non-alphanumerics, then the RX/R
+     alias ("rx9700" -> "r9700"). gpuMatch: the canonicalized query
+     (length >= 2) is a substring of the canonicalized haystack, OR
+     every query token of length >= 2 canonicalizes into it. */
+  function canon(text) {
+    return String(text == null ? "" : text)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "")
+      .replace(/rx(\d)/g, "r$1");
+  }
+
+  function gpuMatch(query, haystack) {
+    var q = canon(query);
+    var h = canon(haystack);
+    if (!h) return false;
+    if (q.length >= 2 && h.indexOf(q) !== -1) return true;
+    var toks = String(query == null ? "" : query)
+      .toLowerCase().match(/[a-z0-9]+/g) || [];
+    var kept = toks.filter(function (t) { return t.length >= 2; });
+    if (!kept.length) return false;
+    for (var i = 0; i < kept.length; i++) {
+      if (h.indexOf(canon(kept[i])) === -1) return false;
+    }
+    return true;
+  }
+
+  /* One rig against one filter combo: "" matches everything. The GPU
+     key (P2 Enh 3) is a fuzzy name match against the rig's island
+     "gpu"; the tier key's "none" value selects the UNCLASSIFIED rigs
+     (the ones that state no VRAM total — their island tier is ""). */
   function matches(rig, f) {
     if (!rig) return false;
     if (f.vendor && rig.vendor !== f.vendor) return false;
-    if (f.tier && rig.tier !== f.tier) return false;
+    if (f.tier) {
+      var want = f.tier === "none" ? "" : f.tier;
+      if (String(rig.tier == null ? "" : rig.tier) !== want) return false;
+    }
     if (f.contributor && rig.contributor !== f.contributor) return false;
+    if (f.gpu && !gpuMatch(f.gpu, rig.gpu)) return false;
     return true;
   }
 
@@ -143,12 +186,17 @@
     var resetBtn = document.getElementById("rig-reset");
     var countEl = document.getElementById("rig-count");
     var emptyEl = document.getElementById("rig-empty");
+    /* P2 Enh 3: the GPU search field (a text input, not a select — the
+       GPU vocabulary is free text; the matcher above is the fuzzy
+       bridge). */
+    var gpuSearch = document.getElementById("rig-gpu-search");
 
     function apply() {
       var f = {
         vendor: vendorSel ? vendorSel.value : "",
         tier: tierSel ? tierSel.value : "",
-        contributor: contribSel ? contribSel.value : ""
+        contributor: contribSel ? contribSel.value : "",
+        gpu: gpuSearch ? gpuSearch.value.trim() : ""
       };
       var shownSet = {};
       filterIds(rigs, f).forEach(function (id) { shownSet[id] = true; });
@@ -176,12 +224,14 @@
     [vendorSel, tierSel, contribSel, sortSel].forEach(function (sel) {
       if (sel) sel.addEventListener("change", apply);
     });
+    if (gpuSearch) gpuSearch.addEventListener("input", apply);
     if (resetBtn) {
       resetBtn.addEventListener("click", function () {
         [vendorSel, tierSel, contribSel].forEach(function (sel) {
           if (sel) sel.value = "";
         });
         if (sortSel) sortSel.value = "default";
+        if (gpuSearch) gpuSearch.value = "";
         apply();
       });
     }
@@ -196,7 +246,9 @@
     matches: matches,
     filterIds: filterIds,
     sortIds: sortIds,
-    countText: countText
+    countText: countText,
+    canon: canon,
+    gpuMatch: gpuMatch
   };
   boot();
 }());

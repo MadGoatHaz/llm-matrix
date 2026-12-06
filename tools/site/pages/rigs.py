@@ -23,17 +23,24 @@ Page structure (per the Wave 3A task spec):
   forum post deep link. Values are rendered as parsed (verbatim);
   "not stated" where a field is empty — never invented;
 * **Filter/sort** — client-side (``js/rigs.js`` from the
-  ``#rigs-config`` island, the Wave 3C pattern): by GPU vendor (the
-  schema's ``vendor_keywords``, the same source parse.py uses, plus two
-  documented rig-field fallbacks), by VRAM tier (the schema's bands),
-  by contributor, and sort (curated / VRAM / date / contributor). The
-  gallery is SERVER-rendered: with JavaScript off every card is simply
-  visible and the controls inert (a ``<noscript>`` note says so) — the
-  opposite degradation of the Matrix's client-rendered rows, because 31
-  cards are a payload, not a budget problem;
+  ``#rigs-config`` island, the Wave 3C pattern): a GPU-name search
+  (P2 Enh 3 — fuzzy, the ``tools/site/gpu.py`` matcher mirrored by the
+  JS: "R9700" finds the R9700 rigs), by GPU vendor (the schema's
+  ``vendor_keywords``, the same source parse.py uses, plus two
+  documented rig-field fallbacks), by VRAM tier (the schema's bands,
+  PLUS an "Unclassified" option — 20+ rigs state no VRAM total and the
+  old tier filter silently excluded them), by contributor, and sort
+  (curated / VRAM / date / contributor). The gallery is
+  SERVER-rendered: with JavaScript off every card is simply visible and
+  the controls inert (a ``<noscript>`` note says so) — the opposite
+  degradation of the Matrix's client-rendered rows, because 31 cards
+  are a payload, not a budget problem;
 * **Rig ↔ submission cross-links** — where a rig's contributor also has
   Matrix submissions, the card links them ("This user also posted:
-  …"), one per submission up to two, then a Matrix search link;
+  …"), one per submission up to two, then a Matrix search link; AND
+  (P2 Enh 3) where the rig's GPU appears in a submission's hardware
+  description, the card links those too ("Submissions with this GPU:
+  …") — the "what runs well on my hardware" path FROM the rig view;
 * **Closing** — the thread link + "post yours" CTA.
 
 A missing ``data/hardware.json`` degrades the page to an honest empty
@@ -43,7 +50,9 @@ state (hero + note + thread link), never a crash or a silent skip.
 from __future__ import annotations
 
 import re
+from urllib.parse import quote
 
+from .. import gpu
 from .. import utils
 from ..template import page_shell
 from ..utils import compact_json
@@ -280,6 +289,54 @@ def _cross_links(item: dict, subs_by_user: dict[str, list[dict]],
     return f'<p class="rig-cross">{body}</p>'
 
 
+def _gpu_cross_links(item: dict, subs: list[dict], schema: dict,
+                     base: str = "../") -> str:
+    """The GPU ↔ submission cross-link (P2 Enh 3): where the rig's GPU
+    model appears in a submission's hardware description, link those
+    submissions — the "what runs well on my hardware" path FROM the rig
+    view (the contributor cross-link above answers "what else did this
+    person post"; this one answers the forum's actual question). The
+    matcher is :func:`tools.site.gpu.gpu_match` — the same fuzzy
+    semantics as the gallery's GPU search ("R9700" reaches "2 x R9700
+    32GB, Threadripper…").
+
+    The query drops a leading schema vendor word ("AMD R9700" ->
+    "R9700", "NVIDIA RTX A4000" -> "RTX A4000"): the rig dataset
+    prefixes vendors the submission hardware lines often omit, and the
+    matcher's substring semantics would otherwise miss the very
+    submissions this link exists to surface. Same cap pattern as the
+    contributor cross-link: up to :data:`CROSS_LINK_LIST_CAP` listed
+    individually, more -> one Matrix search link (``?q=<GPU model>`` —
+    the search haystack covers the hardware field)."""
+    gpu_model = utils.clean_value((item.get("gpu") or {}).get("model"))
+    if not gpu_model:
+        return ""
+    query = gpu_model
+    for vendor in schema.get("hardware_vendors", []):
+        prefix = re.compile(r"^(?:\s*" + re.escape(vendor) + r")\s+",
+                            re.IGNORECASE)
+        stripped = prefix.sub("", query, count=1)
+        if stripped != query:
+            query = stripped
+            break
+    matched = [s for s in subs
+               if gpu.gpu_match(query, utils.hw(s).get("description"))]
+    if not matched:
+        return ""
+    if len(matched) <= CROSS_LINK_LIST_CAP:
+        links = ", ".join(
+            f'<a href="{base}matrix.html#{utils.html_escape(s["id"])}">'
+            f'{utils.html_escape(utils.short_model(utils.model_name(s))) or "a setup"}'
+            f'</a>' for s in matched)
+        body = (f'Submissions with this GPU: {links} '
+                f'<a href="{base}matrix.html">in the Matrix →</a>')
+    else:
+        body = (f'{len(matched)} submissions with this GPU → '
+                f'<a href="{base}matrix.html?q={quote(gpu_model, safe="")}">'
+                f'see them in the Matrix</a>')
+    return f'<p class="rig-cross">{body}</p>'
+
+
 def _fmt_num(v: object) -> str:
     """A display number: integral floats lose the trailing ".0" (32.0 ->
     "32"; 125.76 stays "125.76") — display formatting only; the island
@@ -331,7 +388,8 @@ def _workload_html(item: dict) -> str:
 
 
 def rig_card(item: dict, subs_by_user: dict[str, list[dict]],
-             schema: dict, thread_url: str) -> str:
+             schema: dict, thread_url: str,
+             subs: list[dict] | None = None) -> str:
     """One gallery card (server-rendered; ``js/rigs.js`` filters/sorts
     these by ``data-rig`` against the island)."""
     rig_id = utils.html_escape(item.get("id"))
@@ -360,6 +418,7 @@ def rig_card(item: dict, subs_by_user: dict[str, list[dict]],
         {_spec_rows(item)}
         {_workload_html(item)}
         {_cross_links(item, subs_by_user)}
+        {_gpu_cross_links(item, subs or [], schema)}
       </article>'''
 
 
@@ -411,6 +470,13 @@ def rigs_island(items: list[dict], schema: dict) -> str:
             "contributor": contributor,
             "date": str(item.get("date") or ""),
             "structured": bool(item.get("structured")),
+            # P2 Enh 3: the GPU search field — the rig's GPU model as
+            # parsed (the JS matcher runs tools/site/gpu.py's semantics
+            # against it). Preview-only cards carry "" — nothing
+            # structured to match against, so they never answer a GPU
+            # search (pinned by tests/test_rigs.py).
+            "gpu": (utils.clean_value((item.get("gpu") or {}).get("model"))
+                    if item.get("structured") else ""),
         })
         if vendor and vendor not in vendors:
             vendors.append(vendor)
@@ -442,7 +508,10 @@ def _filter_bar(items: list[dict], schema: dict) -> str:
     meaningful without JavaScript; ``js/rigs.js`` wires them). The
     options are the values actually present (no dead options); the
     unknown-spec cards match only "All" + the contributor filter (they
-    cannot confirm a vendor/VRAM match)."""
+    cannot confirm a vendor/VRAM match). P2 Enh 3: the GPU-name search
+    field (the primary control — the gallery's answer to "what runs on
+    MY GPU") + the "Unclassified" tier option (the 20+ rigs that state
+    no VRAM total were invisible to the tier filter)."""
     vendors = sorted({gpu_vendor((i.get("gpu") or {}).get("model"), schema)
                       for i in items} - {""})
     contributors = sorted({str(i.get("contributor") or "") for i in items} - {""},
@@ -451,6 +520,10 @@ def _filter_bar(items: list[dict], schema: dict) -> str:
                        for i in items} - {None, ""})
     order = {t["id"]: i for i, t in enumerate(schema.get("tiers", []))}
     tier_ids.sort(key=lambda t: order.get(t, 99))
+    # The "Unclassified" option exists when at least one rig states no
+    # VRAM total (no dead options — the same rule as the rest).
+    has_unclassified = any(not tier_for_vram(i.get("vram_total_gb"), schema)
+                           for i in items)
 
     vendor_opts = "".join(f'<option value="{utils.html_escape(v)}">'
                           f'{utils.html_escape(v)}</option>' for v in vendors)
@@ -461,9 +534,13 @@ def _filter_bar(items: list[dict], schema: dict) -> str:
         f'<option value="{utils.html_escape(t)}">'
         f'{utils.html_escape(next((x["label"] for x in schema.get("tiers", []) if x["id"] == t), t))}'
         f'</option>' for t in tier_ids)
+    if has_unclassified:
+        tier_opts += ('<option value="none">Unclassified '
+                      '(no VRAM stated)</option>')
 
     return f'''
   <div class="filter-bar rig-filter-bar" role="group" aria-label="Filter rigs">
+    <input type="text" id="rig-gpu-search" placeholder="Search by GPU (e.g., RTX 4090, R9700, M4 Max)" aria-label="Search rigs by GPU name" autocomplete="off">
     <select class="filter-select" id="rig-vendor" aria-label="Filter by GPU vendor">
       <option value="">All GPU vendors</option>
       {vendor_opts}
@@ -569,7 +646,8 @@ def render(rigs: list[dict] | None, subs: list[dict], schema: dict,
     previews_sorted = sorted(previews, key=lambda i: (str(i.get("date") or ""),
                                                       str(i.get("id"))))
     gallery_order = ordered + previews_sorted
-    cards = "".join(rig_card(i, subs_by_user, schema, thread_url or RIGS_THREAD)
+    cards = "".join(rig_card(i, subs_by_user, schema,
+                             thread_url or RIGS_THREAD, subs=subs)
                     for i in ordered)
     cards += "".join(preview_card(i, thread_url or RIGS_THREAD)
                      for i in previews_sorted)
@@ -611,11 +689,12 @@ def render(rigs: list[dict] | None, subs: list[dict], schema: dict,
        posts). Values render as parsed; a field the post does not state
        simply is not shown — nothing is invented.</p>
     <p><strong>What you'll see.</strong> {len(structured)} rigs with
-       structured specs, then {len(previews)} preview-only posts (the
-       thread's discussion and unparseable posts — labeled, never passed
-       off as documented rigs). Filter by GPU vendor, VRAM tier, or
-       contributor; the gallery works without JavaScript, the filters
-       need it.</p>
+        structured specs, then {len(previews)} preview-only posts (the
+        thread's discussion and unparseable posts — labeled, never passed
+        off as documented rigs). Search by GPU name ("R9700" finds every
+        R9700 rig), or filter by GPU vendor, VRAM tier (including the
+        rigs that state no total), or contributor; the gallery works
+        without JavaScript, the filters need it.</p>
   </div>
 
   <section class="rig-section" aria-labelledby="rig-featured-title">
@@ -646,7 +725,8 @@ def render(rigs: list[dict] | None, subs: list[dict], schema: dict,
     title = "Community AI Rigs — The Local AI Stack"
     desc = (f"{len(items)} community AI rigs — real GPUs, CPUs, memory and "
             f"workloads from the Level1Techs \"Show Off Your AI Rig\" "
-            f"thread, filterable by vendor, VRAM tier, and contributor.")
+            f"thread, searchable by GPU and filterable by vendor, VRAM "
+            f"tier, and contributor.")
     return page_shell(title, desc, body, depth=PAGE_DEPTH,
                       guides_menu=guides_menu,
                       extra_scripts=["js/rigs.js"])

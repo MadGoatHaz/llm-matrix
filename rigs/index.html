@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0a0e17">
     <title>Community AI Rigs — The Local AI Stack</title>
-    <meta name="description" content="31 community AI rigs — real GPUs, CPUs, memory and workloads from the Level1Techs &quot;Show Off Your AI Rig&quot; thread, filterable by vendor, VRAM tier, and contributor.">
+    <meta name="description" content="31 community AI rigs — real GPUs, CPUs, memory and workloads from the Level1Techs &quot;Show Off Your AI Rig&quot; thread, searchable by GPU and filterable by vendor, VRAM tier, and contributor.">
     <meta property="og:title" content="The Local AI Stack — Models, Hardware, Backends &amp; Community Data">
     <meta property="og:description" content="A community-driven guide to running AI models on your own hardware. Browse the matrix, explore guides, and see what the community is running.">
     <meta property="og:url" content="https://madgoathaz.github.io/llm-matrix/">
@@ -71,11 +71,12 @@
        posts). Values render as parsed; a field the post does not state
        simply is not shown — nothing is invented.</p>
     <p><strong>What you'll see.</strong> 24 rigs with
-       structured specs, then 7 preview-only posts (the
-       thread's discussion and unparseable posts — labeled, never passed
-       off as documented rigs). Filter by GPU vendor, VRAM tier, or
-       contributor; the gallery works without JavaScript, the filters
-       need it.</p>
+        structured specs, then 7 preview-only posts (the
+        thread's discussion and unparseable posts — labeled, never passed
+        off as documented rigs). Search by GPU name ("R9700" finds every
+        R9700 rig), or filter by GPU vendor, VRAM tier (including the
+        rigs that state no total), or contributor; the gallery works
+        without JavaScript, the filters need it.</p>
   </div>
 
   <section class="rig-section" aria-labelledby="rig-featured-title">
@@ -111,13 +112,14 @@
     <h2 id="rig-gallery-title"><span class="icon" aria-hidden="true">🖥️</span> The gallery</h2>
     
   <div class="filter-bar rig-filter-bar" role="group" aria-label="Filter rigs">
+    <input type="text" id="rig-gpu-search" placeholder="Search by GPU (e.g., RTX 4090, R9700, M4 Max)" aria-label="Search rigs by GPU name" autocomplete="off">
     <select class="filter-select" id="rig-vendor" aria-label="Filter by GPU vendor">
       <option value="">All GPU vendors</option>
       <option value="AMD">AMD</option><option value="Apple">Apple</option><option value="NVIDIA">NVIDIA</option>
     </select>
     <select class="filter-select" id="rig-tier" aria-label="Filter by VRAM tier">
       <option value="">All VRAM tiers</option>
-      <option value="t4">32–47 GB</option><option value="t5">48–95 GB</option><option value="t6">96+ GB</option>
+      <option value="t4">32–47 GB</option><option value="t5">48–95 GB</option><option value="t6">96+ GB</option><option value="none">Unclassified (no VRAM stated)</option>
     </select>
     <select class="filter-select" id="rig-contributor" aria-label="Filter by contributor">
       <option value="">All contributors</option>
@@ -150,6 +152,7 @@
         <dl class="rig-specs"><dt>VRAM total</dt><dd>32 GB</dd><dt>CPU</dt><dd>5700X</dd><dt>RAM</dt><dd>64 GB</dd><dt>OS</dt><dd>Ubuntu 26.04</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Qwen 3.8 27b via llama.cpp</li><li>256k context</li></ul></div>
         
+        <p class="rig-cross">4 submissions with this GPU → <a href="../matrix.html?q=5060%20Ti">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_35_0" data-rig="rigs_post_35_0" data-vendor="AMD" data-tier="" data-contributor="flockman">
         <h3>4× R9700</h3>
@@ -157,12 +160,14 @@
         <dl class="rig-specs"><dt>CPU</dt><dd>5950X</dd><dt>RAM</dt><dd>128 GB</dd><dt>Storage</dt><dd>2x 4TB Samsung + 6x 2TB Samsung</dd><dt>OS</dt><dd>Proxmox</dd><dt>Notes</dt><dd>2200W PSU</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Qwen flash-next via vLLM</li><li>with 1M total context cache and a C8 of 300 tk/s and a C1 at 80 tk/s</li></ul></div>
         
+        <p class="rig-cross">6 submissions with this GPU → <a href="../matrix.html?q=R9700">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_2_0" data-rig="rigs_post_2_0" data-vendor="NVIDIA" data-tier="" data-contributor="MadGoat">
         <h3>8× NVIDIA RTX A4000</h3>
         <p class="rig-meta">by <strong>MadGoat</strong> · 2026-09-10 <a href="https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709#post-4116228" target="_blank" rel="noopener">post #2</a> <span class="badge badge-blue">NVIDIA</span></p>
         <dl class="rig-specs"><dt>CPU</dt><dd>Intel Xeon E5-2697A v4</dd><dt>RAM</dt><dd>125.76 GB</dd><dt>Storage</dt><dd>1.73 TiB (btrfs)</dd><dt>OS</dt><dd>EndeavourOS</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Vishva007/Qwen3.8-27B-W4A16-AutoRound-GPTQ via vLLM</li><li>650k context</li></ul></div>
+        
         
       </article>
       <article class="rig-card" id="rig-rigs_post_2_1" data-rig="rigs_post_2_1" data-vendor="NVIDIA" data-tier="" data-contributor="MadGoat">
@@ -171,6 +176,7 @@
         <dl class="rig-specs"><dt>CPU</dt><dd>AMD Ryzen 5 5600X</dd><dt>RAM</dt><dd>31.21 GB</dd><dt>Storage</dt><dd>883.03 GiB (btrfs)</dd><dt>OS</dt><dd>EndeavourOS</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Qwen3.8-27b q4 unsloth gguf via llama.cpp</li><li>~50ish tps via llama.cpp, not tea bag</li></ul></div>
         
+        
       </article>
       <article class="rig-card" id="rig-rigs_post_27_0" data-rig="rigs_post_27_0" data-vendor="AMD" data-tier="" data-contributor="Mr_Phuzzy">
         <h3>Radeon VII</h3>
@@ -178,6 +184,7 @@
         <dl class="rig-specs"><dt>CPU</dt><dd>Dual Xeon Gold 6230</dd><dt>RAM</dt><dd>768 GB</dd><dt>OS</dt><dd>Proxmox</dd><dt>Notes</dt><dd>also RX 5700 | 150W idle / 400W under load</dd></dl>
         <p class="rig-workload"><strong>Workload:</strong> Qwen3.6-35B-A3B via llama.cpp</p>
         
+        <p class="rig-cross">5 submissions with this GPU → <a href="../matrix.html?q=Radeon%20VII">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_24_0" data-rig="rigs_post_24_0" data-vendor="AMD" data-tier="" data-contributor="digitalscream">
         <h3>2× R9700</h3>
@@ -185,6 +192,7 @@
         <dl class="rig-specs"><dt>CPU</dt><dd>5700X</dd><dt>RAM</dt><dd>128 GB</dd><dt>Storage</dt><dd>2TB MLC</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Qwen 3.8 27B FP8 via vllm-radiance</li><li>Roughly 3200t/s prefill, 80t/s general generation, 120t/s code gen</li></ul></div>
         <p class="rig-cross">This user also posted: <a href="../matrix.html#post_5_digitalscream_0">Swift-Qwen3.8-27B-Uncensored-FP8</a>, <a href="../matrix.html#post_28_digitalscream_0">Swift 1.5 Flash Next</a> <a href="../matrix.html">in the Matrix →</a></p>
+        <p class="rig-cross">6 submissions with this GPU → <a href="../matrix.html?q=R9700">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_3_0" data-rig="rigs_post_3_0" data-vendor="AMD" data-tier="" data-contributor="SgtAwesomesauce">
         <h3>4× AMD V620</h3>
@@ -192,11 +200,13 @@
         <dl class="rig-specs"><dt>CPU</dt><dd>EPYC Rome 7532</dd><dt>RAM</dt><dd>128 GB</dd><dt>Storage</dt><dd>~5TB storage</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Qwen3.8-flash-next via vLLM</li><li>Gets me ~70TPS of single-request inference and ~90TPS peak for 2-3 simultaneous streams</li></ul></div>
         <p class="rig-cross">This user also posted: <a href="../matrix.html#post_22_sgtawesomesauce_0">qwen3.8-flash-next</a> <a href="../matrix.html">in the Matrix →</a></p>
+        <p class="rig-cross">Submissions with this GPU: <a href="../matrix.html#post_22_sgtawesomesauce_0">qwen3.8-flash-next</a> <a href="../matrix.html">in the Matrix →</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_8_0" data-rig="rigs_post_8_0" data-vendor="NVIDIA" data-tier="t4" data-contributor="oolmfoo">
         <h3>2× 3080</h3>
         <p class="rig-meta">by <strong>oolmfoo</strong> · 2026-09-11 <a href="https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709#post-4116252" target="_blank" rel="noopener">post #8</a> <span class="badge badge-blue">NVIDIA</span> <span class="badge badge-cyan">32–47 GB</span></p>
         <dl class="rig-specs"><dt>VRAM total</dt><dd>40 GB</dd><dt>CPU</dt><dd>2x AMD EPYC 7532</dd><dt>RAM</dt><dd>512 GB</dd></dl>
+        
         
         
       </article>
@@ -206,6 +216,7 @@
         <dl class="rig-specs"><dt>CPU</dt><dd>13900KF</dd><dt>RAM</dt><dd>256 GB</dd><dt>Storage</dt><dd>2x 4TB Team Group + 2x 2TB WD</dd></dl>
         
         
+        
       </article>
       <article class="rig-card" id="rig-rigs_post_44_0" data-rig="rigs_post_44_0" data-vendor="AMD" data-tier="t5" data-contributor="Adam_Zhang">
         <h3>2× R9700</h3>
@@ -213,6 +224,7 @@
         <dl class="rig-specs"><dt>VRAM total</dt><dd>64 GB</dd><dt>RAM</dt><dd>128 GB</dd></dl>
         
         
+        <p class="rig-cross">6 submissions with this GPU → <a href="../matrix.html?q=R9700">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_11_0" data-rig="rigs_post_11_0" data-vendor="AMD" data-tier="t5" data-contributor="mattlach">
         <h3>AMD Instinct MI210</h3>
@@ -220,6 +232,7 @@
         <dl class="rig-specs"><dt>VRAM total</dt><dd>64 GB</dd><dt>OS</dt><dd>Proxmox</dd></dl>
         
         <p class="rig-cross">This user also posted 5 setups → <a href="../matrix.html?q=mattlach">see them in the Matrix</a></p>
+        <p class="rig-cross">5 submissions with this GPU → <a href="../matrix.html?q=AMD%20Instinct%20MI210">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_57_0" data-rig="rigs_post_57_0" data-vendor="AMD" data-tier="" data-contributor="Foundry">
         <h3>2× R9700</h3>
@@ -227,12 +240,14 @@
         <dl class="rig-specs"><dt>Storage</dt><dd>2x 3.2TB + 6.4TB</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>512k context</li><li>via Radiance — Dual R9700 to run Flash-Next @ ~160 t/s, 512k context</li></ul></div>
         <p class="rig-cross">This user also posted: <a href="../matrix.html#post_59_foundry_0">Qwen3.8-Flash-Next calibrated Q5 GPTQ</a> <a href="../matrix.html">in the Matrix →</a></p>
+        <p class="rig-cross">6 submissions with this GPU → <a href="../matrix.html?q=R9700">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_53_0" data-rig="rigs_post_53_0" data-vendor="NVIDIA" data-tier="" data-contributor="knighty1981">
         <h3>2× 3090</h3>
         <p class="rig-meta">by <strong>knighty1981</strong> · 2026-10-31 <a href="https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709#post-4135904" target="_blank" rel="noopener">post #53</a> <span class="badge badge-blue">NVIDIA</span></p>
         <dl class="rig-specs"><dt>Storage</dt><dd>20TB</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Qwen3.8-27B-UD-Q6_K_XL.gguf</li><li>512k context</li></ul></div>
+        
         
       </article>
       <article class="rig-card" id="rig-rigs_post_55_0" data-rig="rigs_post_55_0" data-vendor="NVIDIA" data-tier="" data-contributor="gpufear">
@@ -241,12 +256,14 @@
         <dl class="rig-specs"><dt>RAM</dt><dd>512 GB</dd></dl>
         <p class="rig-workload"><strong>Workload:</strong> Qwen 3.8 flash next via Radiance</p>
         
+        <p class="rig-cross">9 submissions with this GPU → <a href="../matrix.html?q=5090">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_52_0" data-rig="rigs_post_52_0" data-vendor="" data-tier="" data-contributor="midnightindex">
         <h3>GPU not stated</h3>
         <p class="rig-meta">by <strong>midnightindex</strong> · 2026-10-27 <a href="https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709#post-4134387" target="_blank" rel="noopener">post #52</a></p>
         <dl class="rig-specs"><dt>RAM</dt><dd>32 GB</dd><dt>Storage</dt><dd>9600x 32GB</dd></dl>
         <p class="rig-workload"><strong>Workload:</strong> Qwen3.5 9B</p>
+        
         
       </article>
       <article class="rig-card" id="rig-rigs_post_50_0" data-rig="rigs_post_50_0" data-vendor="NVIDIA" data-tier="" data-contributor="igormp">
@@ -255,6 +272,7 @@
         <dl class="rig-specs"><dt>CPU</dt><dd>5950x</dd><dt>Notes</dt><dd>also 3060</dd></dl>
         <p class="rig-workload"><strong>Workload:</strong> Qwen3.8 via llama.cpp</p>
         
+        
       </article>
       <article class="rig-card" id="rig-rigs_post_46_0" data-rig="rigs_post_46_0" data-vendor="AMD" data-tier="" data-contributor="djsumdog">
         <h3>AMD R9700</h3>
@@ -262,6 +280,7 @@
         <dl class="rig-specs"><dt>RAM</dt><dd>96 GB</dd><dt>Storage</dt><dd>1TB storage + 2TB storage</dd><dt>Notes</dt><dd>also 5090 | also 3080</dd></dl>
         
         
+        <p class="rig-cross">6 submissions with this GPU → <a href="../matrix.html?q=AMD%20R9700">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_25_0" data-rig="rigs_post_25_0" data-vendor="NVIDIA" data-tier="" data-contributor="nutral">
         <h3>5090</h3>
@@ -269,6 +288,7 @@
         <dl class="rig-specs"><dt>RAM</dt><dd>128 GB</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Qwen3.8 27b via vLLM</li><li>It runs vllm with qwen3.8 27b about 80-100 t/s</li></ul></div>
         
+        <p class="rig-cross">9 submissions with this GPU → <a href="../matrix.html?q=5090">see them in the Matrix</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_40_0" data-rig="rigs_post_40_0" data-vendor="Apple" data-tier="t6" data-contributor="ulzeraj">
         <h3>M4 Max</h3>
@@ -276,6 +296,7 @@
         <dl class="rig-specs"><dt>VRAM total</dt><dd>128 GB</dd><dt>Notes</dt><dd>1W at idle</dd></dl>
         
         
+        <p class="rig-cross">Submissions with this GPU: <a href="../matrix.html#post_62_kif_0">Qwen3.8-Flash-Next (GGUF UD-Q4_K_XL</a> <a href="../matrix.html">in the Matrix →</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_58_0" data-rig="rigs_post_58_0" data-vendor="AMD" data-tier="" data-contributor="daedalao">
         <h3>V620</h3>
@@ -283,12 +304,14 @@
         
         <div class="rig-workload"><strong>Workload:</strong><ul><li>GLM 5.3 flash</li><li>5.3 flash ~19-20t/s and Qwen 3.8 Flash Next at around 40 t/s on one GPU</li></ul></div>
         
+        <p class="rig-cross">Submissions with this GPU: <a href="../matrix.html#post_22_sgtawesomesauce_0">qwen3.8-flash-next</a> <a href="../matrix.html">in the Matrix →</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_32_0" data-rig="rigs_post_32_0" data-vendor="NVIDIA" data-tier="" data-contributor="mashie">
         <h3>4× DGX Spark</h3>
         <p class="rig-meta">by <strong>mashie</strong> · 2026-10-02 <a href="https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709#post-4124564" target="_blank" rel="noopener">post #32</a> <span class="badge badge-blue">NVIDIA</span></p>
         
         <p class="rig-workload"><strong>Workload:</strong> DeepSeek v4.1 Flash</p>
+        
         
       </article>
       <article class="rig-card" id="rig-rigs_post_28_0" data-rig="rigs_post_28_0" data-vendor="" data-tier="" data-contributor="digitalscream">
@@ -297,6 +320,7 @@
         <dl class="rig-specs"><dt>CPU</dt><dd>Threadripper 3960X</dd></dl>
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Swift 27B via llama.cpp</li><li>64k context</li><li>on Swift 27B has gone from ~3200t/s to ~4800t/s with empty context, and stays above 3400t/s even at 64k context</li></ul></div>
         <p class="rig-cross">This user also posted: <a href="../matrix.html#post_5_digitalscream_0">Swift-Qwen3.8-27B-Uncensored-FP8</a>, <a href="../matrix.html#post_28_digitalscream_0">Swift 1.5 Flash Next</a> <a href="../matrix.html">in the Matrix →</a></p>
+        
       </article>
       <article class="rig-card" id="rig-rigs_post_19_0" data-rig="rigs_post_19_0" data-vendor="AMD" data-tier="" data-contributor="SgtAwesomesauce">
         <h3>4× V620</h3>
@@ -304,12 +328,14 @@
         
         <div class="rig-workload"><strong>Workload:</strong><ul><li>Qwen3.8-flash-next</li><li>That&#x27;s how I went from 20t/s on my stack to up to 90 /mi210-llm-stack My 4x v620s does about 1200TPS prefill with qwen3.8-flash-next</li></ul></div>
         <p class="rig-cross">This user also posted: <a href="../matrix.html#post_22_sgtawesomesauce_0">qwen3.8-flash-next</a> <a href="../matrix.html">in the Matrix →</a></p>
+        <p class="rig-cross">Submissions with this GPU: <a href="../matrix.html#post_22_sgtawesomesauce_0">qwen3.8-flash-next</a> <a href="../matrix.html">in the Matrix →</a></p>
       </article>
       <article class="rig-card" id="rig-rigs_post_22_0" data-rig="rigs_post_22_0" data-vendor="NVIDIA" data-tier="" data-contributor="mashie">
         <h3>4× DGX Spark</h3>
         <p class="rig-meta">by <strong>mashie</strong> · 2026-09-11 <a href="https://forum.level1techs.com/t/post-show-off-your-ai-rig-whatchya-got-in-there/255709#post-4116695" target="_blank" rel="noopener">post #22</a> <span class="badge badge-blue">NVIDIA</span></p>
         
         <p class="rig-workload"><strong>Workload:</strong> DeepSeek v4.1 Flash</p>
+        
         
       </article>
       <article class="rig-card rig-card--preview" id="rig-rigs_post_14_0" data-rig="rigs_post_14_0" data-vendor="" data-tier="" data-contributor="mattlach">
@@ -349,7 +375,7 @@
       </article>
     </div>
   <script type="application/json" id="rigs-config">
-{"rigs":[{"id":"rigs_post_4_0","vendor":"NVIDIA","tier":"t4","vram_gb":32.0,"contributor":"patw","date":"2026-09-11","structured":true},{"id":"rigs_post_35_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"flockman","date":"2026-10-02","structured":true},{"id":"rigs_post_2_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"MadGoat","date":"2026-09-10","structured":true},{"id":"rigs_post_2_1","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"MadGoat","date":"2026-09-10","structured":true},{"id":"rigs_post_27_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"Mr_Phuzzy","date":"2026-09-15","structured":true},{"id":"rigs_post_24_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"digitalscream","date":"2026-09-13","structured":true},{"id":"rigs_post_3_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"SgtAwesomesauce","date":"2026-09-10","structured":true},{"id":"rigs_post_8_0","vendor":"NVIDIA","tier":"t4","vram_gb":40.0,"contributor":"oolmfoo","date":"2026-09-11","structured":true},{"id":"rigs_post_36_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"quadrapole","date":"2026-10-03","structured":true},{"id":"rigs_post_44_0","vendor":"AMD","tier":"t5","vram_gb":64.0,"contributor":"Adam_Zhang","date":"2026-10-15","structured":true},{"id":"rigs_post_11_0","vendor":"AMD","tier":"t5","vram_gb":64.0,"contributor":"mattlach","date":"2026-09-11","structured":true},{"id":"rigs_post_57_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"Foundry","date":"2026-11-02","structured":true},{"id":"rigs_post_53_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"knighty1981","date":"2026-10-31","structured":true},{"id":"rigs_post_55_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"gpufear","date":"2026-10-31","structured":true},{"id":"rigs_post_52_0","vendor":"","tier":"","vram_gb":null,"contributor":"midnightindex","date":"2026-10-27","structured":true},{"id":"rigs_post_50_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"igormp","date":"2026-10-19","structured":true},{"id":"rigs_post_46_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"djsumdog","date":"2026-10-15","structured":true},{"id":"rigs_post_25_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"nutral","date":"2026-09-13","structured":true},{"id":"rigs_post_40_0","vendor":"Apple","tier":"t6","vram_gb":128.0,"contributor":"ulzeraj","date":"2026-10-03","structured":true},{"id":"rigs_post_58_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"daedalao","date":"2026-11-30","structured":true},{"id":"rigs_post_32_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"mashie","date":"2026-10-02","structured":true},{"id":"rigs_post_28_0","vendor":"","tier":"","vram_gb":null,"contributor":"digitalscream","date":"2026-09-22","structured":true},{"id":"rigs_post_19_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"SgtAwesomesauce","date":"2026-09-11","structured":true},{"id":"rigs_post_22_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"mashie","date":"2026-09-11","structured":true},{"id":"rigs_post_14_0","vendor":"","tier":"","vram_gb":null,"contributor":"mattlach","date":"2026-09-11","structured":false},{"id":"rigs_post_17_0","vendor":"","tier":"","vram_gb":null,"contributor":"SgtAwesomesauce","date":"2026-09-11","structured":false},{"id":"rigs_post_18_0","vendor":"","tier":"","vram_gb":null,"contributor":"mattlach","date":"2026-09-11","structured":false},{"id":"rigs_post_20_0","vendor":"","tier":"","vram_gb":null,"contributor":"mattlach","date":"2026-09-11","structured":false},{"id":"rigs_post_29_0","vendor":"","tier":"","vram_gb":null,"contributor":"digitalscream","date":"2026-10-02","structured":false},{"id":"rigs_post_37_0","vendor":"","tier":"","vram_gb":null,"contributor":"digitalscream","date":"2026-10-03","structured":false},{"id":"rigs_post_51_0","vendor":"","tier":"","vram_gb":null,"contributor":"4-8-15-16-23-42","date":"2026-10-20","structured":false}],"vendors":["AMD","Apple","NVIDIA"],"tiers":[{"id":"t4","label":"32\u201347 GB"},{"id":"t5","label":"48\u201395 GB"},{"id":"t6","label":"96+ GB"}],"contributors":["4-8-15-16-23-42","Adam_Zhang","daedalao","digitalscream","djsumdog","flockman","Foundry","gpufear","igormp","knighty1981","MadGoat","mashie","mattlach","midnightindex","Mr_Phuzzy","nutral","oolmfoo","patw","quadrapole","SgtAwesomesauce","ulzeraj"]}
+{"rigs":[{"id":"rigs_post_4_0","vendor":"NVIDIA","tier":"t4","vram_gb":32.0,"contributor":"patw","date":"2026-09-11","structured":true,"gpu":"5060 Ti"},{"id":"rigs_post_35_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"flockman","date":"2026-10-02","structured":true,"gpu":"R9700"},{"id":"rigs_post_2_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"MadGoat","date":"2026-09-10","structured":true,"gpu":"NVIDIA RTX A4000"},{"id":"rigs_post_2_1","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"MadGoat","date":"2026-09-10","structured":true,"gpu":"NVIDIA Quadro RTX 5000"},{"id":"rigs_post_27_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"Mr_Phuzzy","date":"2026-09-15","structured":true,"gpu":"Radeon VII"},{"id":"rigs_post_24_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"digitalscream","date":"2026-09-13","structured":true,"gpu":"R9700"},{"id":"rigs_post_3_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"SgtAwesomesauce","date":"2026-09-10","structured":true,"gpu":"AMD V620"},{"id":"rigs_post_8_0","vendor":"NVIDIA","tier":"t4","vram_gb":40.0,"contributor":"oolmfoo","date":"2026-09-11","structured":true,"gpu":"3080"},{"id":"rigs_post_36_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"quadrapole","date":"2026-10-03","structured":true,"gpu":"RTX 6000 Pro WS"},{"id":"rigs_post_44_0","vendor":"AMD","tier":"t5","vram_gb":64.0,"contributor":"Adam_Zhang","date":"2026-10-15","structured":true,"gpu":"R9700"},{"id":"rigs_post_11_0","vendor":"AMD","tier":"t5","vram_gb":64.0,"contributor":"mattlach","date":"2026-09-11","structured":true,"gpu":"AMD Instinct MI210"},{"id":"rigs_post_57_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"Foundry","date":"2026-11-02","structured":true,"gpu":"R9700"},{"id":"rigs_post_53_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"knighty1981","date":"2026-10-31","structured":true,"gpu":"3090"},{"id":"rigs_post_55_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"gpufear","date":"2026-10-31","structured":true,"gpu":"5090"},{"id":"rigs_post_52_0","vendor":"","tier":"","vram_gb":null,"contributor":"midnightindex","date":"2026-10-27","structured":true,"gpu":""},{"id":"rigs_post_50_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"igormp","date":"2026-10-19","structured":true,"gpu":"3090"},{"id":"rigs_post_46_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"djsumdog","date":"2026-10-15","structured":true,"gpu":"AMD R9700"},{"id":"rigs_post_25_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"nutral","date":"2026-09-13","structured":true,"gpu":"5090"},{"id":"rigs_post_40_0","vendor":"Apple","tier":"t6","vram_gb":128.0,"contributor":"ulzeraj","date":"2026-10-03","structured":true,"gpu":"M4 Max"},{"id":"rigs_post_58_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"daedalao","date":"2026-11-30","structured":true,"gpu":"V620"},{"id":"rigs_post_32_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"mashie","date":"2026-10-02","structured":true,"gpu":"DGX Spark"},{"id":"rigs_post_28_0","vendor":"","tier":"","vram_gb":null,"contributor":"digitalscream","date":"2026-09-22","structured":true,"gpu":""},{"id":"rigs_post_19_0","vendor":"AMD","tier":"","vram_gb":null,"contributor":"SgtAwesomesauce","date":"2026-09-11","structured":true,"gpu":"V620"},{"id":"rigs_post_22_0","vendor":"NVIDIA","tier":"","vram_gb":null,"contributor":"mashie","date":"2026-09-11","structured":true,"gpu":"DGX Spark"},{"id":"rigs_post_14_0","vendor":"","tier":"","vram_gb":null,"contributor":"mattlach","date":"2026-09-11","structured":false,"gpu":""},{"id":"rigs_post_17_0","vendor":"","tier":"","vram_gb":null,"contributor":"SgtAwesomesauce","date":"2026-09-11","structured":false,"gpu":""},{"id":"rigs_post_18_0","vendor":"","tier":"","vram_gb":null,"contributor":"mattlach","date":"2026-09-11","structured":false,"gpu":""},{"id":"rigs_post_20_0","vendor":"","tier":"","vram_gb":null,"contributor":"mattlach","date":"2026-09-11","structured":false,"gpu":""},{"id":"rigs_post_29_0","vendor":"","tier":"","vram_gb":null,"contributor":"digitalscream","date":"2026-10-02","structured":false,"gpu":""},{"id":"rigs_post_37_0","vendor":"","tier":"","vram_gb":null,"contributor":"digitalscream","date":"2026-10-03","structured":false,"gpu":""},{"id":"rigs_post_51_0","vendor":"","tier":"","vram_gb":null,"contributor":"4-8-15-16-23-42","date":"2026-10-20","structured":false,"gpu":""}],"vendors":["AMD","Apple","NVIDIA"],"tiers":[{"id":"t4","label":"32\u201347 GB"},{"id":"t5","label":"48\u201395 GB"},{"id":"t6","label":"96+ GB"}],"contributors":["4-8-15-16-23-42","Adam_Zhang","daedalao","digitalscream","djsumdog","flockman","Foundry","gpufear","igormp","knighty1981","MadGoat","mashie","mattlach","midnightindex","Mr_Phuzzy","nutral","oolmfoo","patw","quadrapole","SgtAwesomesauce","ulzeraj"]}
   </script>
   </section>
 
